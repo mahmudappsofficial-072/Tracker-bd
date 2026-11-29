@@ -15,6 +15,9 @@ interface DeductionDao {
     @Query("SELECT * FROM deduction_records WHERE yearMonth = :yearMonth ORDER BY date DESC, id DESC")
     suspend fun getDeductionsForMonthOnce(yearMonth: String): List<DeductionRecord>
 
+    @Query("SELECT * FROM deduction_records ORDER BY date DESC, id DESC")
+    fun getAllDeductionsFlow(): Flow<List<DeductionRecord>>
+
     @Query("SELECT * FROM deduction_records ORDER BY date DESC")
     suspend fun getAllDeductions(): List<DeductionRecord>
 

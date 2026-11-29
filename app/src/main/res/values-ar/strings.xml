@@ -586,9 +586,8 @@
     <string name="profile_running_month_scope_note">تُطبَّق التغييرات على الشهر الحالي والأشهر الجديدة فقط؛ وتبقى الأشهر السابقة أو المخصصة كما هي.</string>
 
     <!-- RMG Info & Worker Hub -->
-    <string name="info_hub_title">مركز معلومات الملابس والعمال</string>
-    <string name="info_hub_subtitle">حساب الإضافي السريع، أرقام الطوارئ، درجات الأجور وقانون العمل دون إنترنت</string>
-    <string name="info_offline_badge">100% دون إنترنت</string>
+    <string name="info_hub_title">معلومات وأدوات الملابس</string>
+    <string name="info_hub_subtitle">حساب الإضافي ودرجات الأجور والقانون</string>
     <string name="info_quick_actions_title">إجراءات سريعة</string>
     <string name="info_quick_ot_btn">حساب سريع</string>
     <string name="info_quick_call_16357_btn">اتصال 16357</string>
@@ -614,7 +613,7 @@
     <string name="info_calc_total_with_ot_label">الإجمالي + الإضافي</string>
     <string name="info_calc_allowances_breakdown">بدل السكن (50%%): %1$s • العلاج: %2$s • المواصلات: %3$s • الطعام: %4$s</string>
     <string name="info_calc_no_profile_salary">لم يتم تعيين راتب في ملف الشهر الحالي بعد.</string>
-    <string name="info_helpline_section_title">أرقام مساعدة العمال والطوارئ</string>
+    <string name="info_helpline_section_title">حقوق العمال والدعم القانوني</string>
     <string name="info_helpline_section_subtitle">اضغط اتصال لفتح لوحة الاتصال فوراً (لا يتطلب أذونات إضافية)</string>
     <string name="info_helpline_toll_free">مجاني</string>
     <string name="info_helpline_24x7">24/7</string>
@@ -624,28 +623,13 @@
     <string name="info_helpline_copied_fmt">تم نسخ %1$s</string>
     <string name="info_helpline_dialer_unavailable">لم يتم العثور على تطبيق الهاتف في هذا الجهاز.</string>
     <string name="info_helpline_checklist_title">قبل الاتصال بخط العمال (16357)</string>
-    <string name="info_helpline_checklist_body">جهّز بطاقة المصنع وبطاقة الحضور وآخر قسيمة راتب لتسهيل التحقق من الشكوى.</string>
+    <string name="info_helpline_checklist_body">جهّز بطاقة المصنع وبطاقة الحضور وآخر قسيمة راتب.</string>
     <string name="helpline_dife_title">خط مساعدة العمال (DIFE)</string>
     <string name="helpline_dife_dept">إدارة تفتيش المصانع والمنشآت</string>
     <string name="helpline_dife_desc">الإبلاغ عن تأخر الأجور/الإضافي، الفصل التعسفي، إجازة الأمومة أو مخاطر السلامة.</string>
     <string name="helpline_legal_title">المساعدة القانونية الحكومية</string>
     <string name="helpline_legal_dept">الهيئة الوطنية للمساعدة القانونية (NLASO)</string>
     <string name="helpline_legal_desc">استشارات قانونية ودعم محامين مجاناً للعمال في النزاعات العمالية.</string>
-    <string name="helpline_999_title">الطوارئ الوطنية</string>
-    <string name="helpline_999_dept">الشرطة والإطفاء والإسعاف</string>
-    <string name="helpline_999_desc">استجابة فورية لحوادث المصانع أو الطوارئ الطبية.</string>
-    <string name="helpline_fire_title">خط الإطفاء</string>
-    <string name="helpline_fire_dept">الدفاع المدني وخدمات الإطفاء</string>
-    <string name="helpline_fire_desc">خط مباشر لحالات الحرائق والدخان أو الإنقاذ في المصانع.</string>
-    <string name="helpline_109_title">خط حماية المرأة والطفل</string>
-    <string name="helpline_109_dept">وزارة شؤون المرأة والطفل</string>
-    <string name="helpline_109_desc">دعم على مدار الساعة للعاملات ضد المضايقات أو العنف في العمل.</string>
-    <string name="helpline_health_title">الخط الصحي</string>
-    <string name="helpline_health_dept">المديرية العامة للخدمات الصحية</string>
-    <string name="helpline_health_desc">استشارات طبية هاتفية على مدار 24 ساعة.</string>
-    <string name="helpline_333_title">خدمة المعلومات الوطنية</string>
-    <string name="helpline_333_dept">خط خدمات المواطنين الحكومي</string>
-    <string name="helpline_333_desc">معلومات الخدمات الحكومية والدعم الاجتماعي.</string>
     <string name="info_grades_section_title">هيكل أجور الملابس الجاهزة (1–4)</string>
     <string name="info_grades_section_subtitle">الجريدة الرسمية (ديسمبر 2023): الأساسي، 50% سكن، علاج ৳750، مواصلات ৳450، طعام ৳1,250</string>
     <string name="rmg_grade_1_title">الدرجة 1 (الأعلى)</string>
@@ -725,23 +709,20 @@
     <string name="info_service_under_5y_note">بموجب المادة 27، الاستقالة قبل 5 سنوات لا تستحق تعويض خدمة (يُصرف بدل الإجازات فقط).</string>
 
     <!-- Info Hub Redesign -->
-    <string name="info_back_to_hub">العودة للمركز</string>
-    <string name="info_hub_live_rate_fmt">معدل الإضافي بملفك: %1$s/ساعة</string>
-    <string name="info_hub_no_rate_prompt">حدد الراتب الأساسي في الملف الشخصي لمعرفة معدل الإضافي</string>
-    <string name="info_hub_emergency_strip_title">أرقام الطوارئ الأساسية</string>
-    <string name="info_hub_view_all_helplines">الكل (7)</string>
-    <string name="info_hub_directory_title">دليل الأدوات والمراجع</string>
+    <string name="info_back_to_hub">المركز</string>
+    <string name="info_hub_live_rate_fmt">الإضافي: %1$s/ساعة</string>
+    <string name="info_hub_no_rate_prompt">حدد الأساسي في الملف</string>
+    <string name="info_hub_directory_title">أدوات ومراجع الملابس</string>
     <string name="info_hub_tile_calc_sub">حساب سريع للإضافي والبدلات</string>
-    <string name="info_hub_tile_helpline_sub">7 أرقام مساعدة معتمدة</string>
     <string name="info_hub_tile_grades_sub">قرار 2023 (من ৳12,500)</string>
-    <string name="info_hub_tile_law_sub">5 أدلة قانون العمل وبحث سريع</string>
-    <string name="info_hub_tile_slip_sub">تدقيق قسيمة الراتب وحساب مكافأة نهاية الخدمة</string>
-
-    <string name="info_helpline_filter_all">الكل</string>
-    <string name="info_helpline_filter_labor">حقوق العمل</string>
-    <string name="info_helpline_filter_legal">الدعم القانوني</string>
-    <string name="info_helpline_filter_emergency">الطوارئ والصحة</string>
-    <string name="info_helpline_pinned_badge">أولوية</string>
+    <string name="info_hub_tile_law_sub">5 أدلة قانون العمل</string>
+    <string name="info_hub_tile_slip_sub">فحص القسيمة ونهاية الخدمة</string>
+    <string name="info_dock_hub">المركز</string>
+    <string name="info_dock_ot">إضافي</string>
+    <string name="info_dock_grades">درجات</string>
+    <string name="info_dock_law">قانون</string>
+    <string name="info_dock_slip">قسيمة</string>
+    <string name="info_slip_adjustments_toggle">المكافأة والخصومات (اختياري)</string>
 
     <string name="info_grade_table_title">جدول مقارنة الدرجات 4–1</string>
     <string name="info_grade_col_grade">الدرجة</string>
@@ -750,13 +731,52 @@
     <string name="info_grade_col_ot">إضافي/س</string>
     <string name="info_grade_tap_hint">اضغط على أي صف لعرض جميع البدلات أو تحميله في الحاسبة</string>
 
-    <string name="info_law_search_hint">ابحث في قانون العمل (إجازة، مكافأة، أمومة)…</string>
-    <string name="info_law_filter_all">كل المواضيع</string>
+    <string name="info_law_search_hint">ابحث في قانون العمل (إجازة، مكافأة)…</string>
     <string name="info_law_no_results">لا توجد نتائج مطابقة</string>
-    <string name="info_law_no_results_hint">جرّب كلمة أخرى أو أعد ضبط الفلتر أعلاه.</string>
+    <string name="info_law_no_results_hint">جرّب كلمة أخرى.</string>
 
     <string name="info_copy_summary_btn">نسخ النتيجة</string>
     <string name="info_share_summary_btn">مشاركة</string>
     <string name="info_summary_copied_toast">تم نسخ الملخص إلى الحافظة</string>
     <string name="info_share_chooser_title">مشاركة الملخص</string>
+
+    <!-- البحث الشامل في التطبيق -->
+    <string name="global_search_hint">ابحث عن الإعدادات أو السجلات أو القسيمة…</string>
+    <string name="global_search_input_placeholder">اكتب أي كلمة (مثل الإضافي، الراتب، 16357)…</string>
+    <string name="global_search_shortcut_badge">بحث</string>
+    <string name="global_search_matches_fmt">%1$d نتيجة</string>
+    <string name="global_search_empty_title">لم يتم العثور على نتائج</string>
+    <string name="global_search_empty_hint">جرّب كلمة أقصر أو تاريخاً أو كلمة إنجليزية/بنغالية.</string>
+    <string name="global_search_clear_btn">مسح البحث</string>
+    <string name="global_search_quick_chips_title">بحث سريع</string>
+    <string name="global_search_popular_title">كل الميزات والإعدادات</string>
+    <string name="global_search_filter_all">الكل</string>
+    <string name="global_search_filter_settings">الإعدادات</string>
+    <string name="global_search_filter_records">السجلات</string>
+    <string name="global_search_filter_info">الأدوات والمعلومات</string>
+    <string name="global_search_cd_verified">نتيجة مطابقة</string>
+    <string name="global_search_cd_back">إغلاق البحث</string>
+
+    <string name="search_crumb_home">الرئيسية</string>
+    <string name="search_crumb_ot_list">سجل الإضافي</string>
+    <string name="search_crumb_piece_slip">القطعة والقسيمة</string>
+    <string name="search_crumb_info">مركز المعلومات</string>
+    <string name="search_crumb_profile">الملف الشخصي</string>
+    <string name="search_crumb_settings">الملف الشخصي › الإعدادات</string>
+
+    <string name="search_item_auto_mode_sub">الأساسي، السكن، الطب ৳750، الطعام والمواصلات</string>
+    <string name="search_item_custom_mode_sub">راتب المصنع الثابت ومعدل الإضافي المخصص</string>
+    <string name="search_item_identity_sub">الاسم، المصنع، الوظيفة، رقم البطاقة والدرجة</string>
+    <string name="search_item_ot_record_title_fmt">%1$s • %2$s</string>
+    <string name="search_item_ot_record_sub_fmt">%1$s • %2$s</string>
+    <string name="search_item_piece_record_sub_fmt">%1$s • %2$s قطعة • %3$s</string>
+    <string name="search_item_deduction_sub_fmt">%1$s • %2$s</string>
+    <string name="search_item_pay_slip_pdf_title">قسيمة الراتب وتحميل PDF</string>
+    <string name="search_item_pay_slip_pdf_sub">تفاصيل الراتب الشهري، ملف PDF والمشاركة</string>
+    <string name="search_item_bonus_rules_title">مكافأة الحضور وحد الغياب والإجازات</string>
+    <string name="search_item_bonus_rules_sub">تحديد مكافأة الحضور الشهرية وشروطها</string>
+    <string name="search_item_night_bill_sub">تحديد بدل العمل الليلي لكل ليلة</string>
+    <string name="search_item_tiffin_bill_sub">تحديد بدل الوجبة لكل وردية</string>
+    <string name="search_item_language_sub">التبديل بين الافتراضي والبنغالية والإنجليزية والهندية والتاميلية والعربية</string>
+    <string name="search_item_cloud_sync_sub">تسجيل الدخول عبر Google للنسخ الاحتياطي التلقائي</string>
 </resources>

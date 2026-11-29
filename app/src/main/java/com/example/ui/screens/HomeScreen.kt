@@ -34,7 +34,6 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -80,7 +79,8 @@ fun HomeScreen(
     onRecordClick: (OvertimeRecord) -> Unit,
     onViewAllClick: () -> Unit,
     onSetMonthLock: (Boolean) -> Unit = {},
-    onModalSheetVisibilityChanged: (Boolean) -> Unit = {}
+    onModalSheetVisibilityChanged: (Boolean) -> Unit = {},
+    onOpenGlobalSearch: () -> Unit = {}
 ) {
     val isBnDigits = LanguageManager.isBengaliDigits(effectiveLang)
 
@@ -108,146 +108,108 @@ fun HomeScreen(
     val pillTitleSize = spacing.adaptiveSp(standard = 12.5f, compact = 11f, micro = 10f)
     val pillValueSize = spacing.adaptiveSp(standard = 15.5f, compact = 13.5f, micro = 12.5f)
 
-    val chipLabel = if (selectedSettingTag == LanguageManager.SYSTEM_TAG) {
-        "${stringResource(R.string.lang_chip_system_short)} (${effectiveLang.uppercase(Locale.US)})"
-    } else {
-        LanguageManager.SupportedLanguage.fromTag(effectiveLang)?.nativeLabel ?: "EN"
-    }
-
     Box(modifier = Modifier.fillMaxSize()) {
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .testTag("home_screen"),
-            contentPadding = spacing.screenContentNoFab,
-            verticalArrangement = Arrangement.spacedBy(spacing.sectionGap)
-        ) {
-            // Top Header: User Greeting & Language Chip
+        Column(modifier = Modifier.fillMaxSize()) {
+            // Permanent Top Search Pill anchored at the very top of HomeScreen
+            Surface(
+                color = MaterialTheme.colorScheme.background,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                HomeGlobalSearchPill(
+                    onClick = onOpenGlobalSearch,
+                    modifier = Modifier.padding(
+                        start = spacing.screenH,
+                        end = spacing.screenH,
+                        top = spacing.screenV,
+                        bottom = spacing.rowGapSm
+                    )
+                )
+            }
+
+            LazyColumn(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .testTag("home_screen"),
+                contentPadding = PaddingValues(
+                    start = spacing.screenH,
+                    end = spacing.screenH,
+                    top = spacing.rowGapSm,
+                    bottom = spacing.bottomNoFab
+                ),
+                verticalArrangement = Arrangement.spacedBy(spacing.sectionGap)
+            ) {
+            // Month Selector Card (directly below pinned Search Bar)
             item {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                Surface(
                     shape = RoundedCornerShape(spacing.cardRadius),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                    color = MaterialTheme.colorScheme.surface,
+                    tonalElevation = 1.dp,
+                    shadowElevation = 1.dp,
+                    border = BorderStroke(
+                        width = 1.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("home_month_selector_card")
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = spacing.cardPadding, vertical = spacing.rowGapMd),
+                            .padding(horizontal = spacing.rowGapSm, vertical = 4.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        androidx.compose.foundation.Image(
-                            painter = painterResource(id = R.drawable.ic_app_logo),
-                            contentDescription = stringResource(R.string.cd_app_logo),
+                        IconButton(
+                            onClick = onPreviousMonth,
                             modifier = Modifier
-                                .size(spacing.headerLogoSize)
-                                .clip(CircleShape)
-                        )
-                        Spacer(modifier = Modifier.width(spacing.rowGapMd))
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(end = spacing.rowGapSm)
+                                .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                                .testTag("prev_month_button")
                         ) {
-                            AutoFitSingleLineText(
-                                text = summary.userName.ifBlank { stringResource(R.string.app_display_name) },
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                maxFontSize = spacing.adaptiveSp(17f, 15f, 14f),
-                                minFontSize = 10.sp
-                            )
-                            val subInfo = listOfNotNull(
-                                summary.companyName.takeIf { it.isNotBlank() },
-                                summary.designation.takeIf { it.isNotBlank() }
-                            ).joinToString(" • ")
-                            AutoFitSingleLineText(
-                                text = subInfo.ifBlank { stringResource(R.string.set_info_from_profile) },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxFontSize = spacing.adaptiveSp(12.5f, 11f, 10f),
-                                minFontSize = 8.sp
+                            Icon(
+                                Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                                contentDescription = stringResource(R.string.cd_previous_month),
+                                modifier = Modifier.size(spacing.iconLg)
                             )
                         }
 
-                        // Language Picker Chip
-                        AssistChip(
-                            onClick = onOpenLanguagePicker,
-                            label = {
-                                AutoFitSingleLineText(
-                                    text = chipLabel,
-                                    fontWeight = FontWeight.Bold,
-                                    maxFontSize = spacing.adaptiveSp(12.5f, 11f, 10f),
-                                    minFontSize = 8.5.sp
-                                )
-                            },
-                            leadingIcon = {
-                                Icon(Icons.Default.Language, contentDescription = null, modifier = Modifier.size(spacing.iconSm))
-                            },
+                        Row(
                             modifier = Modifier
-                                .heightIn(min = spacing.compactButtonHeight)
-                                .testTag("language_toggle_chip")
-                        )
-                    }
-                }
-            }
+                                .weight(1f)
+                                .padding(horizontal = spacing.rowGapSm),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                Icons.Default.CalendarMonth,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(spacing.iconMd)
+                            )
+                            Spacer(modifier = Modifier.width(spacing.rowGapSm))
+                            AutoFitSingleLineText(
+                                text = LanguageManager.formatYearMonth(selectedMonth, effectiveLang),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary,
+                                maxFontSize = spacing.adaptiveSp(17f, 15f, 13.5f),
+                                minFontSize = 11.sp
+                            )
+                        }
 
-            // Month Selector Bar
-            item {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = spacing.rowGapSm),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(
-                        onClick = onPreviousMonth,
-                        modifier = Modifier
-                            .size(spacing.compactButtonHeight)
-                            .testTag("prev_month_button")
-                    ) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                            contentDescription = stringResource(R.string.cd_previous_month),
-                            modifier = Modifier.size(spacing.iconLg)
-                        )
-                    }
-
-                    Row(
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(horizontal = spacing.rowGapSm),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        Icon(
-                            Icons.Default.CalendarMonth,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(spacing.iconMd)
-                        )
-                        Spacer(modifier = Modifier.width(spacing.rowGapSm))
-                        AutoFitSingleLineText(
-                            text = LanguageManager.formatYearMonth(selectedMonth, effectiveLang),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary,
-                            maxFontSize = spacing.adaptiveSp(17f, 15f, 13.5f),
-                            minFontSize = 11.sp
-                        )
-                    }
-
-                    IconButton(
-                        onClick = onNextMonth,
-                        modifier = Modifier
-                            .size(spacing.compactButtonHeight)
-                            .testTag("next_month_button")
-                    ) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            contentDescription = stringResource(R.string.cd_next_month),
-                            modifier = Modifier.size(spacing.iconLg)
-                        )
+                        IconButton(
+                            onClick = onNextMonth,
+                            modifier = Modifier
+                                .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                                .testTag("next_month_button")
+                        ) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                contentDescription = stringResource(R.string.cd_next_month),
+                                modifier = Modifier.size(spacing.iconLg)
+                            )
+                        }
                     }
                 }
             }
@@ -1720,6 +1682,7 @@ fun HomeScreen(
                     }
                 }
             }
+        }
         }
 
         // Advance Deduction In-Screen Sheet

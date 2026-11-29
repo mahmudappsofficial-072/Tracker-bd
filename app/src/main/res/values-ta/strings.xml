@@ -586,9 +586,8 @@
     <string name="profile_running_month_scope_note">மாற்றங்கள் நடப்பு மாதத்திற்கும் புதிய மாதங்களுக்கும் பொருந்தும்; கடந்த அல்லது தனித்தனியாக அமைத்த மாதங்கள் மாறாது.</string>
 
     <!-- RMG Info & Worker Hub -->
-    <string name="info_hub_title">RMG தகவல் &amp; தொழிலாளர் மையம்</string>
-    <string name="info_hub_subtitle">விரைவு OT கணக்கு, உதவி எண்கள், கிரேடு &amp; தொழிலாளர் சட்டம் — ஆஃப்லைன்</string>
-    <string name="info_offline_badge">100% ஆஃப்லைன்</string>
+    <string name="info_hub_title">RMG தகவல் &amp; கருவிகள்</string>
+    <string name="info_hub_subtitle">OT கணக்கு, சம்பள கிரேடு &amp; சட்டம்</string>
     <string name="info_quick_actions_title">விரைவு செயல்கள்</string>
     <string name="info_quick_ot_btn">விரைவு OT</string>
     <string name="info_quick_call_16357_btn">அழை 16357</string>
@@ -614,7 +613,7 @@
     <string name="info_calc_total_with_ot_label">மொத்தம் + OT</string>
     <string name="info_calc_allowances_breakdown">வீட்டு வாடகை (50%%): %1$s • மருத்துவம்: %2$s • போக்குவரத்து: %3$s • உணவு: %4$s</string>
     <string name="info_calc_no_profile_salary">நடப்பு மாத சுயவிவரத்தில் சம்பளம் அமைக்கப்படவில்லை.</string>
-    <string name="info_helpline_section_title">தொழிலாளர் உதவி &amp; அவசர எண்கள்</string>
+    <string name="info_helpline_section_title">தொழிலாளர் உரிமை &amp; சட்ட உதவி</string>
     <string name="info_helpline_section_subtitle">டயலரைத் திறக்க அழை என்பதைத் தட்டவும் (கூடுதல் அனுமதி தேவையில்லை)</string>
     <string name="info_helpline_toll_free">இலவச அழைப்பு</string>
     <string name="info_helpline_24x7">24/7</string>
@@ -631,21 +630,6 @@
     <string name="helpline_legal_title">அரசு சட்ட உதவி</string>
     <string name="helpline_legal_dept">தேசிய சட்ட உதவி சேவை (NLASO)</string>
     <string name="helpline_legal_desc">தொழிலாளர்களுக்கு இலவச அரசு சட்ட ஆலோசனை மற்றும் வழக்கு உதவி.</string>
-    <string name="helpline_999_title">தேசிய அவசர உதவி</string>
-    <string name="helpline_999_dept">காவல், தீயணைப்பு &amp; ஆம்புலன்ஸ்</string>
-    <string name="helpline_999_desc">ஆலை விபத்து அல்லது அவசர மருத்துவ உதவிக்கு.</string>
-    <string name="helpline_fire_title">தீயணைப்பு அவசர எண்</string>
-    <string name="helpline_fire_dept">தீயணைப்பு மற்றும் சிவில் பாதுகாப்பு</string>
-    <string name="helpline_fire_desc">தீ விபத்து மற்றும் மீட்பு நடவடிக்கைக்கு நேரடி இணைப்பு.</string>
-    <string name="helpline_109_title">பெண்கள் &amp; குழந்தைகள் உதவி</string>
-    <string name="helpline_109_dept">பெண்கள் &amp; குழந்தைகள் நல அமைச்சகம்</string>
-    <string name="helpline_109_desc">பணியிட துன்புறுத்தலுக்கு எதிரான 24/7 உதவி.</string>
-    <string name="helpline_health_title">மருத்துவ உதவி மையம்</string>
-    <string name="helpline_health_dept">சுகாதார சேவைகள் இயக்குநரகம்</string>
-    <string name="helpline_health_desc">24/7 மருத்துவர் ஆலோசனை மற்றும் மருத்துவ வழிகாட்டுதல்.</string>
-    <string name="helpline_333_title">தேசிய தகவல் சேவை</string>
-    <string name="helpline_333_dept">அரசு குடிமக்கள் உதவி மையம்</string>
-    <string name="helpline_333_desc">பொது அரசு சேவைத் தகவல்கள் மற்றும் மாவட்ட நிர்வாக உதவி.</string>
     <string name="info_grades_section_title">RMG சம்பள அமைப்பு (கிரேடு 1–4)</string>
     <string name="info_grades_section_subtitle">அரசிதழ் (டிச. 2023): அடிப்படை, 50% வீட்டு வாடகை, மருத்துவம் ৳750, போக்குவரத்து ৳450, உணவு ৳1,250</string>
     <string name="rmg_grade_1_title">கிரேடு 1 (உயர்ந்தது)</string>
@@ -725,23 +709,20 @@
     <string name="info_service_under_5y_note">பிரிவு 27-ன்படி 5 ஆண்டுகளுக்குக் குறைவான விலகலுக்கு சேவை நன்மை இல்லை (EL மட்டும் பொருந்தும்).</string>
 
     <!-- Info Hub Redesign -->
-    <string name="info_back_to_hub">ஹப்பிற்குத் திரும்பு</string>
-    <string name="info_hub_live_rate_fmt">உங்கள் சுயவிவர OT விகிதம்: %1$s/மணி</string>
-    <string name="info_hub_no_rate_prompt">OT விகிதத்தைப் பெற சுயவிவரத்தில் அடிப்படைச் சம்பளத்தை அமைக்கவும்</string>
-    <string name="info_hub_emergency_strip_title">முதன்மை உதவி எண்கள்</string>
-    <string name="info_hub_view_all_helplines">அனைத்து 7</string>
-    <string name="info_hub_directory_title">கருவிகள் &amp; தகவல் பட்டியல்</string>
+    <string name="info_back_to_hub">ஹப்</string>
+    <string name="info_hub_live_rate_fmt">OT விகிதம்: %1$s/மணி</string>
+    <string name="info_hub_no_rate_prompt">சுயவிவரத்தில் அடிப்படை அமைக்கவும்</string>
+    <string name="info_hub_directory_title">RMG கருவிகள் &amp; வழிகாட்டி</string>
     <string name="info_hub_tile_calc_sub">உடனடி OT &amp; சம்பளக் கணக்கு</string>
-    <string name="info_hub_tile_helpline_sub">7 சரிபார்க்கப்பட்ட எண்கள்</string>
     <string name="info_hub_tile_grades_sub">அரசிதழ் 2023 (৳12,500 முதல்)</string>
-    <string name="info_hub_tile_law_sub">5 தொழிலாளர் சட்டங்கள் &amp; தேடல்</string>
-    <string name="info_hub_tile_slip_sub">சம்பள சிலிப் சரிபார்ப்பு அல்லது சேவை நன்மை கணக்கு</string>
-
-    <string name="info_helpline_filter_all">அனைத்தும்</string>
-    <string name="info_helpline_filter_labor">தொழிலாளர் உரிமை</string>
-    <string name="info_helpline_filter_legal">சட்ட உதவி</string>
-    <string name="info_helpline_filter_emergency">அவசரம் &amp; நலம்</string>
-    <string name="info_helpline_pinned_badge">முதன்மை</string>
+    <string name="info_hub_tile_law_sub">5 தொழிலாளர் சட்டங்கள்</string>
+    <string name="info_hub_tile_slip_sub">சிலிப் சரிபார்ப்பு &amp; சேவை நன்மை</string>
+    <string name="info_dock_hub">ஹப்</string>
+    <string name="info_dock_ot">OT</string>
+    <string name="info_dock_grades">கிரேடு</string>
+    <string name="info_dock_law">சட்டம்</string>
+    <string name="info_dock_slip">சிலிப்</string>
+    <string name="info_slip_adjustments_toggle">போனஸ் &amp; பிடித்தம் (விருப்பம்)</string>
 
     <string name="info_grade_table_title">கிரேடு 4–1 ஒப்பீட்டு சம்பள அட்டவணை</string>
     <string name="info_grade_col_grade">கிரேடு</string>
@@ -750,13 +731,52 @@
     <string name="info_grade_col_ot">OT/மணி</string>
     <string name="info_grade_tap_hint">முழு படிகளைக் காண அல்லது Quick OT-இல் ஏற்ற வரிசையைத் தட்டவும்</string>
 
-    <string name="info_law_search_hint">தொழிலாளர் சட்டங்களைத் தேடுங்கள் (விடுப்பு, போனஸ்)…</string>
-    <string name="info_law_filter_all">அனைத்து தலைப்புகள்</string>
+    <string name="info_law_search_hint">தொழிலாளர் சட்டங்களைத் தேடுங்கள்…</string>
     <string name="info_law_no_results">பொருந்தும் முடிவுகள் இல்லை</string>
-    <string name="info_law_no_results_hint">வேறு வார்த்தையை முயற்சிக்கவும் அல்லது வடிகட்டியை மாற்றவும்.</string>
+    <string name="info_law_no_results_hint">வேறு வார்த்தையை முயற்சிக்கவும்.</string>
 
     <string name="info_copy_summary_btn">முடிவை நகலெடு</string>
     <string name="info_share_summary_btn">பகிர்</string>
     <string name="info_summary_copied_toast">சுருக்கம் கிளிப்போர்டில் நகலெடுக்கப்பட்டது</string>
     <string name="info_share_chooser_title">சுருக்கத்தைப் பகிர்</string>
+
+    <!-- உலகளாவிய பயன்பாட்டுத் தேடல் -->
+    <string name="global_search_hint">அமைப்புகள், OT பதிவு, சிலிப் அல்லது தகவல் தேடு…</string>
+    <string name="global_search_input_placeholder">ஏதேனும் சொல்லை எழுதவும் (எ.கா. OT, சம்பளம், 16357)…</string>
+    <string name="global_search_shortcut_badge">தேடு</string>
+    <string name="global_search_matches_fmt">%1$d பொருத்தங்கள்</string>
+    <string name="global_search_empty_title">பொருந்தும் முடிவுகள் இல்லை</string>
+    <string name="global_search_empty_hint">குறுகிய சொல், தேதி அல்லது தமிழ்/ஆங்கில சொல்லை முயற்சிக்கவும்.</string>
+    <string name="global_search_clear_btn">தேடலை அழி</string>
+    <string name="global_search_quick_chips_title">விரைவுத் தேடல்</string>
+    <string name="global_search_popular_title">அனைத்து அம்சங்கள் &amp; அமைப்புகள்</string>
+    <string name="global_search_filter_all">அனைத்தும்</string>
+    <string name="global_search_filter_settings">அமைப்புகள்</string>
+    <string name="global_search_filter_records">பதிவுகள்</string>
+    <string name="global_search_filter_info">கருவிகள் &amp; தகவல்</string>
+    <string name="global_search_cd_verified">பொருந்தியது</string>
+    <string name="global_search_cd_back">தேடலை மூடு</string>
+
+    <string name="search_crumb_home">முகப்பு</string>
+    <string name="search_crumb_ot_list">OT பட்டியல்</string>
+    <string name="search_crumb_piece_slip">பீஸ் &amp; சிலிப்</string>
+    <string name="search_crumb_info">தகவல் மையம்</string>
+    <string name="search_crumb_profile">சுயவிவரம்</string>
+    <string name="search_crumb_settings">சுயவிவரம் › அமைப்புகள்</string>
+
+    <string name="search_item_auto_mode_sub">அடிப்படை, வீட்டு வாடகை, மருத்துவம் ৳750, உணவு &amp; போக்குவரத்து</string>
+    <string name="search_item_custom_mode_sub">தொழிற்சாலை சம்பளம் &amp; தனிப்பயன் OT விகிதம்</string>
+    <string name="search_item_identity_sub">பெயர், தொழிற்சாலை, பதவி, ஐடி &amp; கிரேடு</string>
+    <string name="search_item_ot_record_title_fmt">%1$s • %2$s</string>
+    <string name="search_item_ot_record_sub_fmt">%1$s • %2$s</string>
+    <string name="search_item_piece_record_sub_fmt">%1$s • %2$s பீஸ் • %3$s</string>
+    <string name="search_item_deduction_sub_fmt">%1$s • %2$s</string>
+    <string name="search_item_pay_slip_pdf_title">சம்பள சிலிப் &amp; PDF பதிவிறக்கம்</string>
+    <string name="search_item_pay_slip_pdf_sub">மாதாந்திர சம்பள விபரம், PDF சிலிப் &amp; பகிர்வு</string>
+    <string name="search_item_bonus_rules_title">வருகை போனஸ் &amp; விடுப்பு வரம்பு</string>
+    <string name="search_item_bonus_rules_sub">மாதாந்திர வருகை போனஸ் &amp; விடுப்பு விதிகளை அமை</string>
+    <string name="search_item_night_bill_sub">இரவு ஷிப்ட் பில் விகிதத்தை அமைக்கவும்</string>
+    <string name="search_item_tiffin_bill_sub">டிபன் படி விகிதத்தை அமைக்கவும்</string>
+    <string name="search_item_language_sub">சிஸ்டம், தமிழ், வங்காளம், ஆங்கிலம், இந்தி, அரபு தேர்வு</string>
+    <string name="search_item_cloud_sync_sub">Google கணக்கு மூலம் தானியங்கி கிளவுட் காப்பு</string>
 </resources>

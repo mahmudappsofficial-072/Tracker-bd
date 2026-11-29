@@ -200,12 +200,116 @@ class ExampleRobolectricTest {
       assertFalse(ctx.getString(R.string.info_back_to_hub).isBlank())
       assertFalse(ctx.getString(R.string.info_law_search_hint).isBlank())
       assertFalse(ctx.getString(R.string.info_copy_summary_btn).isBlank())
+      assertFalse(ctx.getString(R.string.info_dock_hub).isBlank())
+      assertFalse(ctx.getString(R.string.info_dock_ot).isBlank())
+      assertFalse(ctx.getString(R.string.info_dock_grades).isBlank())
+      assertFalse(ctx.getString(R.string.info_dock_law).isBlank())
+      assertFalse(ctx.getString(R.string.info_dock_slip).isBlank())
+      assertFalse(ctx.getString(R.string.info_slip_adjustments_toggle).isBlank())
+      assertFalse(ctx.getString(R.string.global_search_hint).isBlank())
+      assertFalse(ctx.getString(R.string.global_search_input_placeholder).isBlank())
+      assertFalse(ctx.getString(R.string.global_search_matches_fmt, 5).isBlank())
+      assertFalse(ctx.getString(R.string.global_search_filter_all).isBlank())
+      assertFalse(ctx.getString(R.string.global_search_filter_settings).isBlank())
+      assertFalse(ctx.getString(R.string.global_search_filter_records).isBlank())
+      assertFalse(ctx.getString(R.string.global_search_filter_info).isBlank())
+      assertFalse(ctx.getString(R.string.search_item_piece_record_sub_fmt, "2026-11-15", "50", "৳250").isBlank())
     }
 
     // Format grade strips legacy words and localizes cleanly
     assertEquals("Grade 4", com.example.util.LanguageManager.formatDisplayGrade(context, "গ্রেড 4", "en"))
     assertEquals("গ্রেড 4", com.example.util.LanguageManager.formatDisplayGrade(context, "Grade 4", "bn"))
     assertEquals("ग्रेड 4", com.example.util.LanguageManager.formatDisplayGrade(context, "Grade 4", "hi"))
+  }
+
+  @Test
+  fun `global search catalog indexes settings live records and RMG guides across bn and en`() {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    val profile = com.example.data.model.UserProfile(
+      userName = "Rahim Uddin",
+      companyName = "Apex Knit",
+      basicSalary = 7882.0,
+      nightBillRate = 100.0,
+      tiffinBillRate = 40.0,
+      attendanceBonus = 1000.0
+    )
+    val otRecords = listOf(
+      OvertimeRecord(
+        id = 11L,
+        date = "2026-11-14",
+        yearMonth = "2026-11",
+        otHours = 3.5,
+        hasNightBill = true,
+        shiftType = "NIGHT",
+        note = "Urgent shipment"
+      )
+    )
+    val pieceRecords = listOf(
+      PieceRateRecord(
+        id = 21L,
+        date = "2026-11-10",
+        yearMonth = "2026-11",
+        itemName = "Collar Stitching",
+        pieceCount = 120,
+        ratePerPiece = 4.0,
+        totalAmount = 480.0
+      )
+    )
+    val deductions = listOf(
+      com.example.data.model.DeductionRecord(
+        id = 31L,
+        type = "ADVANCE",
+        date = "2026-11-05",
+        yearMonth = "2026-11",
+        amount = 1500.0,
+        description = "Medical need"
+      )
+    )
+
+    val bnCatalog = com.example.util.GlobalSearchEngine.buildCatalog(
+      context = context,
+      effectiveLang = "bn",
+      profile = profile,
+      otRecords = otRecords,
+      pieceRecords = pieceRecords,
+      deductions = deductions,
+      hourlyRateFallback = 75.79
+    )
+
+    // Single word "ওটি" finds OT settings, calculators, and saved OT record
+    val otBnResults = com.example.util.GlobalSearchEngine.search(bnCatalog, "ওটি")
+    assertTrue(otBnResults.allMatchesCount >= 3)
+    assertTrue(otBnResults.results.any { it.item.id == "rec_ot_11_2026-11-14" })
+
+    // Live Piece & Deduction records searchable by item/description
+    val collarResults = com.example.util.GlobalSearchEngine.search(bnCatalog, "Collar")
+    assertTrue(collarResults.results.any { it.item.id == "rec_piece_21" })
+    val advanceResults = com.example.util.GlobalSearchEngine.search(bnCatalog, "Medical")
+    assertTrue(advanceResults.results.any { it.item.id == "rec_ded_31" })
+
+    // Helpline 16357 searchable by English OR Bengali digits
+    val helplineResults = com.example.util.GlobalSearchEngine.search(bnCatalog, "16357")
+    assertTrue(helplineResults.results.any { it.item.destination == com.example.util.GlobalSearchDestination.DialHelpline("16357") })
+
+    // English catalog also resolves clean matches for maternity law topic
+    val enCatalog = com.example.util.GlobalSearchEngine.buildCatalog(
+      context = context,
+      effectiveLang = "en",
+      profile = profile,
+      otRecords = otRecords,
+      pieceRecords = pieceRecords,
+      deductions = deductions,
+      hourlyRateFallback = 75.79
+    )
+    val maternityResults = com.example.util.GlobalSearchEngine.search(enCatalog, "maternity")
+    assertTrue(
+      maternityResults.results.any {
+        it.item.destination == com.example.util.GlobalSearchDestination.OpenInfoWorkspace(
+          com.example.util.InfoHubWorkspace.LABOR_LAW,
+          lawTopicId = "maternity"
+        )
+      }
+    )
   }
 }
 

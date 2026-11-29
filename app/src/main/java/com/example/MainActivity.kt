@@ -95,6 +95,7 @@ import com.example.ui.components.AdmobBanner
 import com.example.ui.components.AutoFitSingleLineText
 import com.example.ui.screens.AddPieceRateDialog
 import com.example.ui.screens.ForceUpdateDialog
+import com.example.ui.screens.GlobalSearchOverlay
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.InfoHubScreen
 import com.example.ui.screens.InitialPrivacyConsentDialog
@@ -107,10 +108,14 @@ import com.example.ui.screens.ProfileScreen
 import com.example.ui.screens.QuickOtEntryDialog
 import com.example.ui.screens.SalarySetupGuideDialog
 import com.example.ui.screens.TargetGoalDialog
+import com.example.ui.screens.launchSafeDialer
 import com.example.ui.theme.MyApplicationTheme
 import com.example.ui.viewmodel.OvertimeViewModel
 import com.example.util.AppUpdateChecker
 import com.example.util.AppUpdateInfo
+import com.example.util.GlobalSearchDestination
+import com.example.util.GlobalSearchEngine
+import com.example.util.InfoHubWorkspace
 import com.example.util.LanguageManager
 import com.example.util.MonthLockPolicy
 import com.example.util.ResponsiveUtils
@@ -194,8 +199,10 @@ fun OvertimeApp(
         com.example.ui.viewmodel.resolveEffectiveMonthProfile(profile, currentMonthSettings)
     }
     val pieceRecords by viewModel.monthlyPieceRecords.collectAsStateWithLifecycle()
+    val allPieceRecords by viewModel.allPieceRecords.collectAsStateWithLifecycle()
     val summary by viewModel.monthlySummary.collectAsStateWithLifecycle()
     val deductions by viewModel.monthlyDeductions.collectAsStateWithLifecycle()
+    val allDeductions by viewModel.allDeductions.collectAsStateWithLifecycle()
     val trashItems by viewModel.trashItems.collectAsStateWithLifecycle()
     val currentUser by viewModel.currentUser.collectAsStateWithLifecycle()
     val isAuthLoading by viewModel.isAuthLoading.collectAsStateWithLifecycle()
@@ -278,6 +285,14 @@ fun OvertimeApp(
     var pendingProfileHighlightField by rememberSaveable { mutableStateOf<String?>(null) }
     var profileHighlightTriggerId by rememberSaveable { mutableIntStateOf(0) }
     var showLanguagePicker by remember { mutableStateOf(false) }
+    var showGlobalSearch by rememberSaveable { mutableStateOf(false) }
+    var pieceRequestedSubTab by rememberSaveable { mutableStateOf<Int?>(null) }
+    var pieceRequestedSubTabTriggerId by rememberSaveable { mutableIntStateOf(0) }
+    var infoRequestedWorkspace by rememberSaveable { mutableStateOf<InfoHubWorkspace?>(null) }
+    var infoRequestedLawTopicId by rememberSaveable { mutableStateOf<String?>(null) }
+    var infoNavTriggerId by rememberSaveable { mutableIntStateOf(0) }
+    var profileNavAction by rememberSaveable { mutableStateOf<String?>(null) }
+    var profileNavTriggerId by rememberSaveable { mutableIntStateOf(0) }
 
     val coroutineScope = rememberCoroutineScope()
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -356,12 +371,13 @@ fun OvertimeApp(
     var isProfileSheetOpen by remember { mutableStateOf(false) }
 
     // Back handling: Return to Home if on secondary tab when no in-screen sheet/panel is open
-    BackHandler(enabled = isAppReady && currentTab != 0 && !showQuickOtDialog && !showMissingOtDialog && !showMissingSalaryDialog && !showPieceDialog && !showTargetDialog && !showLanguagePicker) {
+    BackHandler(enabled = isAppReady && currentTab != 0 && !showGlobalSearch && !showQuickOtDialog && !showMissingOtDialog && !showMissingSalaryDialog && !showPieceDialog && !showTargetDialog && !showLanguagePicker) {
         currentTab = 0
     }
 
     val currentUpdate = appUpdateInfo
-    val isAnyStartupBlockerOrOverlayOpen = showQuickOtDialog ||
+    val isAnyStartupBlockerOrOverlayOpen = showGlobalSearch ||
+        showQuickOtDialog ||
         showMissingOtDialog ||
         showMissingSalaryDialog ||
         showPieceDialog ||
@@ -740,7 +756,8 @@ fun OvertimeApp(
                                 },
                                 onViewAllClick = { currentTab = 1 },
                                 onSetMonthLock = { locked -> viewModel.setMonthLockStatus(selectedMonth, locked) },
-                                onModalSheetVisibilityChanged = { isHomeSheetOpen = it }
+                                onModalSheetVisibilityChanged = { isHomeSheetOpen = it },
+                                onOpenGlobalSearch = { showGlobalSearch = true }
                             )
 
                             1 -> OtListScreen(
@@ -787,13 +804,23 @@ fun OvertimeApp(
                                         viewModel.movePieceToTrash(rec)
                                     } ?: viewModel.deletePieceRate(id)
                                 },
-                                onSetMonthLock = { locked -> viewModel.setMonthLockStatus(selectedMonth, locked) }
+                                onSetMonthLock = { locked -> viewModel.setMonthLockStatus(selectedMonth, locked) },
+                                requestedSubTab = pieceRequestedSubTab,
+                                requestedSubTabTriggerId = pieceRequestedSubTabTriggerId,
+                                onConsumeRequestedSubTab = { pieceRequestedSubTab = null }
                             )
 
                             3 -> InfoHubScreen(
                                 profile = effectiveMonthProfile,
                                 summary = summary,
-                                effectiveLang = effectiveLangTag
+                                effectiveLang = effectiveLangTag,
+                                requestedWorkspace = infoRequestedWorkspace,
+                                requestedLawTopicId = infoRequestedLawTopicId,
+                                navigationTriggerId = infoNavTriggerId,
+                                onConsumeNavigation = {
+                                    infoRequestedWorkspace = null
+                                    infoRequestedLawTopicId = null
+                                }
                             )
 
                             4 -> ProfileScreen(
@@ -837,7 +864,10 @@ fun OvertimeApp(
                                 highlightField = pendingProfileHighlightField,
                                 highlightTriggerId = profileHighlightTriggerId,
                                 onConsumeHighlight = { pendingProfileHighlightField = null },
-                                onModalSheetVisibilityChanged = { isProfileSheetOpen = it }
+                                onModalSheetVisibilityChanged = { isProfileSheetOpen = it },
+                                navigationAction = profileNavAction,
+                                navigationTriggerId = profileNavTriggerId,
+                                onConsumeNavigationAction = { profileNavAction = null }
                             )
                         }
 
@@ -948,6 +978,109 @@ fun OvertimeApp(
                                 onSave = { newTarget ->
                                     viewModel.updateTargetHours(newTarget)
                                     showTargetDialog = false
+                                }
+                            )
+                        }
+
+                        // Android 13-Style Universal Global App Search Overlay
+                        AnimatedVisibility(
+                            visible = showGlobalSearch,
+                            enter = fadeIn(tween(200)) + expandVertically(tween(220)),
+                            exit = fadeOut(tween(150)) + shrinkVertically(tween(180))
+                        ) {
+                            val searchCatalog = remember(
+                                context,
+                                effectiveLangTag,
+                                effectiveMonthProfile,
+                                allOtRecords,
+                                allPieceRecords,
+                                allDeductions,
+                                summary.hourlyOtRate
+                            ) {
+                                GlobalSearchEngine.buildCatalog(
+                                    context = context,
+                                    effectiveLang = effectiveLangTag,
+                                    profile = effectiveMonthProfile,
+                                    otRecords = allOtRecords,
+                                    pieceRecords = allPieceRecords,
+                                    deductions = allDeductions,
+                                    hourlyRateFallback = summary.hourlyOtRate
+                                )
+                            }
+                            GlobalSearchOverlay(
+                                catalogItems = searchCatalog,
+                                effectiveLang = effectiveLangTag,
+                                onDismiss = { showGlobalSearch = false },
+                                onResultClick = { item ->
+                                    showGlobalSearch = false
+                                    when (val dest = item.destination) {
+                                        is GlobalSearchDestination.OpenTab -> {
+                                            dest.yearMonth?.let { viewModel.setYearMonth(it) }
+                                            currentTab = dest.tabIndex
+                                        }
+                                        is GlobalSearchDestination.OpenPieceOrSlipTab -> {
+                                            dest.yearMonth?.let { viewModel.setYearMonth(it) }
+                                            pieceRequestedSubTab = dest.subTab
+                                            pieceRequestedSubTabTriggerId += 1
+                                            currentTab = 2
+                                        }
+                                        is GlobalSearchDestination.OpenInfoWorkspace -> {
+                                            infoRequestedWorkspace = dest.workspace
+                                            infoRequestedLawTopicId = dest.lawTopicId
+                                            infoNavTriggerId += 1
+                                            currentTab = SalaryOnboardingPolicy.INFO_TAB_INDEX
+                                        }
+                                        is GlobalSearchDestination.DialHelpline -> {
+                                            launchSafeDialer(context, dest.phoneNumber)
+                                        }
+                                        is GlobalSearchDestination.OpenLanguagePicker -> {
+                                            showLanguagePicker = true
+                                        }
+                                        is GlobalSearchDestination.OpenEditIdentity -> {
+                                            profileNavAction = "EDIT_IDENTITY"
+                                            profileNavTriggerId += 1
+                                            currentTab = SalaryOnboardingPolicy.PROFILE_TAB_INDEX
+                                        }
+                                        is GlobalSearchDestination.OpenSalarySetup -> {
+                                            pendingProfileHighlightField = dest.highlightField
+                                            profileHighlightTriggerId += 1
+                                            currentTab = SalaryOnboardingPolicy.PROFILE_TAB_INDEX
+                                        }
+                                        is GlobalSearchDestination.OpenSettingsHub -> {
+                                            profileNavAction = "SETTINGS_HUB"
+                                            profileNavTriggerId += 1
+                                            currentTab = SalaryOnboardingPolicy.PROFILE_TAB_INDEX
+                                        }
+                                        is GlobalSearchDestination.OpenTrashBin -> {
+                                            profileNavAction = "TRASH_BIN"
+                                            profileNavTriggerId += 1
+                                            currentTab = SalaryOnboardingPolicy.PROFILE_TAB_INDEX
+                                        }
+                                        is GlobalSearchDestination.OpenQuickOtAdd -> {
+                                            editingRecordId = null
+                                            val currentCalYm = SimpleDateFormat("yyyy-MM", Locale.US).format(Date())
+                                            editingRecordDate = if (selectedMonth < currentCalYm) {
+                                                MonthLockPolicy.getDefaultDateForMonth(selectedMonth)
+                                            } else null
+                                            showQuickOtDialog = true
+                                        }
+                                        is GlobalSearchDestination.EditOtRecord -> {
+                                            viewModel.setYearMonth(dest.yearMonth)
+                                            currentTab = 1
+                                            editingRecordId = dest.recordId
+                                            editingRecordDate = null
+                                            showQuickOtDialog = true
+                                        }
+                                        is GlobalSearchDestination.OpenTargetGoal -> {
+                                            showTargetDialog = true
+                                        }
+                                        is GlobalSearchDestination.OpenAddPieceWork -> {
+                                            currentTab = 2
+                                            pieceRequestedSubTab = 0
+                                            pieceRequestedSubTabTriggerId += 1
+                                            showPieceDialog = true
+                                        }
+                                    }
                                 }
                             )
                         }

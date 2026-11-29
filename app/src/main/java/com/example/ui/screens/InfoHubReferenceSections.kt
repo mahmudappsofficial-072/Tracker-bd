@@ -23,15 +23,12 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Emergency
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Gavel
@@ -43,8 +40,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -54,7 +49,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -71,7 +68,6 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.util.AppSpacing
 import com.example.util.HelplineCategory
-import com.example.util.HelplineFilterGroup
 import com.example.util.InfoHubCalculator
 import com.example.util.LaborLawCalculator
 import com.example.util.LaborLawTopic
@@ -104,234 +100,81 @@ private fun copyPhoneNumber(context: Context, number: String) {
 }
 
 @Composable
-fun HelplineDirectorySection(
+fun RmgHelplineDuoSection(
     isBengali: Boolean,
     spacing: AppSpacing,
     palette: InfoHubPalette,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    var selectedGroup by rememberSaveable { mutableStateOf(HelplineFilterGroup.ALL) }
-    val filteredHelplines = InfoHubCalculator.filterHelplines(selectedGroup)
 
-    Column(
+    Card(
         modifier = modifier
             .fillMaxWidth()
             .testTag("info_helplines_card"),
-        verticalArrangement = Arrangement.spacedBy(spacing.sectionGap)
-    ) {
-        // Pinned Priority Emergency Card
-        PriorityEmergencyBanner(
-            isBengali = isBengali,
-            spacing = spacing,
-            palette = palette,
-            onCall16357 = { launchSafeDialer(context, "16357") },
-            onCall999 = { launchSafeDialer(context, "999") }
-        )
-
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(spacing.cardRadius),
-            colors = CardDefaults.cardColors(containerColor = palette.card),
-            border = BorderStroke(1.dp, palette.border),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(spacing.cardPadding),
-                verticalArrangement = Arrangement.spacedBy(spacing.cardInnerGap)
-            ) {
-                InfoSectionHeader(
-                    icon = Icons.Filled.PhoneInTalk,
-                    title = stringResource(R.string.info_helpline_section_title),
-                    subtitle = stringResource(R.string.info_helpline_section_subtitle),
-                    palette = palette,
-                    spacing = spacing,
-                    accentColor = palette.brandEmerald
-                )
-
-                val filterGroups = listOf(
-                    HelplineFilterGroup.ALL to R.string.info_helpline_filter_all,
-                    HelplineFilterGroup.LABOR to R.string.info_helpline_filter_labor,
-                    HelplineFilterGroup.LEGAL to R.string.info_helpline_filter_legal,
-                    HelplineFilterGroup.EMERGENCY_HEALTH to R.string.info_helpline_filter_emergency
-                )
-                LazyRow(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("info_helpline_filter_row"),
-                    horizontalArrangement = Arrangement.spacedBy(spacing.rowGapSm)
-                ) {
-                    items(filterGroups, key = { it.first.name }) { (group, labelRes) ->
-                        FilterChip(
-                            selected = selectedGroup == group,
-                            onClick = { selectedGroup = group },
-                            label = { Text(stringResource(labelRes)) },
-                            modifier = Modifier.testTag("info_helpline_filter_${group.name.lowercase()}"),
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = palette.chipBg,
-                                selectedLabelColor = palette.brandEmerald
-                            )
-                        )
-                    }
-                }
-
-                filteredHelplines.forEach { helpline ->
-                    HelplineItemCard(
-                        helpline = helpline,
-                        isBengali = isBengali,
-                        spacing = spacing,
-                        palette = palette,
-                        onCallClick = { launchSafeDialer(context, helpline.dialNumber) },
-                        onCopyClick = { copyPhoneNumber(context, helpline.dialNumber) }
-                    )
-                }
-
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(spacing.subCardRadius),
-                    color = palette.subCard,
-                    border = BorderStroke(1.dp, palette.border)
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(spacing.subCardPadding),
-                        horizontalArrangement = Arrangement.spacedBy(spacing.rowGapMd),
-                        verticalAlignment = Alignment.Top
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Info,
-                            contentDescription = null,
-                            tint = palette.brandEmerald,
-                            modifier = Modifier.size(spacing.iconMd)
-                        )
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(
-                                text = stringResource(R.string.info_helpline_checklist_title),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = stringResource(R.string.info_helpline_checklist_body),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun PriorityEmergencyBanner(
-    isBengali: Boolean,
-    spacing: AppSpacing,
-    palette: InfoHubPalette,
-    onCall16357: () -> Unit,
-    onCall999: () -> Unit,
-    modifier: Modifier = Modifier,
-    trailingAction: (@Composable () -> Unit)? = null
-) {
-    val num16357 = if (isBengali) LaborLawCalculator.toBengaliDigits("16357") else "16357"
-    val num999 = if (isBengali) LaborLawCalculator.toBengaliDigits("999") else "999"
-
-    Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .testTag("info_pinned_emergency_banner"),
-        shape = RoundedCornerShape(spacing.subCardRadius),
-        color = palette.card,
-        border = BorderStroke(1.dp, palette.statusAlertRed.copy(alpha = 0.28f))
+        shape = RoundedCornerShape(spacing.cardRadius),
+        colors = CardDefaults.cardColors(containerColor = palette.card),
+        border = BorderStroke(1.dp, palette.border),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(spacing.cardPadding),
+            verticalArrangement = Arrangement.spacedBy(spacing.cardInnerGap)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Emergency,
-                        contentDescription = null,
-                        tint = palette.statusAlertRed,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Text(
-                        text = stringResource(R.string.info_hub_emergency_strip_title),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    StatusTagBadge(
-                        text = stringResource(R.string.info_helpline_pinned_badge),
-                        color = palette.statusAlertRed
-                    )
-                }
-                if (trailingAction != null) {
-                    trailingAction()
-                }
+            InfoSectionHeader(
+                icon = Icons.Filled.PhoneInTalk,
+                title = stringResource(R.string.info_helpline_section_title),
+                subtitle = stringResource(R.string.info_helpline_section_subtitle),
+                palette = palette,
+                spacing = spacing,
+                accentColor = palette.brandEmerald
+            )
+
+            RmgInfoCatalog.helplines.forEach { helpline ->
+                HelplineItemCard(
+                    helpline = helpline,
+                    isBengali = isBengali,
+                    spacing = spacing,
+                    palette = palette,
+                    onCallClick = { launchSafeDialer(context, helpline.dialNumber) },
+                    onCopyClick = { copyPhoneNumber(context, helpline.dialNumber) }
+                )
             }
 
-            Row(
+            Surface(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                shape = RoundedCornerShape(spacing.subCardRadius),
+                color = palette.subCard,
+                border = BorderStroke(1.dp, palette.border)
             ) {
-                Button(
-                    onClick = onCall16357,
+                Row(
                     modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
-                        .testTag("info_pinned_call_16357"),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = palette.brandEmerald,
-                        contentColor = Color.White
-                    ),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
+                        .fillMaxWidth()
+                        .padding(spacing.subCardPadding),
+                    horizontalArrangement = Arrangement.spacedBy(spacing.rowGapMd),
+                    verticalAlignment = Alignment.Top
                 ) {
-                    Icon(Icons.Filled.Call, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = "DIFE $num16357",
-                        style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                    Icon(
+                        imageVector = Icons.Filled.Info,
+                        contentDescription = null,
+                        tint = palette.brandEmerald,
+                        modifier = Modifier.size(spacing.iconMd)
                     )
-                }
-
-                OutlinedButton(
-                    onClick = onCall999,
-                    modifier = Modifier
-                        .weight(0.85f)
-                        .heightIn(min = 48.dp)
-                        .testTag("info_pinned_call_999"),
-                    shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, palette.statusAlertRed.copy(alpha = 0.5f)),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = palette.statusAlertRed),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
-                ) {
-                    Icon(Icons.Filled.Call, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = "SOS $num999",
-                        style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1
-                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(
+                            text = stringResource(R.string.info_helpline_checklist_title),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = stringResource(R.string.info_helpline_checklist_body),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
         }
@@ -350,8 +193,6 @@ private fun HelplineItemCard(
     val accentColor = when (helpline.category) {
         HelplineCategory.LABOR -> palette.brandEmerald
         HelplineCategory.LEGAL -> palette.slateAccent
-        HelplineCategory.EMERGENCY -> palette.statusAlertRed
-        HelplineCategory.HEALTH -> palette.statusEmerald
     }
     val displayNumber = if (isBengali) {
         LaborLawCalculator.toBengaliDigits(helpline.dialNumber)
@@ -462,11 +303,7 @@ private fun HelplineItemCard(
                             .testTag("info_helpline_call_${helpline.dialNumber}"),
                         shape = RoundedCornerShape(10.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = if (helpline.category == HelplineCategory.EMERGENCY) {
-                                palette.statusAlertRed
-                            } else {
-                                palette.brandEmerald
-                            },
+                            containerColor = palette.brandEmerald,
                             contentColor = Color.White
                         ),
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
@@ -534,7 +371,6 @@ fun RmgGradeStructureSection(
                 border = BorderStroke(1.dp, palette.border)
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    // Matrix Title & Header Row
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -751,16 +587,28 @@ fun RmgGradeStructureSection(
 fun LaborLawGuideSection(
     spacing: AppSpacing,
     palette: InfoHubPalette,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    requestedTopicId: String? = null,
+    topicTriggerId: Int = 0,
+    onConsumeRequestedTopic: () -> Unit = {}
 ) {
     val context = LocalContext.current
     var searchQuery by rememberSaveable { mutableStateOf("") }
-    var selectedTopicFilter by rememberSaveable { mutableStateOf<String?>(null) }
     var expandedTopicId by rememberSaveable { mutableStateOf<String?>("ot_hours") }
+    var lastHandledTopicTrigger by rememberSaveable { mutableIntStateOf(0) }
+
+    LaunchedEffect(topicTriggerId) {
+        if (topicTriggerId > 0 && topicTriggerId != lastHandledTopicTrigger) {
+            lastHandledTopicTrigger = topicTriggerId
+            if (!requestedTopicId.isNullOrBlank()) {
+                searchQuery = ""
+                expandedTopicId = requestedTopicId
+            }
+            onConsumeRequestedTopic()
+        }
+    }
 
     val filteredTopics = RmgInfoCatalog.laborLawTopics.filter { topic ->
-        val matchesChip = selectedTopicFilter == null || topic.id == selectedTopicFilter
-        if (!matchesChip) return@filter false
         if (searchQuery.isBlank()) return@filter true
 
         val chunks = buildList {
@@ -796,7 +644,7 @@ fun LaborLawGuideSection(
                 accentColor = palette.brandEmerald
             )
 
-            // Live Search Input
+            // Slim Inline Search Bar
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
@@ -822,7 +670,7 @@ fun LaborLawGuideSection(
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.Close,
-                                contentDescription = null,
+                                contentDescription = stringResource(R.string.clear),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -834,42 +682,6 @@ fun LaborLawGuideSection(
                     .fillMaxWidth()
                     .testTag("info_law_search_input")
             )
-
-            // Topic Filter Chips
-            LazyRow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("info_law_filter_row"),
-                horizontalArrangement = Arrangement.spacedBy(spacing.rowGapSm)
-            ) {
-                item(key = "all_topics") {
-                    FilterChip(
-                        selected = selectedTopicFilter == null,
-                        onClick = { selectedTopicFilter = null },
-                        label = { Text(stringResource(R.string.info_law_filter_all)) },
-                        modifier = Modifier.testTag("info_law_filter_all"),
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = palette.chipBg,
-                            selectedLabelColor = palette.brandEmerald
-                        )
-                    )
-                }
-                items(RmgInfoCatalog.laborLawTopics, key = { it.id }) { topic ->
-                    FilterChip(
-                        selected = selectedTopicFilter == topic.id,
-                        onClick = {
-                            selectedTopicFilter = if (selectedTopicFilter == topic.id) null else topic.id
-                            expandedTopicId = topic.id
-                        },
-                        label = { Text(stringResource(topic.titleRes)) },
-                        modifier = Modifier.testTag("info_law_filter_${topic.id}"),
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = palette.chipBg,
-                            selectedLabelColor = palette.brandEmerald
-                        )
-                    )
-                }
-            }
 
             if (filteredTopics.isEmpty()) {
                 Surface(
@@ -909,7 +721,7 @@ fun LaborLawGuideSection(
                 }
             } else {
                 filteredTopics.forEach { topic ->
-                    val forceExpanded = searchQuery.isNotBlank() || selectedTopicFilter != null
+                    val forceExpanded = searchQuery.isNotBlank()
                     LaborLawAccordionItem(
                         topic = topic,
                         isExpanded = forceExpanded || expandedTopicId == topic.id,

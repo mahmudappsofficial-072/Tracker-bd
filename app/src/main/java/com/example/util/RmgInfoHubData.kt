@@ -7,16 +7,6 @@ import kotlin.math.abs
 enum class InfoHubWorkspace {
     HUB,
     CALCULATOR,
-    HELPLINES,
-    GRADES,
-    LABOR_LAW,
-    SLIP_AND_SERVICE
-}
-
-enum class InfoHubSectionFilter {
-    ALL,
-    CALCULATOR,
-    HELPLINES,
     GRADES,
     LABOR_LAW,
     SLIP_AND_SERVICE
@@ -24,16 +14,7 @@ enum class InfoHubSectionFilter {
 
 enum class HelplineCategory {
     LABOR,
-    LEGAL,
-    EMERGENCY,
-    HEALTH
-}
-
-enum class HelplineFilterGroup {
-    ALL,
-    LABOR,
-    LEGAL,
-    EMERGENCY_HEALTH
+    LEGAL
 }
 
 data class WorkerHelpline(
@@ -86,8 +67,8 @@ data class PaySlipComparisonResult(
     val expectedGross: Double,
     val expectedNetPayable: Double,
     val paidNetAmount: Double,
-    val differenceAmount: Double, // paidNet - expectedNet (negative means underpaid)
-    val otDifferenceAmount: Double, // paidOt - expectedOt
+    val differenceAmount: Double,
+    val otDifferenceAmount: Double,
     val status: PaySlipMatchStatus
 )
 
@@ -103,6 +84,7 @@ data class ServiceBenefitResult(
 
 object RmgInfoCatalog {
 
+    // Focused strictly on Bangladesh RMG / Factory Labor Rights & Legal Aid
     val helplines: List<WorkerHelpline> = listOf(
         WorkerHelpline(
             id = "dife_16357",
@@ -123,56 +105,6 @@ object RmgInfoCatalog {
             descriptionRes = R.string.helpline_legal_desc,
             isTollFree = true,
             is24x7 = false
-        ),
-        WorkerHelpline(
-            id = "emergency_999",
-            dialNumber = "999",
-            category = HelplineCategory.EMERGENCY,
-            titleRes = R.string.helpline_999_title,
-            departmentRes = R.string.helpline_999_dept,
-            descriptionRes = R.string.helpline_999_desc,
-            isTollFree = true,
-            is24x7 = true
-        ),
-        WorkerHelpline(
-            id = "fire_16163",
-            dialNumber = "16163",
-            category = HelplineCategory.EMERGENCY,
-            titleRes = R.string.helpline_fire_title,
-            departmentRes = R.string.helpline_fire_dept,
-            descriptionRes = R.string.helpline_fire_desc,
-            isTollFree = false,
-            is24x7 = true
-        ),
-        WorkerHelpline(
-            id = "women_109",
-            dialNumber = "109",
-            category = HelplineCategory.LEGAL,
-            titleRes = R.string.helpline_109_title,
-            departmentRes = R.string.helpline_109_dept,
-            descriptionRes = R.string.helpline_109_desc,
-            isTollFree = true,
-            is24x7 = true
-        ),
-        WorkerHelpline(
-            id = "health_16263",
-            dialNumber = "16263",
-            category = HelplineCategory.HEALTH,
-            titleRes = R.string.helpline_health_title,
-            departmentRes = R.string.helpline_health_dept,
-            descriptionRes = R.string.helpline_health_desc,
-            isTollFree = false,
-            is24x7 = true
-        ),
-        WorkerHelpline(
-            id = "national_333",
-            dialNumber = "333",
-            category = HelplineCategory.LABOR,
-            titleRes = R.string.helpline_333_title,
-            departmentRes = R.string.helpline_333_dept,
-            descriptionRes = R.string.helpline_333_desc,
-            isTollFree = false,
-            is24x7 = true
         )
     )
 
@@ -393,17 +325,6 @@ object InfoHubCalculator {
         )
     }
 
-    fun filterHelplines(group: HelplineFilterGroup): List<WorkerHelpline> {
-        return when (group) {
-            HelplineFilterGroup.ALL -> RmgInfoCatalog.helplines
-            HelplineFilterGroup.LABOR -> RmgInfoCatalog.helplines.filter { it.category == HelplineCategory.LABOR }
-            HelplineFilterGroup.LEGAL -> RmgInfoCatalog.helplines.filter { it.category == HelplineCategory.LEGAL }
-            HelplineFilterGroup.EMERGENCY_HEALTH -> RmgInfoCatalog.helplines.filter {
-                it.category == HelplineCategory.EMERGENCY || it.category == HelplineCategory.HEALTH
-            }
-        }
-    }
-
     fun matchesLaborLawSearch(
         searchableChunks: List<String>,
         query: String
@@ -507,4 +428,3 @@ object InfoHubShareFormatter {
         }
     }
 }
-

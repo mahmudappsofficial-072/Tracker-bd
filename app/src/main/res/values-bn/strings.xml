@@ -586,9 +586,8 @@
     <string name="profile_running_month_scope_note">পরিবর্তনগুলো রানিং মাস ও নতুন মাসে প্রযোজ্য হবে; পূর্বের বা আলাদা সেট করা মাস অপরিবর্তিত থাকবে।</string>
 
     <!-- RMG Info & Worker Hub ("তথ্য" Tab) -->
-    <string name="info_hub_title">আরএমজি তথ্য ও শ্রমিক হাব</string>
-    <string name="info_hub_subtitle">কুইক ওটি হিসাব, শ্রমিক হেল্পলাইন, গ্রেড কাঠামো ও শ্রম অধিকার — সব এক জায়গায়</string>
-    <string name="info_offline_badge">১০০% অফলাইন</string>
+    <string name="info_hub_title">আরএমজি তথ্য ও টুলস</string>
+    <string name="info_hub_subtitle">ওটি হিসাব, বেতন গ্রেড ও শ্রম আইন</string>
 
     <!-- Quick Action Buttons -->
     <string name="info_quick_actions_title">কুইক অ্যাকশন</string>
@@ -621,9 +620,9 @@
     <string name="info_calc_allowances_breakdown">বাড়িভাড়া (৫০%%): %1$s  •  চিকিৎসা: %2$s  •  যাতায়াত: %3$s  •  খাদ্য: %4$s</string>
     <string name="info_calc_no_profile_salary">আপনার বর্তমান মাসের প্রোফাইলে এখনো বেতন সেট করা হয়নি।</string>
 
-    <!-- Section 2: Worker Helplines & One-Tap Call -->
-    <string name="info_helpline_section_title">শ্রমিক জরুরি হেল্পলাইন ও কল</string>
-    <string name="info_helpline_section_subtitle">কল বাটনে ট্যাপ করলেই ফোনের ডায়ালার খুলবে (কোনো অতিরিক্ত পারমিশন লাগবে না)</string>
+    <!-- Section 2: RMG Labor Support Helplines (16357 & 16430) -->
+    <string name="info_helpline_section_title">শ্রমিক অধিকার ও আইনি সহায়তা</string>
+    <string name="info_helpline_section_subtitle">সরাসরি সরকারি শ্রম ও আইন সহায়তা নম্বর (কোনো বাড়তি পারমিশন লাগবে না)</string>
     <string name="info_helpline_toll_free">টোল-ফ্রি</string>
     <string name="info_helpline_24x7">২৪/৭ খোলা</string>
     <string name="info_helpline_office_hours">অফিস সময়</string>
@@ -632,29 +631,14 @@
     <string name="info_helpline_copied_fmt">%1$s কপি হয়েছে</string>
     <string name="info_helpline_dialer_unavailable">এই ফোনে কল ডায়ালার অ্যাপ পাওয়া যায়নি।</string>
     <string name="info_helpline_checklist_title">শ্রমিক হেল্পলাইনে (১৬৩৫৭) কল করার আগে</string>
-    <string name="info_helpline_checklist_body">কারখানার আইডি কার্ড, হাজিরা/জব কার্ড এবং সর্বশেষ পে-স্লিপ বা ওটি হিসাবের তথ্য হাতের কাছে রাখুন যাতে দ্রুত তদন্ত ও সহায়তা পান।</string>
+    <string name="info_helpline_checklist_body">কারখানার আইডি কার্ড, হাজিরা কার্ড ও সর্বশেষ পে-স্লিপ হাতের কাছে রাখুন।</string>
 
     <string name="helpline_dife_title">শ্রমিক হেল্পলাইন (DIFE)</string>
     <string name="helpline_dife_dept">কলকারখানা ও প্রতিষ্ঠান পরিদর্শন অধিদপ্তর</string>
-    <string name="helpline_dife_desc">বেতন ও ওটি বকেয়া, অন্যায় ছাঁটাই, মাতৃত্বকালীন ছুটি বা কারখানার নিরাপত্তাহীনতার অভিযোগ করুন।</string>
+    <string name="helpline_dife_desc">বেতন ও ওটি বকেয়া, অন্যায় ছাঁটাই, মাতৃত্বকালীন ছুটি বা নিরাপত্তাহীনতার অভিযোগ করুন।</string>
     <string name="helpline_legal_title">সরকারি আইনি সহায়তা</string>
     <string name="helpline_legal_dept">জাতীয় আইনগত সহায়তা সংস্থা (NLASO)</string>
     <string name="helpline_legal_desc">শ্রম সংক্রান্ত মামলায় শ্রমিকদের জন্য সম্পূর্ণ বিনামূল্যে সরকারি আইনি পরামর্শ ও আইনজীবী সহায়তা।</string>
-    <string name="helpline_999_title">জাতীয় জরুরি সেবা</string>
-    <string name="helpline_999_dept">পুলিশ, ফায়ার সার্ভিস ও অ্যাম্বুলেন্স</string>
-    <string name="helpline_999_desc">কারখানায় দুর্ঘটনা, নিরাপত্তাজনিত ঝুঁকি বা জরুরি অ্যাম্বুলেন্স সহায়তার জন্য তাৎক্ষণিক সেবা।</string>
-    <string name="helpline_fire_title">ফায়ার সার্ভিস হটলাইন</string>
-    <string name="helpline_fire_dept">বাংলাদেশ ফায়ার সার্ভিস ও সিভিল ডিফেন্স</string>
-    <string name="helpline_fire_desc">কারখানায় অগ্নিকাণ্ড, ধোঁয়া বা জরুরি উদ্ধার তৎপরতার জন্য সরাসরি যোগাযোগ করুন।</string>
-    <string name="helpline_109_title">নারী ও শিশু সহায়তা</string>
-    <string name="helpline_109_dept">মহিলা ও শিশু বিষয়ক মন্ত্রণালয়</string>
-    <string name="helpline_109_desc">কর্মক্ষেত্রে নারী শ্রমিকদের হয়রানি, নির্যাতন বা জরুরি সুরক্ষার জন্য ২৪/৭ সহায়তা।</string>
-    <string name="helpline_health_title">স্বাস্থ্য বাতায়ন</string>
-    <string name="helpline_health_dept">স্বাস্থ্য অধিদপ্তর (২৪/৭ ডাক্তার পরামর্শ)</string>
-    <string name="helpline_health_desc">দিনরাত যেকোনো সময় চিকিৎসকের প্রাথমিক স্বাস্থ্য পরামর্শ ও জরুরি দিকনির্দেশনা।</string>
-    <string name="helpline_333_title">জাতীয় তথ্য ও সেবা</string>
-    <string name="helpline_333_dept">সরকারি নাগরিক সেবা বাতায়ন</string>
-    <string name="helpline_333_desc">সরকারি সেবা তথ্য, সামাজিক নিরাপত্তা ও জেলা প্রশাসনের সহায়তা সংক্রান্ত তথ্য।</string>
 
     <!-- Section 3: RMG Grades 1-4 Gazette 2023 -->
     <string name="info_grades_section_title">গার্মেন্টস গ্রেড ও বেতন কাঠামো (১–৪)</string>
@@ -744,24 +728,21 @@
     <string name="info_service_notice_hint_fmt">লিখিত নোটিশ পিরিয়ড: %1$d দিন। কারখানার গ্র্যাচুইটি এর বেশি হলে বড় অঙ্কটি প্রযোজ্য হবে।</string>
     <string name="info_service_under_5y_note">ধারা ২৭ অনুযায়ী ৫ বছরের কম চাকরিতে পদত্যাগে সার্ভিস বেনিফিট প্রযোজ্য নয় (তবে জমা থাকা অর্জিত ছুটি নগদায়ন পাবেন)।</string>
 
-    <!-- Info Hub Redesign: Navigation, Filters, Table, Law Search & Export -->
-    <string name="info_back_to_hub">হাব-এ ফিরুন</string>
-    <string name="info_hub_live_rate_fmt">আপনার প্রোফাইল ওটি রেট: %1$s/ঘণ্টা</string>
-    <string name="info_hub_no_rate_prompt">ব্যক্তিগত ওটি রেট পেতে প্রোফাইলে বেসিক বেতন সেট করুন</string>
-    <string name="info_hub_emergency_strip_title">জরুরি ও তাৎক্ষণিক সহায়তা</string>
-    <string name="info_hub_view_all_helplines">সব ৭টি</string>
-    <string name="info_hub_directory_title">টুলস ও তথ্য ডিরেক্টরি</string>
+    <!-- Info Hub Modern Emerald-Slate & Floating Tool Dock -->
+    <string name="info_back_to_hub">হাব</string>
+    <string name="info_hub_live_rate_fmt">ওটি রেট: %1$s/ঘণ্টা</string>
+    <string name="info_hub_no_rate_prompt">প্রোফাইলে বেসিক সেট করুন</string>
+    <string name="info_hub_directory_title">গার্মেন্টস টুলস ও গাইড</string>
     <string name="info_hub_tile_calc_sub">তাৎক্ষণিক ওটি ও ভাতার হিসাব</string>
-    <string name="info_hub_tile_helpline_sub">৭টি যাচাইকৃত জরুরি নম্বর</string>
     <string name="info_hub_tile_grades_sub">গেজেট ২০২৩ (৳১২,৫০০ থেকে)</string>
-    <string name="info_hub_tile_law_sub">৫টি মূল আইন ও দ্রুত সার্চ</string>
-    <string name="info_hub_tile_slip_sub">পে-স্লিপ অঙ্ক মেলান ও চাকরি ছাড়ার প্রাপ্য হিসাব করুন</string>
-
-    <string name="info_helpline_filter_all">সব</string>
-    <string name="info_helpline_filter_labor">শ্রম অধিকার</string>
-    <string name="info_helpline_filter_legal">আইনি ও সুরক্ষা</string>
-    <string name="info_helpline_filter_emergency">জরুরি ও স্বাস্থ্য</string>
-    <string name="info_helpline_pinned_badge">জরুরি পিন</string>
+    <string name="info_hub_tile_law_sub">৫টি মূল শ্রম আইন</string>
+    <string name="info_hub_tile_slip_sub">পে-স্লিপ যাচাই ও সার্ভিস প্রাপ্য</string>
+    <string name="info_dock_hub">হাব</string>
+    <string name="info_dock_ot">ওটি</string>
+    <string name="info_dock_grades">গ্রেড</string>
+    <string name="info_dock_law">আইন</string>
+    <string name="info_dock_slip">স্লিপ</string>
+    <string name="info_slip_adjustments_toggle">বোনাস ও কর্তন (ঐচ্ছিক)</string>
 
     <string name="info_grade_table_title">গ্রেড ৪–১ তুলনামূলক বেতন টেবিল</string>
     <string name="info_grade_col_grade">গ্রেড</string>
@@ -770,13 +751,52 @@
     <string name="info_grade_col_ot">ওটি/ঘণ্টা</string>
     <string name="info_grade_tap_hint">বিস্তারিত ভাতা দেখতে বা ক্যালকুলেটরে নিতে যেকোনো সারিতে ট্যাপ করুন</string>
 
-    <string name="info_law_search_hint">শ্রম আইন খুঁজুন (যেমন: ছুটি, বোনাস, মাতৃত্ব, নোটিশ)…</string>
-    <string name="info_law_filter_all">সব বিষয়</string>
+    <string name="info_law_search_hint">শ্রম আইন খুঁজুন (ছুটি, বোনাস, নোটিশ)…</string>
     <string name="info_law_no_results">কোনো মিল পাওয়া যায়নি</string>
-    <string name="info_law_no_results_hint">অন্য কীওয়ার্ড লিখে দেখুন অথবা উপরের টপিক ফিল্টার রিসেট করুন।</string>
+    <string name="info_law_no_results_hint">অন্য কীওয়ার্ড লিখুন বা সার্চ মুছুন।</string>
 
     <string name="info_copy_summary_btn">রেজাল্ট কপি</string>
     <string name="info_share_summary_btn">শেয়ার করুন</string>
     <string name="info_summary_copied_toast">হিসাবের সারাংশ ক্লিপবোর্ডে কপি হয়েছে</string>
     <string name="info_share_chooser_title">হিসাবের সারাংশ শেয়ার করুন</string>
+
+    <!-- গ্লোবাল অ্যাপ সার্চ (Android 13 স্টাইল) -->
+    <string name="global_search_hint">যেকোনো সেটিং, ওটি রেকর্ড বা তথ্য খুঁজুন…</string>
+    <string name="global_search_input_placeholder">যেকোনো শব্দ লিখুন (যেমন: ওটি, বেতন, বোনাস, ১৬৩৫৭)…</string>
+    <string name="global_search_shortcut_badge">সার্চ</string>
+    <string name="global_search_matches_fmt">%1$dটি মিল পাওয়া গেছে</string>
+    <string name="global_search_empty_title">কোনো মিল পাওয়া যায়নি</string>
+    <string name="global_search_empty_hint">ছোট একটি শব্দ, তারিখ বা বাংলা/ইংরেজি শব্দ লিখে চেষ্টা করুন।</string>
+    <string name="global_search_clear_btn">সার্চ মুছুন</string>
+    <string name="global_search_quick_chips_title">দ্রুত সার্চ</string>
+    <string name="global_search_popular_title">সব ফিচার ও সেটিংস</string>
+    <string name="global_search_filter_all">সব</string>
+    <string name="global_search_filter_settings">সেটিংস</string>
+    <string name="global_search_filter_records">রেকর্ড</string>
+    <string name="global_search_filter_info">হিসাব ও তথ্য</string>
+    <string name="global_search_cd_verified">ম্যাচ নিশ্চিত</string>
+    <string name="global_search_cd_back">সার্চ বন্ধ করুন</string>
+
+    <string name="search_crumb_home">হোম</string>
+    <string name="search_crumb_ot_list">ওটি তালিকা</string>
+    <string name="search_crumb_piece_slip">পিস ও স্লিপ</string>
+    <string name="search_crumb_info">তথ্য ও হিসাব</string>
+    <string name="search_crumb_profile">প্রোফাইল</string>
+    <string name="search_crumb_settings">প্রোফাইল › সেটিংস</string>
+
+    <string name="search_item_auto_mode_sub">বেসিক, বাড়ি ভাড়া, চিকিৎসা ৳৭৫০, খাদ্য ও যাতায়াত ভাতা</string>
+    <string name="search_item_custom_mode_sub">কারখানার নিজস্ব বেতন ও কাস্টম ওটি রেট</string>
+    <string name="search_item_identity_sub">নাম, কারখানা, পদবী, আইডি নম্বর ও গ্রেড পরিবর্তন</string>
+    <string name="search_item_ot_record_title_fmt">%1$s • %2$s</string>
+    <string name="search_item_ot_record_sub_fmt">%1$s • %2$s</string>
+    <string name="search_item_piece_record_sub_fmt">%1$s • %2$s পিস • %3$s</string>
+    <string name="search_item_deduction_sub_fmt">%1$s • %2$s</string>
+    <string name="search_item_pay_slip_pdf_title">পে-স্লিপ ও PDF ডাউনলোড</string>
+    <string name="search_item_pay_slip_pdf_sub">মাসিক বেতন-স্লিপ, PDF সেভ ও হোয়াটসঅ্যাপ শেয়ার</string>
+    <string name="search_item_bonus_rules_title">হাজিরা বোনাস ও অনুপস্থিতি/ছুটির সীমা</string>
+    <string name="search_item_bonus_rules_sub">মাসিক হাজিরা বোনাস ও বোনাস কাটার শর্ত সেট করুন</string>
+    <string name="search_item_night_bill_sub">প্রতি রাতের নাইট বিল রেট সেট করুন</string>
+    <string name="search_item_tiffin_bill_sub">প্রতি শিফটের টিফিন বিল রেট সেট করুন</string>
+    <string name="search_item_language_sub">সিস্টেম ডিফল্ট, বাংলা, ইংরেজি, হিন্দি, তামিল বা আরবি বেছে নিন</string>
+    <string name="search_item_cloud_sync_sub">গুগল অ্যাকাউন্টে অটো ব্যাকআপ ও রিস্টোর চালু করুন</string>
 </resources>

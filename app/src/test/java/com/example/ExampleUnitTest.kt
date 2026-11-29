@@ -1707,9 +1707,12 @@ class ExampleUnitTest {
     assertEquals(12500.0, grades[3].grossSalary, 0.01) // Grade 4: Basic 6700
     assertEquals(6700.0 / 104.0, grades[3].otHourlyRate, 0.01)
 
-    // 2. Verify curated offline helplines and labor law sections
-    assertTrue(com.example.util.RmgInfoCatalog.helplines.any { it.dialNumber == "16357" })
-    assertTrue(com.example.util.RmgInfoCatalog.helplines.any { it.dialNumber == "16430" })
+    // 2. Verify strictly curated RMG helplines (16357 & 16430 only) and labor law sections
+    val helplines = com.example.util.RmgInfoCatalog.helplines
+    assertEquals(2, helplines.size)
+    assertTrue(helplines.any { it.dialNumber == "16357" })
+    assertTrue(helplines.any { it.dialNumber == "16430" })
+    assertTrue(helplines.none { it.dialNumber in listOf("999", "333", "16263", "109", "16163") })
     assertEquals(5, com.example.util.RmgInfoCatalog.laborLawTopics.size)
 
     // 3. Pay Slip Verifier: Exact match vs Underpaid
@@ -1783,20 +1786,8 @@ class ExampleUnitTest {
     assertEquals(30, employerTermination3Years.benefitDaysPerYear)
     assertEquals(300.0 * 30 * 3, employerTermination3Years.serviceBenefitAmount, 0.01)
 
-    // 5. Helpline category filtering
-    assertEquals(7, com.example.util.InfoHubCalculator.filterHelplines(com.example.util.HelplineFilterGroup.ALL).size)
-    assertTrue(
-      com.example.util.InfoHubCalculator.filterHelplines(com.example.util.HelplineFilterGroup.LABOR)
-        .any { it.dialNumber == "16357" }
-    )
-    assertTrue(
-      com.example.util.InfoHubCalculator.filterHelplines(com.example.util.HelplineFilterGroup.LEGAL)
-        .all { it.category == com.example.util.HelplineCategory.LEGAL }
-    )
-    assertTrue(
-      com.example.util.InfoHubCalculator.filterHelplines(com.example.util.HelplineFilterGroup.EMERGENCY_HEALTH)
-        .any { it.dialNumber == "999" }
-    )
+    // 5. Workspace count check (Hub + 4 tools, Helplines integrated directly in Hub)
+    assertEquals(5, com.example.util.InfoHubWorkspace.entries.size)
 
     // 6. Labor law live search matching (case-insensitive & localized digits)
     assertTrue(
@@ -1839,6 +1830,105 @@ class ExampleUnitTest {
     )
     assertTrue(slipShareEn.contains("Pay Slip Audit Summary"))
     assertTrue(slipShareEn.contains("Short by"))
+  }
+
+  @Test
+  fun testGlobalSearchEngine_multilingualTokenMatchingHighlightRangesAndRanking() {
+    // 1. Digit & whitespace normalization across BN / EN
+    assertEquals("16357 ot", com.example.util.GlobalSearchEngine.normalizeForSearch(" ১৬৩৫৭   OT "))
+    assertEquals("2026-11-15", com.example.util.GlobalSearchEngine.normalizeForSearch("২০২৬-১১-১৫"))
+
+    // 2. Highlight range computation: safe bounds, overlapping merge, cross-script digits & aliases
+    val bnSalaryTitle = "বেতন কাঠামো ও হিসাব"
+    val rangesFromEnAlias = com.example.util.GlobalSearchEngine.findMatchRanges(bnSalaryTitle, "salary")
+    assertFalse(rangesFromEnAlias.isEmpty())
+    assertEquals(0..3, rangesFromEnAlias.first()) // "বেতন" (indices 0..3)
+
+    val helplineText = "ডায়াল ১৬৩৫৭ (টোল-ফ্রি)"
+    val digitRanges = com.example.util.GlobalSearchEngine.findMatchRanges(helplineText, "16357")
+    assertEquals(1, digitRanges.size)
+    assertEquals("১৬৩৫৭", helplineText.substring(digitRanges[0].first, digitRanges[0].last + 1))
+
+    // Multi-word overlapping or adjacent tokens merge cleanly without IndexOutOfBounds
+    val mergedRanges = com.example.util.GlobalSearchEngine.findMatchRanges("Overtime OT Rate", "over ot")
+    assertFalse(mergedRanges.isEmpty())
+    mergedRanges.forEach { range ->
+      assertTrue(range.first >= 0)
+      assertTrue(range.last < "Overtime OT Rate".length)
+    }
+
+    // 3. Ranking & Category filtering on synthetic catalog items
+    val sampleItems = listOf(
+      com.example.util.GlobalSearchItem(
+        id = "s1",
+        category = com.example.util.SearchCategory.SETTINGS,
+        icon = com.example.util.GlobalSearchIcon.SALARY,
+        title = "বেতন কাঠামো ও হিসাব",
+        subtitle = "মূল বেসিক, বাড়ি ভাড়া ও ওটি রেট",
+        breadcrumb = "প্রোফাইল › বেতন কাঠামো",
+        keywords = listOf("salary", "basic"),
+        destination = com.example.util.GlobalSearchDestination.OpenSalarySetup("SALARY")
+      ),
+      com.example.util.GlobalSearchItem(
+        id = "r1",
+        category = com.example.util.SearchCategory.RECORDS,
+        icon = com.example.util.GlobalSearchIcon.RECORD_OT,
+        title = "২০২৬-১১-১৫ • ২.৫ ঘণ্টা",
+        subtitle = "নাইট শিফট • নাইট বিল",
+        breadcrumb = "ওটি তালিকা › নভেম্বর ২০২৬",
+        keywords = listOf("night", "2026-11-15"),
+        destination = com.example.util.GlobalSearchDestination.EditOtRecord(10L, "2026-11")
+      ),
+      com.example.util.GlobalSearchItem(
+        id = "i1",
+        category = com.example.util.SearchCategory.INFO_GUIDE,
+        icon = com.example.util.GlobalSearchIcon.LAW,
+        title = "মাতৃত্বকালীন ছুটি ও সুবিধা",
+        subtitle = "ধারা ৪৫–৫০ • ১২০ দিন ছুটি",
+        breadcrumb = "তথ্য ও হিসাব › শ্রম আইন",
+        keywords = listOf("maternity", "leave"),
+        destination = com.example.util.GlobalSearchDestination.OpenInfoWorkspace(
+          com.example.util.InfoHubWorkspace.LABOR_LAW,
+          lawTopicId = "maternity"
+        )
+      )
+    )
+
+    val salaryResp = com.example.util.GlobalSearchEngine.search(sampleItems, "বেতন")
+    assertEquals(1, salaryResp.allMatchesCount)
+    assertEquals(1, salaryResp.settingsMatchesCount)
+    assertEquals("s1", salaryResp.results[0].item.id)
+    assertFalse(salaryResp.results[0].titleMatchRanges.isEmpty())
+
+    // Single English word matches Bengali record/setting & respects category filter tabs
+    val nightAll = com.example.util.GlobalSearchEngine.search(sampleItems, "night", com.example.util.SearchFilterTab.ALL)
+    assertEquals(1, nightAll.recordsMatchesCount)
+    assertEquals("r1", nightAll.results[0].item.id)
+
+    val nightSettingsOnly = com.example.util.GlobalSearchEngine.search(sampleItems, "night", com.example.util.SearchFilterTab.SETTINGS)
+    assertTrue(nightSettingsOnly.results.isEmpty())
+    assertEquals(1, nightSettingsOnly.allMatchesCount)
+  }
+
+  @Test
+  fun testGlobalSearchHighlight_usesRubyRoseBoldUnderlineWithoutBackground() {
+    val text = "বেতন কাঠামো ও হিসাব"
+    val ranges = com.example.util.GlobalSearchEngine.findMatchRanges(text, "বেতন")
+    assertFalse(ranges.isEmpty())
+
+    val annotated = com.example.ui.screens.buildHighlightedAnnotatedString(
+      text = text,
+      ranges = ranges,
+      highlightFg = com.example.ui.theme.SearchMatchRoseLight
+    )
+    assertEquals(1, annotated.spanStyles.size)
+    val span = annotated.spanStyles.first()
+    assertEquals(0, span.start)
+    assertEquals(4, span.end)
+    assertEquals(com.example.ui.theme.SearchMatchRoseLight, span.item.color)
+    assertEquals(androidx.compose.ui.graphics.Color.Transparent, span.item.background)
+    assertEquals(androidx.compose.ui.text.font.FontWeight.ExtraBold, span.item.fontWeight)
+    assertEquals(androidx.compose.ui.text.style.TextDecoration.Underline, span.item.textDecoration)
   }
 }
 

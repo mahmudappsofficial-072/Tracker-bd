@@ -83,3 +83,7 @@ val StatusAmberDark = Color(0xFFFBBF24)
 val StatusAlertRedLight = Color(0xFFB91C1C)
 val StatusAlertRedDark = Color(0xFFF87171)
 
+// Search Match Highlight Accent (Unused elsewhere — Ruby Rose-Magenta)
+val SearchMatchRoseLight = Color(0xFFBE185D)
+val SearchMatchRoseDark = Color(0xFFF472B6)
+

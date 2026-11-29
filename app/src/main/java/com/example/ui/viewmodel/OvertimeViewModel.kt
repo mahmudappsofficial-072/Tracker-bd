@@ -252,6 +252,20 @@ class OvertimeViewModel(application: Application) : AndroidViewModel(application
             initialValue = emptyList()
         )
 
+    val allPieceRecords: StateFlow<List<PieceRateRecord>> = repository.getAllPieceRecords()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
+
+    val allDeductions: StateFlow<List<com.example.data.model.DeductionRecord>> = repository.getAllDeductions()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
+
     private data class MonthlyFlowBundle(
         val profile: UserProfile,
         val monthSnapshot: MonthlySalarySettings?,

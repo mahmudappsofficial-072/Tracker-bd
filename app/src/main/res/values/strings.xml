@@ -587,9 +587,8 @@
     <string name="debug_open_ad_inspector">Debug: Open Ad Inspector</string>
 
     <!-- RMG Info & Worker Hub ("Info" Tab) -->
-    <string name="info_hub_title">RMG Info &amp; Worker Hub</string>
-    <string name="info_hub_subtitle">Quick OT tools, verified worker helplines, wage grades &amp; labor rights offline</string>
-    <string name="info_offline_badge">100% Offline Ready</string>
+    <string name="info_hub_title">RMG Info &amp; Tools</string>
+    <string name="info_hub_subtitle">OT math, wage grades &amp; labor rights</string>
 
     <!-- Quick Action Buttons -->
     <string name="info_quick_actions_title">Quick Actions</string>
@@ -622,9 +621,9 @@
     <string name="info_calc_allowances_breakdown">House Rent (50%%): %1$s  •  Medical: %2$s  •  Transport: %3$s  •  Food: %4$s</string>
     <string name="info_calc_no_profile_salary">No salary saved in your current month profile yet.</string>
 
-    <!-- Section 2: Worker Helplines & One-Tap Call -->
-    <string name="info_helpline_section_title">Worker Helplines &amp; Emergency</string>
-    <string name="info_helpline_section_subtitle">Tap Call to open your dialer immediately (no extra permission required)</string>
+    <!-- Section 2: RMG Labor Support Helplines (16357 & 16430) -->
+    <string name="info_helpline_section_title">RMG Labor &amp; Legal Aid</string>
+    <string name="info_helpline_section_subtitle">Official labor rights &amp; free legal counsel (no extra permission required)</string>
     <string name="info_helpline_toll_free">Toll-Free</string>
     <string name="info_helpline_24x7">24/7</string>
     <string name="info_helpline_office_hours">Office Hours</string>
@@ -633,7 +632,7 @@
     <string name="info_helpline_copied_fmt">Copied %1$s</string>
     <string name="info_helpline_dialer_unavailable">No phone dialer app found on this device.</string>
     <string name="info_helpline_checklist_title">Before Calling Labor Helpline (16357)</string>
-    <string name="info_helpline_checklist_body">Keep your Factory ID Card, Job/Attendance Card, and latest Pay Slip or OT screenshots ready so inspectors can verify your complaint faster.</string>
+    <string name="info_helpline_checklist_body">Keep your Factory ID Card, Job/Attendance Card, and latest Pay Slip or OT screenshots ready.</string>
 
     <string name="helpline_dife_title">DIFE Labor Helpline</string>
     <string name="helpline_dife_dept">Dept. of Inspection for Factories &amp; Establishments</string>
@@ -641,21 +640,6 @@
     <string name="helpline_legal_title">Govt. Legal Aid Helpline</string>
     <string name="helpline_legal_dept">National Legal Aid Services (NLASO)</string>
     <string name="helpline_legal_desc">Free government legal advice and lawyer support for workers in labor court disputes.</string>
-    <string name="helpline_999_title">National Emergency</string>
-    <string name="helpline_999_dept">Police, Fire &amp; Ambulance</string>
-    <string name="helpline_999_desc">Immediate emergency response for factory accidents, security threats, or urgent medical rescue.</string>
-    <string name="helpline_fire_title">Fire Service Hotline</string>
-    <string name="helpline_fire_dept">Bangladesh Fire Service &amp; Civil Defence</string>
-    <string name="helpline_fire_desc">Direct hotline for factory fire incidents, chemical smoke, or structural rescue.</string>
-    <string name="helpline_109_title">Women &amp; Child Helpline</string>
-    <string name="helpline_109_dept">Ministry of Women &amp; Children Affairs</string>
-    <string name="helpline_109_desc">24/7 support for female workers facing workplace harassment, violence, or abuse.</string>
-    <string name="helpline_health_title">Shastho Batayon (Health)</string>
-    <string name="helpline_health_dept">Directorate General of Health Services</string>
-    <string name="helpline_health_desc">24/7 doctor consultation and medical guidance for workers and families.</string>
-    <string name="helpline_333_title">National Info &amp; Service</string>
-    <string name="helpline_333_dept">Government Citizen Helpline</string>
-    <string name="helpline_333_desc">General government service information, social safety net queries, and district admin support.</string>
 
     <!-- Section 3: RMG Grades 1-4 Gazette 2023 -->
     <string name="info_grades_section_title">RMG Wage Structure (Grades 1–4)</string>
@@ -745,24 +729,21 @@
     <string name="info_service_notice_hint_fmt">Written notice period: %1$d days. If factory gratuity scheme yields more, the higher amount applies.</string>
     <string name="info_service_under_5y_note">Under Section 27, resignation under 5 years has no statutory service compensation (only unused Earned Leave encashment applies).</string>
 
-    <!-- Info Hub Redesign: Navigation, Filters, Table, Law Search & Export -->
-    <string name="info_back_to_hub">Back to Hub</string>
-    <string name="info_hub_live_rate_fmt">Your Profile OT Rate: %1$s/hr</string>
-    <string name="info_hub_no_rate_prompt">Set your Basic salary in Profile for personalized OT rates</string>
-    <string name="info_hub_emergency_strip_title">Priority Helplines</string>
-    <string name="info_hub_view_all_helplines">All 7</string>
-    <string name="info_hub_directory_title">Tools &amp; Reference Directory</string>
+    <!-- Info Hub Modern Emerald-Slate & Floating Tool Dock -->
+    <string name="info_back_to_hub">Hub</string>
+    <string name="info_hub_live_rate_fmt">OT Rate: %1$s/hr</string>
+    <string name="info_hub_no_rate_prompt">Set Basic salary in Profile</string>
+    <string name="info_hub_directory_title">RMG Tools &amp; Guides</string>
     <string name="info_hub_tile_calc_sub">Instant OT &amp; wage breakdown</string>
-    <string name="info_hub_tile_helpline_sub">7 verified worker numbers</string>
     <string name="info_hub_tile_grades_sub">Gazette 2023 (from ৳12,500)</string>
-    <string name="info_hub_tile_law_sub">5 labor law guides &amp; search</string>
-    <string name="info_hub_tile_slip_sub">Verify pay slip math or estimate service &amp; leave settlement</string>
-
-    <string name="info_helpline_filter_all">All</string>
-    <string name="info_helpline_filter_labor">Labor Rights</string>
-    <string name="info_helpline_filter_legal">Legal &amp; Aid</string>
-    <string name="info_helpline_filter_emergency">Emergency &amp; Health</string>
-    <string name="info_helpline_pinned_badge">Priority</string>
+    <string name="info_hub_tile_law_sub">5 labor law guides</string>
+    <string name="info_hub_tile_slip_sub">Verify pay slip &amp; service dues</string>
+    <string name="info_dock_hub">Hub</string>
+    <string name="info_dock_ot">OT</string>
+    <string name="info_dock_grades">Grades</string>
+    <string name="info_dock_law">Law</string>
+    <string name="info_dock_slip">Slip</string>
+    <string name="info_slip_adjustments_toggle">Bonus &amp; Deductions (Optional)</string>
 
     <string name="info_grade_table_title">Grades 4–1 Comparative Wage Matrix</string>
     <string name="info_grade_col_grade">Grade</string>
@@ -771,13 +752,52 @@
     <string name="info_grade_col_ot">OT/hr</string>
     <string name="info_grade_tap_hint">Tap any grade row to view all 5 allowances or load into Quick OT</string>
 
-    <string name="info_law_search_hint">Search labor laws (e.g., leave, bonus, maternity, notice)…</string>
-    <string name="info_law_filter_all">All Topics</string>
+    <string name="info_law_search_hint">Search labor laws (leave, bonus, notice)…</string>
     <string name="info_law_no_results">No matching topics found</string>
-    <string name="info_law_no_results_hint">Try a different keyword or reset the topic filter above.</string>
+    <string name="info_law_no_results_hint">Try a different keyword or clear search.</string>
 
     <string name="info_copy_summary_btn">Copy Result</string>
     <string name="info_share_summary_btn">Share</string>
     <string name="info_summary_copied_toast">Summary copied to clipboard</string>
     <string name="info_share_chooser_title">Share Summary</string>
+
+    <!-- Global App Search (Android 13 Style) -->
+    <string name="global_search_hint">Search settings, OT records, slip or info…</string>
+    <string name="global_search_input_placeholder">Type any word (e.g. OT, salary, bonus, 16357)…</string>
+    <string name="global_search_shortcut_badge">Search</string>
+    <string name="global_search_matches_fmt">%1$d matches</string>
+    <string name="global_search_empty_title">No matching results found</string>
+    <string name="global_search_empty_hint">Try a shorter word, date, or Bengali/English keyword.</string>
+    <string name="global_search_clear_btn">Clear Search</string>
+    <string name="global_search_quick_chips_title">Quick Searches</string>
+    <string name="global_search_popular_title">All Features &amp; Settings</string>
+    <string name="global_search_filter_all">All</string>
+    <string name="global_search_filter_settings">Settings</string>
+    <string name="global_search_filter_records">Records</string>
+    <string name="global_search_filter_info">Tools &amp; Info</string>
+    <string name="global_search_cd_verified">Matched result</string>
+    <string name="global_search_cd_back">Close search</string>
+
+    <string name="search_crumb_home">Home</string>
+    <string name="search_crumb_ot_list">OT List</string>
+    <string name="search_crumb_piece_slip">Piece &amp; Slip</string>
+    <string name="search_crumb_info">Info Hub</string>
+    <string name="search_crumb_profile">Profile</string>
+    <string name="search_crumb_settings">Profile › Settings</string>
+
+    <string name="search_item_auto_mode_sub">Basic, House Rent, Medical ৳750, Food &amp; Conveyance</string>
+    <string name="search_item_custom_mode_sub">Factory fixed salary &amp; custom hourly OT rate</string>
+    <string name="search_item_identity_sub">Worker name, factory, designation, ID &amp; grade</string>
+    <string name="search_item_ot_record_title_fmt">%1$s • %2$s</string>
+    <string name="search_item_ot_record_sub_fmt">%1$s • %2$s</string>
+    <string name="search_item_piece_record_sub_fmt">%1$s • %2$s pcs • %3$s</string>
+    <string name="search_item_deduction_sub_fmt">%1$s • %2$s</string>
+    <string name="search_item_pay_slip_pdf_title">Pay Slip &amp; PDF Download</string>
+    <string name="search_item_pay_slip_pdf_sub">Monthly salary breakdown, PDF slip &amp; WhatsApp share</string>
+    <string name="search_item_bonus_rules_title">Attendance Bonus &amp; Absent/Leave Limit</string>
+    <string name="search_item_bonus_rules_sub">Set monthly attendance bonus amount &amp; leave limits</string>
+    <string name="search_item_night_bill_sub">Configure night shift bill rate per night</string>
+    <string name="search_item_tiffin_bill_sub">Configure tiffin allowance rate per shift</string>
+    <string name="search_item_language_sub">Switch between System Default, Bengali, English, Hindi, Tamil &amp; Arabic</string>
+    <string name="search_item_cloud_sync_sub">Sign in with Google for automatic cloud backup &amp; restore</string>
 </resources>

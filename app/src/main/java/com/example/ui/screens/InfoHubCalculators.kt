@@ -1,8 +1,10 @@
 package com.example.ui.screens
 
 import android.widget.Toast
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +24,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.ReceiptLong
@@ -380,6 +384,7 @@ fun PaySlipAndServiceSection(
     var slipDeductionsInput by rememberSaveable { mutableStateOf("") }
     var slipPaidOtInput by rememberSaveable { mutableStateOf("") }
     var slipPaidNetInput by rememberSaveable { mutableStateOf("") }
+    var showOptionalAdjustments by rememberSaveable { mutableStateOf(false) }
 
     // Service Benefit state
     var serviceBasicInput by rememberSaveable { mutableStateOf("") }
@@ -458,6 +463,9 @@ fun PaySlipAndServiceSection(
                             slipBonusInput = LaborLawCalculator.formatEditableNumber(bonus)
                             val totalDed = summary.absentDeduction + summary.advanceDeduction + summary.aponBazarDeduction
                             slipDeductionsInput = LaborLawCalculator.formatEditableNumber(totalDed)
+                            if (bonus > 0.0 || totalDed > 0.0) {
+                                showOptionalAdjustments = true
+                            }
                         }
                     },
                     modifier = Modifier
@@ -477,6 +485,7 @@ fun PaySlipAndServiceSection(
                     )
                 }
 
+                // Core Row 1: Basic Salary + OT Hours
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(spacing.rowGapMd)
@@ -499,28 +508,7 @@ fun PaySlipAndServiceSection(
                     )
                 }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(spacing.rowGapMd)
-                ) {
-                    OutlinedTextField(
-                        value = slipBonusInput,
-                        onValueChange = { slipBonusInput = LaborLawCalculator.normalizeNumericInput(it) },
-                        label = { Text(stringResource(R.string.info_slip_bonus_label)) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        singleLine = true,
-                        modifier = Modifier.weight(1f).testTag("info_slip_bonus_input")
-                    )
-                    OutlinedTextField(
-                        value = slipDeductionsInput,
-                        onValueChange = { slipDeductionsInput = LaborLawCalculator.normalizeNumericInput(it) },
-                        label = { Text(stringResource(R.string.info_slip_deductions_label)) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        singleLine = true,
-                        modifier = Modifier.weight(1f).testTag("info_slip_deductions_input")
-                    )
-                }
-
+                // Core Row 2: Factory Paid OT + Factory Paid Net
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(spacing.rowGapMd)
@@ -541,6 +529,63 @@ fun PaySlipAndServiceSection(
                         singleLine = true,
                         modifier = Modifier.weight(1f).testTag("info_slip_paid_net_input")
                     )
+                }
+
+                // Collapsible Toggle for Optional Bonus & Deductions
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = palette.subCard,
+                    border = BorderStroke(1.dp, palette.border),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .clickable { showOptionalAdjustments = !showOptionalAdjustments }
+                        .testTag("info_slip_adjustments_toggle")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(R.string.info_slip_adjustments_toggle),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = palette.slateAccent
+                        )
+                        Icon(
+                            imageVector = if (showOptionalAdjustments) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                            contentDescription = null,
+                            tint = palette.brandEmerald,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+
+                AnimatedVisibility(visible = showOptionalAdjustments) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(spacing.rowGapMd)
+                    ) {
+                        OutlinedTextField(
+                            value = slipBonusInput,
+                            onValueChange = { slipBonusInput = LaborLawCalculator.normalizeNumericInput(it) },
+                            label = { Text(stringResource(R.string.info_slip_bonus_label)) },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            singleLine = true,
+                            modifier = Modifier.weight(1f).testTag("info_slip_bonus_input")
+                        )
+                        OutlinedTextField(
+                            value = slipDeductionsInput,
+                            onValueChange = { slipDeductionsInput = LaborLawCalculator.normalizeNumericInput(it) },
+                            label = { Text(stringResource(R.string.info_slip_deductions_label)) },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            singleLine = true,
+                            modifier = Modifier.weight(1f).testTag("info_slip_deductions_input")
+                        )
+                    }
                 }
 
                 val parsedSlipBasic = LaborLawCalculator.parseLocalizedDouble(slipBasicInput, 0.0)

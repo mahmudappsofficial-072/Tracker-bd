@@ -21,11 +21,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -35,31 +32,28 @@ import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.Gavel
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.OfflinePin
-import androidx.compose.material.icons.filled.PhoneInTalk
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -78,14 +72,35 @@ fun InfoHubScreen(
     profile: UserProfile,
     summary: MonthlySummaryState,
     effectiveLang: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    requestedWorkspace: InfoHubWorkspace? = null,
+    requestedLawTopicId: String? = null,
+    navigationTriggerId: Int = 0,
+    onConsumeNavigation: () -> Unit = {}
 ) {
-    val context = LocalContext.current
     val spacing = ResponsiveUtils.rememberAppSpacing()
     val palette = rememberInfoHubPalette()
     val isBengali = effectiveLang == "bn" || effectiveLang.startsWith("bn")
 
     var activeWorkspace by rememberSaveable { mutableStateOf(InfoHubWorkspace.HUB) }
+    var pendingLawTopicId by rememberSaveable { mutableStateOf<String?>(null) }
+    var lawTopicTriggerId by rememberSaveable { mutableIntStateOf(0) }
+    var lastHandledNavTriggerId by rememberSaveable { mutableIntStateOf(0) }
+
+    LaunchedEffect(navigationTriggerId) {
+        if (navigationTriggerId > 0 && navigationTriggerId != lastHandledNavTriggerId) {
+            lastHandledNavTriggerId = navigationTriggerId
+            if (requestedWorkspace != null) {
+                activeWorkspace = requestedWorkspace
+            }
+            if (!requestedLawTopicId.isNullOrBlank()) {
+                pendingLawTopicId = requestedLawTopicId
+                lawTopicTriggerId += 1
+            }
+            onConsumeNavigation()
+        }
+    }
+
     var calcSalaryInput by rememberSaveable {
         val initialBasic = summary.basicSalary.takeIf { it > 0.0 } ?: profile.basicSalary
         mutableStateOf(
@@ -105,42 +120,58 @@ fun InfoHubScreen(
             .testTag("info_hub_screen"),
         contentAlignment = Alignment.TopCenter
     ) {
-        AnimatedContent(
-            targetState = activeWorkspace,
-            transitionSpec = {
-                fadeIn(animationSpec = tween(220)) togetherWith fadeOut(animationSpec = tween(180))
-            },
-            label = "InfoHubWorkspaceTransition",
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .widthIn(max = 600.dp)
-        ) { workspace ->
-            if (workspace == InfoHubWorkspace.HUB) {
-                InfoHubDashboard(
-                    profile = profile,
-                    summary = summary,
-                    isBengali = isBengali,
-                    spacing = spacing,
-                    palette = palette,
-                    onOpenWorkspace = { activeWorkspace = it },
-                    onQuickDial = { number -> launchSafeDialer(context, number) }
-                )
-            } else {
-                DedicatedWorkspaceShell(
-                    activeWorkspace = workspace,
-                    profile = profile,
-                    summary = summary,
-                    isBengali = isBengali,
-                    spacing = spacing,
-                    palette = palette,
-                    calcSalaryInput = calcSalaryInput,
-                    onCalcSalaryInputChange = { calcSalaryInput = it },
-                    calcIsGrossMode = calcIsGrossMode,
-                    onCalcModeChange = { calcIsGrossMode = it },
-                    onSelectWorkspace = { activeWorkspace = it },
-                    onBackToHub = { activeWorkspace = InfoHubWorkspace.HUB }
-                )
+        ) {
+            AnimatedContent(
+                targetState = activeWorkspace,
+                transitionSpec = {
+                    fadeIn(animationSpec = tween(220)) togetherWith fadeOut(animationSpec = tween(180))
+                },
+                label = "InfoHubWorkspaceTransition",
+                modifier = Modifier.fillMaxSize()
+            ) { workspace ->
+                if (workspace == InfoHubWorkspace.HUB) {
+                    InfoHubDashboard(
+                        profile = profile,
+                        summary = summary,
+                        isBengali = isBengali,
+                        spacing = spacing,
+                        palette = palette,
+                        onOpenWorkspace = { activeWorkspace = it }
+                    )
+                } else {
+                    DedicatedWorkspaceShell(
+                        activeWorkspace = workspace,
+                        profile = profile,
+                        summary = summary,
+                        isBengali = isBengali,
+                        spacing = spacing,
+                        palette = palette,
+                        calcSalaryInput = calcSalaryInput,
+                        onCalcSalaryInputChange = { calcSalaryInput = it },
+                        calcIsGrossMode = calcIsGrossMode,
+                        onCalcModeChange = { calcIsGrossMode = it },
+                        onSelectWorkspace = { activeWorkspace = it },
+                        onBackToHub = { activeWorkspace = InfoHubWorkspace.HUB },
+                        requestedLawTopicId = pendingLawTopicId,
+                        lawTopicTriggerId = lawTopicTriggerId,
+                        onConsumeLawTopic = { pendingLawTopicId = null }
+                    )
+                }
             }
+
+            // Floating Emerald-Slate Tool Dock
+            FloatingToolDock(
+                activeWorkspace = activeWorkspace,
+                palette = palette,
+                onSelectWorkspace = { activeWorkspace = it },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(horizontal = 12.dp, vertical = 10.dp)
+            )
         }
     }
 }
@@ -152,8 +183,7 @@ private fun InfoHubDashboard(
     isBengali: Boolean,
     spacing: AppSpacing,
     palette: InfoHubPalette,
-    onOpenWorkspace: (InfoHubWorkspace) -> Unit,
-    onQuickDial: (String) -> Unit
+    onOpenWorkspace: (InfoHubWorkspace) -> Unit
 ) {
     val activeBasic = summary.basicSalary.takeIf { it > 0.0 } ?: profile.basicSalary
     val activeOtRate = if (activeBasic > 0.0) {
@@ -164,7 +194,12 @@ private fun InfoHubDashboard(
         modifier = Modifier
             .fillMaxSize()
             .testTag("info_hub_dashboard"),
-        contentPadding = spacing.screenContentNoFab,
+        contentPadding = PaddingValues(
+            start = spacing.screenH,
+            end = spacing.screenH,
+            top = spacing.screenV,
+            bottom = 96.dp
+        ),
         verticalArrangement = Arrangement.spacedBy(spacing.sectionGap)
     ) {
         item(key = "hero") {
@@ -173,30 +208,6 @@ private fun InfoHubDashboard(
                 isBengali = isBengali,
                 spacing = spacing,
                 palette = palette
-            )
-        }
-
-        item(key = "emergency_strip") {
-            PriorityEmergencyBanner(
-                isBengali = isBengali,
-                spacing = spacing,
-                palette = palette,
-                onCall16357 = { onQuickDial("16357") },
-                onCall999 = { onQuickDial("999") },
-                trailingAction = {
-                    TextButton(
-                        onClick = { onOpenWorkspace(InfoHubWorkspace.HELPLINES) },
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                        modifier = Modifier.testTag("info_hub_view_all_helplines_btn")
-                    ) {
-                        Text(
-                            text = stringResource(R.string.info_hub_view_all_helplines),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = palette.brandEmerald
-                        )
-                    }
-                }
             )
         }
 
@@ -227,25 +238,6 @@ private fun InfoHubDashboard(
                         .testTag("info_hub_tile_calc")
                 )
                 DirectoryTileCard(
-                    title = stringResource(R.string.info_filter_helplines),
-                    subtitle = stringResource(R.string.info_hub_tile_helpline_sub),
-                    icon = Icons.Filled.PhoneInTalk,
-                    palette = palette,
-                    spacing = spacing,
-                    onClick = { onOpenWorkspace(InfoHubWorkspace.HELPLINES) },
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("info_hub_tile_helplines")
-                )
-            }
-        }
-
-        item(key = "grid_row_2") {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(spacing.gridGap)
-            ) {
-                DirectoryTileCard(
                     title = stringResource(R.string.info_quick_grades_btn),
                     subtitle = stringResource(R.string.info_hub_tile_grades_sub),
                     icon = Icons.Filled.Badge,
@@ -256,6 +248,14 @@ private fun InfoHubDashboard(
                         .weight(1f)
                         .testTag("info_hub_tile_grades")
                 )
+            }
+        }
+
+        item(key = "grid_row_2") {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(spacing.gridGap)
+            ) {
                 DirectoryTileCard(
                     title = stringResource(R.string.info_filter_labor_law),
                     subtitle = stringResource(R.string.info_hub_tile_law_sub),
@@ -267,64 +267,26 @@ private fun InfoHubDashboard(
                         .weight(1f)
                         .testTag("info_hub_tile_law")
                 )
-            }
-        }
-
-        item(key = "slip_service_wide_tile") {
-            Surface(
-                onClick = { onOpenWorkspace(InfoHubWorkspace.SLIP_AND_SERVICE) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 76.dp)
-                    .testTag("info_hub_tile_slip_service"),
-                shape = RoundedCornerShape(spacing.cardRadius),
-                color = palette.card,
-                border = BorderStroke(1.dp, palette.border)
-            ) {
-                Row(
+                DirectoryTileCard(
+                    title = stringResource(R.string.info_quick_slip_service_btn),
+                    subtitle = stringResource(R.string.info_hub_tile_slip_sub),
+                    icon = Icons.Filled.AccountBalanceWallet,
+                    palette = palette,
+                    spacing = spacing,
+                    onClick = { onOpenWorkspace(InfoHubWorkspace.SLIP_AND_SERVICE) },
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(spacing.cardPadding),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(spacing.rowGapMd)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .background(palette.chipBg, RoundedCornerShape(12.dp)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.AccountBalanceWallet,
-                            contentDescription = null,
-                            tint = palette.brandEmerald,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            text = stringResource(R.string.info_slip_service_title),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = stringResource(R.string.info_hub_tile_slip_sub),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = null,
-                        tint = palette.slateAccent
-                    )
-                }
+                        .weight(1f)
+                        .testTag("info_hub_tile_slip_service")
+                )
             }
         }
 
-        item(key = "hub_bottom_spacer") {
-            Spacer(modifier = Modifier.height(8.dp))
+        item(key = "rmg_helpline_duo") {
+            RmgHelplineDuoSection(
+                isBengali = isBengali,
+                spacing = spacing,
+                palette = palette
+            )
         }
     }
 }
@@ -344,84 +306,58 @@ private fun InfoHubHeroHeader(
         shape = RoundedCornerShape(spacing.heroRadius),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
-        Column(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(gradientBrush)
-                .padding(spacing.heroCardPadding),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(horizontal = spacing.heroCardPadding, vertical = 14.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.weight(1f)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Info,
-                        contentDescription = stringResource(R.string.tab_info),
-                        tint = Color.White,
-                        modifier = Modifier.size(spacing.iconLg)
-                    )
+                Icon(
+                    imageVector = Icons.Filled.Info,
+                    contentDescription = stringResource(R.string.tab_info),
+                    tint = Color.White,
+                    modifier = Modifier.size(spacing.iconLg)
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         text = stringResource(R.string.info_hub_title),
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = palette.heroText
+                        color = palette.heroText,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
-                }
-
-                Surface(
-                    shape = RoundedCornerShape(spacing.badgeRadius),
-                    color = Color.White.copy(alpha = 0.14f)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.OfflinePin,
-                            contentDescription = null,
-                            tint = Color(0xFFA7F3D0),
-                            modifier = Modifier.size(14.dp)
-                        )
-                        Text(
-                            text = stringResource(R.string.info_offline_badge),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color.White
-                        )
-                    }
+                    Text(
+                        text = stringResource(R.string.info_hub_subtitle),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = palette.heroSubtext,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
 
-            Text(
-                text = stringResource(R.string.info_hub_subtitle),
-                style = MaterialTheme.typography.bodySmall,
-                color = palette.heroSubtext
-            )
-
-            // Live Profile Rate Strip
             Surface(
                 shape = RoundedCornerShape(10.dp),
-                color = Color.Black.copy(alpha = 0.2f),
-                modifier = Modifier.fillMaxWidth()
+                color = Color.White.copy(alpha = 0.16f)
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Speed,
                         contentDescription = null,
                         tint = Color(0xFFA7F3D0),
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(14.dp)
                     )
                     Text(
                         text = if (activeOtRate > 0.0) {
@@ -432,9 +368,11 @@ private fun InfoHubHeroHeader(
                         } else {
                             stringResource(R.string.info_hub_no_rate_prompt)
                         },
-                        style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
-                        fontWeight = FontWeight.SemiBold,
-                        color = Color.White
+                        style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
@@ -454,7 +392,7 @@ private fun DirectoryTileCard(
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier.heightIn(min = 112.dp),
+        modifier = modifier.heightIn(min = 108.dp),
         shape = RoundedCornerShape(spacing.cardRadius),
         color = palette.card,
         border = BorderStroke(1.dp, palette.border)
@@ -525,19 +463,13 @@ private fun DedicatedWorkspaceShell(
     calcIsGrossMode: Boolean,
     onCalcModeChange: (Boolean) -> Unit,
     onSelectWorkspace: (InfoHubWorkspace) -> Unit,
-    onBackToHub: () -> Unit
+    onBackToHub: () -> Unit,
+    requestedLawTopicId: String? = null,
+    lawTopicTriggerId: Int = 0,
+    onConsumeLawTopic: () -> Unit = {}
 ) {
-    val workspaceTabs = listOf(
-        InfoHubWorkspace.CALCULATOR to R.string.info_filter_calculator,
-        InfoHubWorkspace.HELPLINES to R.string.info_filter_helplines,
-        InfoHubWorkspace.GRADES to R.string.info_filter_grades,
-        InfoHubWorkspace.LABOR_LAW to R.string.info_filter_labor_law,
-        InfoHubWorkspace.SLIP_AND_SERVICE to R.string.info_filter_slip_service
-    )
-
     val activeTitleRes = when (activeWorkspace) {
         InfoHubWorkspace.CALCULATOR -> R.string.info_calc_section_title
-        InfoHubWorkspace.HELPLINES -> R.string.info_helpline_section_title
         InfoHubWorkspace.GRADES -> R.string.info_grades_section_title
         InfoHubWorkspace.LABOR_LAW -> R.string.info_law_section_title
         InfoHubWorkspace.SLIP_AND_SERVICE -> R.string.info_slip_service_title
@@ -549,7 +481,7 @@ private fun DedicatedWorkspaceShell(
             .fillMaxSize()
             .testTag("info_workspace_shell")
     ) {
-        // Sticky Workspace Bar & Segmented Switcher
+        // Minimal Compact Workspace Top Bar
         Surface(
             color = palette.card,
             modifier = Modifier.fillMaxWidth()
@@ -588,64 +520,36 @@ private fun DedicatedWorkspaceShell(
                         shape = RoundedCornerShape(8.dp),
                         color = palette.chipBg,
                         modifier = Modifier
+                            .heightIn(min = 36.dp)
                             .clickable(onClick = onBackToHub)
                             .padding(end = 6.dp)
                     ) {
-                        Text(
-                            text = stringResource(R.string.info_back_to_hub),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = palette.brandEmerald,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                        )
-                    }
-                }
-
-                LazyRow(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 8.dp)
-                        .testTag("info_workspace_switcher"),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    contentPadding = PaddingValues(horizontal = 14.dp)
-                ) {
-                    items(workspaceTabs, key = { it.first.name }) { (ws, labelRes) ->
-                        FilterChip(
-                            selected = activeWorkspace == ws,
-                            onClick = { onSelectWorkspace(ws) },
-                            label = {
-                                Text(
-                                    text = stringResource(labelRes),
-                                    fontWeight = if (activeWorkspace == ws) FontWeight.Bold else FontWeight.Medium
-                                )
-                            },
-                            modifier = Modifier.testTag("info_ws_tab_${ws.name.lowercase()}"),
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = palette.brandEmerald,
-                                selectedLabelColor = Color.White,
-                                containerColor = palette.subCard,
-                                labelColor = palette.slateAccent
-                            ),
-                            border = FilterChipDefaults.filterChipBorder(
-                                enabled = true,
-                                selected = activeWorkspace == ws,
-                                borderColor = palette.border,
-                                selectedBorderColor = palette.brandEmerald
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                text = stringResource(R.string.info_back_to_hub),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = palette.brandEmerald,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                             )
-                        )
+                        }
                     }
                 }
-
                 HorizontalDivider(color = palette.border)
             }
         }
 
-        // Scrollable Focused Workspace Content
+        // Scrollable Focused Workspace Content (cleared above FloatingToolDock)
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .weight(1f),
-            contentPadding = spacing.screenContentNoFab,
+            contentPadding = PaddingValues(
+                start = spacing.screenH,
+                end = spacing.screenH,
+                top = spacing.screenV,
+                bottom = 96.dp
+            ),
             verticalArrangement = Arrangement.spacedBy(spacing.sectionGap)
         ) {
             item(key = activeWorkspace.name) {
@@ -662,12 +566,6 @@ private fun DedicatedWorkspaceShell(
                         onModeChange = onCalcModeChange
                     )
 
-                    InfoHubWorkspace.HELPLINES -> HelplineDirectorySection(
-                        isBengali = isBengali,
-                        spacing = spacing,
-                        palette = palette
-                    )
-
                     InfoHubWorkspace.GRADES -> RmgGradeStructureSection(
                         isBengali = isBengali,
                         spacing = spacing,
@@ -681,7 +579,10 @@ private fun DedicatedWorkspaceShell(
 
                     InfoHubWorkspace.LABOR_LAW -> LaborLawGuideSection(
                         spacing = spacing,
-                        palette = palette
+                        palette = palette,
+                        requestedTopicId = requestedLawTopicId,
+                        topicTriggerId = lawTopicTriggerId,
+                        onConsumeRequestedTopic = onConsumeLawTopic
                     )
 
                     InfoHubWorkspace.SLIP_AND_SERVICE -> PaySlipAndServiceSection(
@@ -695,9 +596,75 @@ private fun DedicatedWorkspaceShell(
                     InfoHubWorkspace.HUB -> Unit
                 }
             }
+        }
+    }
+}
 
-            item(key = "ws_bottom_spacer") {
-                Spacer(modifier = Modifier.height(8.dp))
+@Composable
+private fun FloatingToolDock(
+    activeWorkspace: InfoHubWorkspace,
+    palette: InfoHubPalette,
+    onSelectWorkspace: (InfoHubWorkspace) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val dockItems = listOf(
+        Triple(InfoHubWorkspace.HUB, R.string.info_dock_hub, Icons.Filled.Info),
+        Triple(InfoHubWorkspace.CALCULATOR, R.string.info_dock_ot, Icons.Filled.Calculate),
+        Triple(InfoHubWorkspace.GRADES, R.string.info_dock_grades, Icons.Filled.Badge),
+        Triple(InfoHubWorkspace.LABOR_LAW, R.string.info_dock_law, Icons.Filled.Gavel),
+        Triple(InfoHubWorkspace.SLIP_AND_SERVICE, R.string.info_dock_slip, Icons.Filled.AccountBalanceWallet)
+    )
+
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("info_floating_dock"),
+        shape = RoundedCornerShape(26.dp),
+        color = palette.card.copy(alpha = 0.97f),
+        shadowElevation = 6.dp,
+        border = BorderStroke(1.dp, palette.border)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 6.dp, vertical = 5.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            dockItems.forEach { (workspace, labelRes, icon) ->
+                val isSelected = activeWorkspace == workspace
+                val label = stringResource(labelRes)
+                val pillColor = if (isSelected) palette.brandEmerald else Color.Transparent
+                val tintColor = if (isSelected) Color.White else palette.slateAccent
+
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(pillColor)
+                        .clickable { onSelectWorkspace(workspace) }
+                        .padding(horizontal = 4.dp, vertical = 6.dp)
+                        .testTag("info_dock_${workspace.name.lowercase()}"),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = label,
+                        tint = tintColor,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                        color = tintColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
     }

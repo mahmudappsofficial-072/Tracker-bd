@@ -54,7 +54,10 @@ fun ProfileScreen(
     highlightField: String? = null,
     highlightTriggerId: Int = 0,
     onConsumeHighlight: () -> Unit = {},
-    onModalSheetVisibilityChanged: (Boolean) -> Unit = {}
+    onModalSheetVisibilityChanged: (Boolean) -> Unit = {},
+    navigationAction: String? = null,
+    navigationTriggerId: Int = 0,
+    onConsumeNavigationAction: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val localizedCtx = remember(context, effectiveLang) {
@@ -84,6 +87,34 @@ fun ProfileScreen(
             showSettingsDialog = false
             showTrashDialog = false
             showSalarySheet = true
+        }
+    }
+
+    var lastHandledNavTriggerId by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(navigationTriggerId) {
+        if (navigationTriggerId > 0 && navigationTriggerId != lastHandledNavTriggerId) {
+            lastHandledNavTriggerId = navigationTriggerId
+            when (navigationAction) {
+                "EDIT_IDENTITY" -> {
+                    showSalarySheet = false
+                    showSettingsDialog = false
+                    showTrashDialog = false
+                    showEditIdentitySheet = true
+                }
+                "SETTINGS_HUB" -> {
+                    showSalarySheet = false
+                    showEditIdentitySheet = false
+                    showTrashDialog = false
+                    showSettingsDialog = true
+                }
+                "TRASH_BIN" -> {
+                    showSalarySheet = false
+                    showEditIdentitySheet = false
+                    showSettingsDialog = true
+                    showTrashDialog = true
+                }
+            }
+            onConsumeNavigationAction()
         }
     }
 

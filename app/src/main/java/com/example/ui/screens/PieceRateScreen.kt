@@ -22,6 +22,8 @@ import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -61,12 +63,25 @@ fun PieceRateScreen(
     lang: String,
     onAddPieceClick: () -> Unit,
     onDeletePieceClick: (Long) -> Unit,
-    onSetMonthLock: (Boolean) -> Unit = {}
+    onSetMonthLock: (Boolean) -> Unit = {},
+    requestedSubTab: Int? = null,
+    requestedSubTabTriggerId: Int = 0,
+    onConsumeRequestedSubTab: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val spacing = ResponsiveUtils.rememberAppSpacing()
     val isBnDigits = LanguageManager.isBengaliDigits(lang)
     var selectedTab by remember { mutableStateOf(0) } // 0: Piece Rate, 1: Pay Slip
+    var lastHandledSubTabTriggerId by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(requestedSubTabTriggerId) {
+        if (requestedSubTabTriggerId > 0 && requestedSubTabTriggerId != lastHandledSubTabTriggerId) {
+            lastHandledSubTabTriggerId = requestedSubTabTriggerId
+            if (requestedSubTab != null) {
+                selectedTab = requestedSubTab.coerceIn(0, 1)
+            }
+            onConsumeRequestedSubTab()
+        }
+    }
     var showUnlockConfirmDialog by remember { mutableStateOf(false) }
     val currentCalendarYm = remember {
         java.text.SimpleDateFormat("yyyy-MM", java.util.Locale.US).format(java.util.Date())

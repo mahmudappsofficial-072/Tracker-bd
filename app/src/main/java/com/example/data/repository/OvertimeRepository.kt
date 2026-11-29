@@ -568,6 +568,10 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
         return deductionDao.getDeductionsForMonth(yearMonth)
     }
 
+    fun getAllDeductions(): Flow<List<com.example.data.model.DeductionRecord>> {
+        return deductionDao.getAllDeductionsFlow()
+    }
+
     suspend fun saveDeduction(record: com.example.data.model.DeductionRecord, autoSync: Boolean = true): Long {
         val recordWithId = if (record.id == 0L) record.copy(id = generateUniqueLocalId()) else record
         val idStr = recordWithId.id.toString()
@@ -674,6 +678,10 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
     // Piece Rate
     fun getPieceRateRecords(yearMonth: String): Flow<List<PieceRateRecord>> {
         return pieceRateDao.getPieceRecordsByMonth(yearMonth)
+    }
+
+    fun getAllPieceRecords(): Flow<List<PieceRateRecord>> {
+        return pieceRateDao.getAllPieceRecords()
     }
 
     suspend fun getPieceRateById(id: Long): PieceRateRecord? {
