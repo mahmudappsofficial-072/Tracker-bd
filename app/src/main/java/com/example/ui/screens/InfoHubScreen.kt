@@ -63,6 +63,7 @@ import com.example.R
 import com.example.data.model.UserProfile
 import com.example.ui.viewmodel.MonthlySummaryState
 import com.example.util.AppSpacing
+import com.example.util.EarnedLeaveSummary
 import com.example.util.InfoHubWorkspace
 import com.example.util.LaborLawCalculator
 import com.example.util.ResponsiveUtils
@@ -73,8 +74,10 @@ fun InfoHubScreen(
     summary: MonthlySummaryState,
     effectiveLang: String,
     modifier: Modifier = Modifier,
+    earnedLeaveSummary: EarnedLeaveSummary = EarnedLeaveSummary(),
     requestedWorkspace: InfoHubWorkspace? = null,
     requestedLawTopicId: String? = null,
+    requestedSlipSubTab: Int? = null,
     navigationTriggerId: Int = 0,
     onConsumeNavigation: () -> Unit = {}
 ) {
@@ -85,6 +88,8 @@ fun InfoHubScreen(
     var activeWorkspace by rememberSaveable { mutableStateOf(InfoHubWorkspace.HUB) }
     var pendingLawTopicId by rememberSaveable { mutableStateOf<String?>(null) }
     var lawTopicTriggerId by rememberSaveable { mutableIntStateOf(0) }
+    var pendingSlipSubTab by rememberSaveable { mutableStateOf<Int?>(null) }
+    var slipSubTabTriggerId by rememberSaveable { mutableIntStateOf(0) }
     var lastHandledNavTriggerId by rememberSaveable { mutableIntStateOf(0) }
 
     LaunchedEffect(navigationTriggerId) {
@@ -96,6 +101,10 @@ fun InfoHubScreen(
             if (!requestedLawTopicId.isNullOrBlank()) {
                 pendingLawTopicId = requestedLawTopicId
                 lawTopicTriggerId += 1
+            }
+            if (requestedSlipSubTab != null) {
+                pendingSlipSubTab = requestedSlipSubTab
+                slipSubTabTriggerId += 1
             }
             onConsumeNavigation()
         }
@@ -150,6 +159,7 @@ fun InfoHubScreen(
                         isBengali = isBengali,
                         spacing = spacing,
                         palette = palette,
+                        earnedLeaveSummary = earnedLeaveSummary,
                         calcSalaryInput = calcSalaryInput,
                         onCalcSalaryInputChange = { calcSalaryInput = it },
                         calcIsGrossMode = calcIsGrossMode,
@@ -158,7 +168,10 @@ fun InfoHubScreen(
                         onBackToHub = { activeWorkspace = InfoHubWorkspace.HUB },
                         requestedLawTopicId = pendingLawTopicId,
                         lawTopicTriggerId = lawTopicTriggerId,
-                        onConsumeLawTopic = { pendingLawTopicId = null }
+                        onConsumeLawTopic = { pendingLawTopicId = null },
+                        requestedSlipSubTab = pendingSlipSubTab,
+                        slipSubTabTriggerId = slipSubTabTriggerId,
+                        onConsumeSlipSubTab = { pendingSlipSubTab = null }
                     )
                 }
             }
@@ -458,6 +471,7 @@ private fun DedicatedWorkspaceShell(
     isBengali: Boolean,
     spacing: AppSpacing,
     palette: InfoHubPalette,
+    earnedLeaveSummary: EarnedLeaveSummary,
     calcSalaryInput: String,
     onCalcSalaryInputChange: (String) -> Unit,
     calcIsGrossMode: Boolean,
@@ -466,7 +480,10 @@ private fun DedicatedWorkspaceShell(
     onBackToHub: () -> Unit,
     requestedLawTopicId: String? = null,
     lawTopicTriggerId: Int = 0,
-    onConsumeLawTopic: () -> Unit = {}
+    onConsumeLawTopic: () -> Unit = {},
+    requestedSlipSubTab: Int? = null,
+    slipSubTabTriggerId: Int = 0,
+    onConsumeSlipSubTab: () -> Unit = {}
 ) {
     val activeTitleRes = when (activeWorkspace) {
         InfoHubWorkspace.CALCULATOR -> R.string.info_calc_section_title
@@ -590,7 +607,11 @@ private fun DedicatedWorkspaceShell(
                         summary = summary,
                         isBengali = isBengali,
                         spacing = spacing,
-                        palette = palette
+                        palette = palette,
+                        earnedLeaveSummary = earnedLeaveSummary,
+                        requestedSubTab = requestedSlipSubTab,
+                        subTabTriggerId = slipSubTabTriggerId,
+                        onConsumeRequestedSubTab = onConsumeSlipSubTab
                     )
 
                     InfoHubWorkspace.HUB -> Unit

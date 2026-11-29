@@ -826,4 +826,25 @@
     <string name="pdf_pcs_short_fmt">%1$s pcs</string>
     <string name="pdf_type_advance">Advance</string>
     <string name="pdf_type_apon_bazar">Apon Bazar</string>
+
+    <!-- Annual Earned Leave Strings -->
+    <string name="el_card_title_fmt">Earned Leave (%1$s)</string>
+    <string name="el_card_earned_badge_fmt">%1$s days earned</string>
+    <string name="el_card_present_days_fmt">Present: %1$s days</string>
+    <string name="el_card_next_leave_fmt">Next leave: %1$s days left</string>
+    <string name="el_card_cycle_progress_fmt">%1$s / %2$s days</string>
+    <string name="el_card_law_rule_short">1 day / 18 work days</string>
+    <string name="el_dialog_title_fmt">Earned Leave (%1$s)</string>
+    <string name="el_dialog_earned_summary_fmt">%1$s days earned from %2$s present days</string>
+    <string name="el_dialog_row_regular_shifts">Regular, Day &amp; Night shifts</string>
+    <string name="el_dialog_row_holiday_worked">Holiday duty (OT &gt; 0 hrs)</string>
+    <string name="el_dialog_row_holiday_zero_ot">Holiday with 0 OT (Not counted)</string>
+    <string name="el_dialog_row_absent">Absent (Not counted)</string>
+    <string name="el_dialog_row_leave_off">Leave &amp; Weekly Off (Not counted)</string>
+    <string name="el_days_value_fmt">%1$s days</string>
+    <string name="el_dialog_law_note">Under Bangladesh Labour Act §117, 1 earned leave accrues per 18 present days within Jan 1–Dec 31, %1$s.</string>
+    <string name="el_dialog_open_service_benefit">Service Benefit</string>
+    <string name="el_holiday_zero_ot_hint">Earned Leave note: Holiday counts as present only when OT hours are greater than 0. Leaving 0.0 treats it as not present.</string>
+    <string name="info_service_el_auto_badge_fmt">Auto-calculated (%1$s: %2$s present days → %3$s EL days). You can edit manually if needed.</string>
+    <string name="info_service_el_reset_auto_fmt">Edited manually • Reset to auto (%1$s days)</string>
 </resources>

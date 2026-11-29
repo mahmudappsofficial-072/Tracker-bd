@@ -1930,6 +1930,94 @@ class ExampleUnitTest {
     assertEquals(androidx.compose.ui.text.font.FontWeight.ExtraBold, span.item.fontWeight)
     assertEquals(androidx.compose.ui.text.style.TextDecoration.Underline, span.item.textDecoration)
   }
+
+  @Test
+  fun testEarnedLeaveCalculator_shiftRulesBoundaryAndCalendarYearIsolation() {
+    val records = buildList {
+      // 2025 boundary records (must NOT leak into 2026)
+      add(com.example.data.model.OvertimeRecord(id = 1, date = "2025-01-01", yearMonth = "2025-01", otHours = 2.0, shiftType = "REGULAR"))
+      add(com.example.data.model.OvertimeRecord(id = 2, date = "2025-12-31", yearMonth = "2025-12", otHours = 0.0, shiftType = "DAY"))
+
+      // 2026 valid attendance across REGULAR, DAY, NIGHT (15 days, including Jan 1 & Dec 31)
+      add(com.example.data.model.OvertimeRecord(id = 10, date = "2026-01-01", yearMonth = "2026-01", otHours = 0.0, shiftType = "REGULAR"))
+      for (day in 2..6) {
+        add(com.example.data.model.OvertimeRecord(id = 10L + day, date = "2026-01-%02d".format(day), yearMonth = "2026-01", otHours = 2.0, shiftType = "REGULAR"))
+      }
+      for (day in 1..5) {
+        add(com.example.data.model.OvertimeRecord(id = 20L + day, date = "2026-02-%02d".format(day), yearMonth = "2026-02", otHours = 0.0, shiftType = "DAY"))
+      }
+      for (day in 1..4) {
+        add(com.example.data.model.OvertimeRecord(id = 30L + day, date = "2026-03-%02d".format(day), yearMonth = "2026-03", otHours = 4.0, shiftType = "NIGHT"))
+      }
+
+      // 2026 HOLIDAY with otHours > 0.0 -> MUST count (3 days) => Total = 15 + 3 = 18 -> 1 EL!
+      add(com.example.data.model.OvertimeRecord(id = 41, date = "2026-03-26", yearMonth = "2026-03", otHours = 8.0, isHoliday = true, shiftType = "HOLIDAY"))
+      add(com.example.data.model.OvertimeRecord(id = 42, date = "2026-05-01", yearMonth = "2026-05", otHours = 0.5, isHoliday = true, shiftType = "HOLIDAY"))
+      add(com.example.data.model.OvertimeRecord(id = 43, date = "2026-12-31", yearMonth = "2026-12", otHours = 2.0, isHoliday = true, shiftType = "HOLIDAY"))
+
+      // 2026 HOLIDAY with otHours == 0.0 -> MUST NOT count as present
+      add(com.example.data.model.OvertimeRecord(id = 44, date = "2026-04-14", yearMonth = "2026-04", otHours = 0.0, isHoliday = true, shiftType = "HOLIDAY"))
+
+      // 2026 ABSENT, LEAVE, WEEKLY_OFF -> MUST NOT count as present
+      add(com.example.data.model.OvertimeRecord(id = 45, date = "2026-04-15", yearMonth = "2026-04", otHours = 0.0, shiftType = "ABSENT"))
+      add(com.example.data.model.OvertimeRecord(id = 46, date = "2026-04-16", yearMonth = "2026-04", otHours = 0.0, shiftType = "LEAVE"))
+      add(com.example.data.model.OvertimeRecord(id = 47, date = "2026-04-17", yearMonth = "2026-04", otHours = 0.0, isHoliday = true, shiftType = "WEEKLY_OFF"))
+
+      // 2027 boundary record (must NOT leak into 2026)
+      add(com.example.data.model.OvertimeRecord(id = 99, date = "2027-01-01", yearMonth = "2027-01", otHours = 2.0, shiftType = "REGULAR"))
+    }
+
+    val summary2026 = com.example.util.EarnedLeaveCalculator.calculateAnnualEarnedLeave(records, "2026")
+    assertEquals("2026", summary2026.year)
+    assertEquals(18, summary2026.presentDays)
+    assertEquals(15, summary2026.regularAndShiftDays)
+    assertEquals(3, summary2026.holidayWorkedDays)
+    assertEquals(1, summary2026.holidayZeroOtDays)
+    assertEquals(1, summary2026.absentDays)
+    assertEquals(1, summary2026.leaveDays)
+    assertEquals(1, summary2026.weeklyOffDays)
+    assertEquals(1, summary2026.earnedLeaveDays)
+    assertEquals(0, summary2026.progressDaysInCycle)
+    assertEquals(18, summary2026.daysUntilNextLeave)
+
+    // Verify 2025 is completely isolated (2 present days -> 0 EL, 16 days until next)
+    val summary2025 = com.example.util.EarnedLeaveCalculator.calculateAnnualEarnedLeave(records, "2025-12")
+    assertEquals("2025", summary2025.year)
+    assertEquals(2, summary2025.presentDays)
+    assertEquals(0, summary2025.earnedLeaveDays)
+    assertEquals(2, summary2025.progressDaysInCycle)
+    assertEquals(16, summary2025.daysUntilNextLeave)
+
+    // Verify 17 days yields 0 EL (1 day left), and 36 days yields 2 EL
+    val seventeenRecords = (1..17).map { d ->
+      com.example.data.model.OvertimeRecord(id = d.toLong(), date = "2026-06-%02d".format(d), yearMonth = "2026-06", otHours = 0.0, shiftType = "REGULAR")
+    }
+    val summary17 = com.example.util.EarnedLeaveCalculator.calculateAnnualEarnedLeave(seventeenRecords, "2026")
+    assertEquals(17, summary17.presentDays)
+    assertEquals(0, summary17.earnedLeaveDays)
+    assertEquals(17, summary17.progressDaysInCycle)
+    assertEquals(1, summary17.daysUntilNextLeave)
+
+    val thirtySixRecords = (1..36).map { idx ->
+      val m = if (idx <= 28) 7 else 8
+      val d = if (idx <= 28) idx else idx - 28
+      com.example.data.model.OvertimeRecord(id = idx.toLong(), date = "2026-%02d-%02d".format(m, d), yearMonth = "2026-%02d".format(m), otHours = 2.0, shiftType = "DAY")
+    }
+    val summary36 = com.example.util.EarnedLeaveCalculator.calculateAnnualEarnedLeave(thirtySixRecords, "2026")
+    assertEquals(36, summary36.presentDays)
+    assertEquals(2, summary36.earnedLeaveDays)
+    assertEquals(0, summary36.progressDaysInCycle)
+
+    // Verify duplicate date entries keep latest entry and do not inflate count
+    val duplicateDateRecords = listOf(
+      com.example.data.model.OvertimeRecord(id = 1, date = "2026-09-01", yearMonth = "2026-09", otHours = 0.0, shiftType = "HOLIDAY"),
+      com.example.data.model.OvertimeRecord(id = 2, date = "2026-09-01", yearMonth = "2026-09", otHours = 2.0, shiftType = "HOLIDAY")
+    )
+    val summaryDedup = com.example.util.EarnedLeaveCalculator.calculateAnnualEarnedLeave(duplicateDateRecords, "2026")
+    assertEquals(1, summaryDedup.presentDays)
+    assertEquals(1, summaryDedup.holidayWorkedDays)
+    assertEquals(0, summaryDedup.holidayZeroOtDays)
+  }
 }
 
 

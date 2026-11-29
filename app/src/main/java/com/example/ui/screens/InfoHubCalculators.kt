@@ -43,6 +43,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -63,6 +64,7 @@ import com.example.R
 import com.example.data.model.UserProfile
 import com.example.ui.viewmodel.MonthlySummaryState
 import com.example.util.AppSpacing
+import com.example.util.EarnedLeaveSummary
 import com.example.util.InfoHubCalculator
 import com.example.util.InfoHubShareFormatter
 import com.example.util.LaborLawCalculator
@@ -372,10 +374,25 @@ fun PaySlipAndServiceSection(
     isBengali: Boolean,
     spacing: AppSpacing,
     palette: InfoHubPalette,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    earnedLeaveSummary: EarnedLeaveSummary = EarnedLeaveSummary(),
+    requestedSubTab: Int? = null,
+    subTabTriggerId: Int = 0,
+    onConsumeRequestedSubTab: () -> Unit = {}
 ) {
     val context = LocalContext.current
     var activeSubTab by rememberSaveable { mutableIntStateOf(0) } // 0: Pay Slip Verifier, 1: Service Benefit
+    var lastHandledSubTabTriggerId by rememberSaveable { mutableIntStateOf(0) }
+
+    LaunchedEffect(subTabTriggerId) {
+        if (subTabTriggerId > 0 && subTabTriggerId != lastHandledSubTabTriggerId) {
+            lastHandledSubTabTriggerId = subTabTriggerId
+            if (requestedSubTab != null) {
+                activeSubTab = requestedSubTab.coerceIn(0, 1)
+            }
+            onConsumeRequestedSubTab()
+        }
+    }
 
     // Pay Slip Verifier state
     var slipBasicInput by rememberSaveable { mutableStateOf("") }
@@ -390,7 +407,13 @@ fun PaySlipAndServiceSection(
     var serviceBasicInput by rememberSaveable { mutableStateOf("") }
     var serviceYearsInput by rememberSaveable { mutableStateOf("5") }
     var serviceElDaysInput by rememberSaveable { mutableStateOf("0") }
+    var isElManualOverride by rememberSaveable { mutableStateOf(false) }
     var isTermination by rememberSaveable { mutableStateOf(false) }
+
+    val autoElDaysStr = remember(earnedLeaveSummary.earnedLeaveDays) {
+        earnedLeaveSummary.earnedLeaveDays.toString()
+    }
+    val effectiveServiceElStr = if (isElManualOverride) serviceElDaysInput else autoElDaysStr
 
     Card(
         modifier = modifier
@@ -776,8 +799,11 @@ fun PaySlipAndServiceSection(
                         modifier = Modifier.weight(1f).testTag("info_service_years_input")
                     )
                     OutlinedTextField(
-                        value = serviceElDaysInput,
-                        onValueChange = { serviceElDaysInput = LaborLawCalculator.normalizeNumericInput(it, allowDecimal = true) },
+                        value = effectiveServiceElStr,
+                        onValueChange = { newVal ->
+                            isElManualOverride = true
+                            serviceElDaysInput = LaborLawCalculator.normalizeNumericInput(newVal, allowDecimal = true)
+                        },
                         label = { Text(stringResource(R.string.info_service_el_days_label)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
@@ -785,8 +811,63 @@ fun PaySlipAndServiceSection(
                     )
                 }
 
+                if (earnedLeaveSummary.year.isNotBlank()) {
+                    val yearDisplay = if (isBengali) LaborLawCalculator.toBengaliDigits(earnedLeaveSummary.year) else earnedLeaveSummary.year
+                    val presentDisplay = LaborLawCalculator.formatNumber(earnedLeaveSummary.presentDays.toDouble(), isBengali, 0)
+                    val autoElDisplay = LaborLawCalculator.formatNumber(earnedLeaveSummary.earnedLeaveDays.toDouble(), isBengali, 0)
+
+                    if (isElManualOverride) {
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = palette.chipBg,
+                            border = BorderStroke(1.dp, palette.brandEmerald.copy(alpha = 0.4f)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .clickable {
+                                    isElManualOverride = false
+                                    serviceElDaysInput = autoElDaysStr
+                                }
+                                .testTag("info_service_el_reset_auto_btn")
+                        ) {
+                            Box(
+                                contentAlignment = Alignment.CenterStart,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.info_service_el_reset_auto_fmt, autoElDisplay),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = palette.brandEmerald
+                                )
+                            }
+                        }
+                    } else {
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = palette.subCard,
+                            border = BorderStroke(1.dp, palette.border),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("info_service_el_auto_badge")
+                        ) {
+                            Text(
+                                text = stringResource(
+                                    R.string.info_service_el_auto_badge_fmt,
+                                    yearDisplay,
+                                    presentDisplay,
+                                    autoElDisplay
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = palette.brandEmerald,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                            )
+                        }
+                    }
+                }
+
                 val years = LaborLawCalculator.parseLocalizedInt(serviceYearsInput, 0)
-                val elDays = LaborLawCalculator.parseLocalizedDouble(serviceElDaysInput, 0.0)
+                val elDays = LaborLawCalculator.parseLocalizedDouble(effectiveServiceElStr, 0.0)
                 val basicVal = LaborLawCalculator.parseLocalizedDouble(effectiveServiceBasicStr, 0.0)
                 val separationType = if (isTermination) SeparationType.TERMINATION else SeparationType.RESIGNATION
 

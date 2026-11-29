@@ -805,4 +805,25 @@
     <string name="pdf_pcs_short_fmt">%1$s பீஸ்</string>
     <string name="pdf_type_advance">முன்பணம்</string>
     <string name="pdf_type_apon_bazar">அப்பன் பஜார்</string>
+
+    <!-- Annual Earned Leave Strings -->
+    <string name="el_card_title_fmt">ஈட்டிய விடுப்பு (%1$s)</string>
+    <string name="el_card_earned_badge_fmt">%1$s நாள் சேமிப்பு</string>
+    <string name="el_card_present_days_fmt">வருகை: %1$s நாட்கள்</string>
+    <string name="el_card_next_leave_fmt">அடுத்த விடுப்பு: %1$s நாள் மீதி</string>
+    <string name="el_card_cycle_progress_fmt">%1$s / %2$s நாட்கள்</string>
+    <string name="el_card_law_rule_short">18 வேலை நாள் = 1 நாள்</string>
+    <string name="el_dialog_title_fmt">ஈட்டிய விடுப்பு (%1$s)</string>
+    <string name="el_dialog_earned_summary_fmt">%2$s வருகை நாட்களில் %1$s நாள் ஈட்டிய விடுப்பு</string>
+    <string name="el_dialog_row_regular_shifts">வழக்கமான, பகல் &amp; இரவு ஷிப்ட்</string>
+    <string name="el_dialog_row_holiday_worked">விடுமுறை வேலை (OT &gt; 0 மணி)</string>
+    <string name="el_dialog_row_holiday_zero_ot">விடுமுறையில் 0 OT (வருகையில் இல்லை)</string>
+    <string name="el_dialog_row_absent">வராத நாள் (கணக்கில் இல்லை)</string>
+    <string name="el_dialog_row_leave_off">விடுப்பு &amp; வார விடுமுறை (கணக்கில் இல்லை)</string>
+    <string name="el_days_value_fmt">%1$s நாட்கள்</string>
+    <string name="el_dialog_law_note">வங்கதேச தொழிலாளர் சட்டம் பிரிவு 117-ன்படி ஜன. 1–டிச. 31, %1$s-க்குள் 18 வேலை நாட்களுக்கு 1 நாள் ஈட்டிய விடுப்பு கணக்கிடப்படும்.</string>
+    <string name="el_dialog_open_service_benefit">சேவை நன்மை</string>
+    <string name="el_holiday_zero_ot_hint">ஈட்டிய விடுப்பு குறிப்பு: விடுமுறை நாளில் OT மணி 0-ஐ விட அதிகமாக இருந்தால் மட்டுமே வருகையாக கணக்கிடப்படும்; 0.0 எனில் கணக்கிடப்படாது.</string>
+    <string name="info_service_el_auto_badge_fmt">தானியங்கி கணக்கு (%1$s: %2$s வருகை நாட்கள் → %3$s EL நாட்கள்). தேவைப்பட்டால் மாற்றலாம்.</string>
+    <string name="info_service_el_reset_auto_fmt">கையால் மாற்றப்பட்டது • தானியங்கிக்கு மீட்டமை (%1$s நாட்கள்)</string>
 </resources>

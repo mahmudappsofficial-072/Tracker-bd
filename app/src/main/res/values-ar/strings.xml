@@ -805,4 +805,25 @@
     <string name="pdf_pcs_short_fmt">%1$s قطعة</string>
     <string name="pdf_type_advance">سلفة</string>
     <string name="pdf_type_apon_bazar">أبون بازار</string>
+
+    <!-- Annual Earned Leave Strings -->
+    <string name="el_card_title_fmt">الإجازة المكتسبة (%1$s)</string>
+    <string name="el_card_earned_badge_fmt">%1$s يوم مستحق</string>
+    <string name="el_card_present_days_fmt">الحضور: %1$s يوم</string>
+    <string name="el_card_next_leave_fmt">الإجازة التالية: متبقي %1$s يوم</string>
+    <string name="el_card_cycle_progress_fmt">%1$s / %2$s يوم</string>
+    <string name="el_card_law_rule_short">1 يوم لكل 18 يوم عمل</string>
+    <string name="el_dialog_title_fmt">حساب الإجازة المكتسبة (%1$s)</string>
+    <string name="el_dialog_earned_summary_fmt">%1$s يوم مكتسب من %2$s يوم حضور</string>
+    <string name="el_dialog_row_regular_shifts">الورديات العادية والنهارية والليلية</string>
+    <string name="el_dialog_row_holiday_worked">العمل في العطلة (OT &gt; 0 ساعة)</string>
+    <string name="el_dialog_row_holiday_zero_ot">عطلة بدون إضافي (غير محسوب)</string>
+    <string name="el_dialog_row_absent">غياب (غير محسوب)</string>
+    <string name="el_dialog_row_leave_off">إجازة وعطلة أسبوعية (غير محسوب)</string>
+    <string name="el_days_value_fmt">%1$s يوم</string>
+    <string name="el_dialog_law_note">بموجب المادة 117 من قانون العمل، تُحتسب إجازة مكتسبة واحدة لكل 18 يوم حضور بين 1 يناير و31 ديسمبر %1$s.</string>
+    <string name="el_dialog_open_service_benefit">مكافأة الخدمة</string>
+    <string name="el_holiday_zero_ot_hint">ملاحظة الإجازة المكتسبة: يُحسب يوم العطلة كحضور فقط إذا كانت ساعات الإضافي أكبر من 0؛ قيمة 0.0 تعني عدم الحضور.</string>
+    <string name="info_service_el_auto_badge_fmt">حساب تلقائي (%1$s: %2$s يوم حضور ← %3$s يوم إجازة). يمكنك التعديل يدوياً عند الحاجة.</string>
+    <string name="info_service_el_reset_auto_fmt">تم التعديل يدوياً • استعادة التلقائي (%1$s يوم)</string>
 </resources>

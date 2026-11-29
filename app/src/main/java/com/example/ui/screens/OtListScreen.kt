@@ -23,9 +23,11 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.model.OvertimeRecord
 import com.example.ui.components.AutoFitSingleLineText
+import com.example.ui.components.EarnedLeaveCompactCard
 import com.example.ui.theme.NightBlue
 import com.example.ui.theme.SuccessGreen
 import com.example.ui.theme.WarningOrange
+import com.example.util.EarnedLeaveSummary
 import com.example.util.LaborLawCalculator
 import com.example.util.LanguageManager
 import com.example.util.ResponsiveUtils
@@ -45,7 +47,9 @@ fun OtListScreen(
     onAddClick: () -> Unit,
     onEditClick: (OvertimeRecord) -> Unit,
     onDeleteClick: (Long) -> Unit,
-    onSetMonthLock: (Boolean) -> Unit = {}
+    onSetMonthLock: (Boolean) -> Unit = {},
+    annualEarnedLeave: EarnedLeaveSummary = EarnedLeaveSummary(),
+    onOpenServiceBenefit: (() -> Unit)? = null
 ) {
     val isBnDigits = LanguageManager.isBengaliDigits(lang)
     val spacing = ResponsiveUtils.rememberAppSpacing()
@@ -241,6 +245,17 @@ fun OtListScreen(
                             }
                         }
                     }
+                }
+            }
+
+            if (annualEarnedLeave.year.isNotBlank()) {
+                item(key = "ot_list_earned_leave_card") {
+                    EarnedLeaveCompactCard(
+                        summary = annualEarnedLeave,
+                        isBnDigits = isBnDigits,
+                        cardTestTag = "earned_leave_compact_card_ot_list",
+                        onOpenServiceBenefit = onOpenServiceBenefit
+                    )
                 }
             }
 

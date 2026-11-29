@@ -47,10 +47,12 @@ import com.example.data.model.DeductionRecord
 import com.example.data.model.OvertimeRecord
 import com.example.data.model.UserProfile
 import com.example.ui.components.AutoFitSingleLineText
+import com.example.ui.components.EarnedLeaveCompactCard
 import com.example.ui.theme.NightBlue
 import com.example.ui.theme.SuccessGreen
 import com.example.ui.theme.WarningOrange
 import com.example.ui.viewmodel.MonthlySummaryState
+import com.example.util.EarnedLeaveSummary
 import com.example.util.LaborLawCalculator
 import com.example.util.LanguageManager
 import com.example.util.MonthLockPolicy
@@ -80,7 +82,9 @@ fun HomeScreen(
     onViewAllClick: () -> Unit,
     onSetMonthLock: (Boolean) -> Unit = {},
     onModalSheetVisibilityChanged: (Boolean) -> Unit = {},
-    onOpenGlobalSearch: () -> Unit = {}
+    onOpenGlobalSearch: () -> Unit = {},
+    annualEarnedLeave: EarnedLeaveSummary = EarnedLeaveSummary(),
+    onOpenServiceBenefit: (() -> Unit)? = null
 ) {
     val isBnDigits = LanguageManager.isBengaliDigits(effectiveLang)
 
@@ -1464,6 +1468,18 @@ fun HomeScreen(
                             }
                         }
                     }
+                }
+            }
+
+            // Compact Annual Earned Leave Card (Jan 1 – Dec 31, 18 days = 1 EL)
+            if (annualEarnedLeave.year.isNotBlank()) {
+                item(key = "home_earned_leave_card") {
+                    EarnedLeaveCompactCard(
+                        summary = annualEarnedLeave,
+                        isBnDigits = isBnDigits,
+                        cardTestTag = "earned_leave_compact_card_home",
+                        onOpenServiceBenefit = onOpenServiceBenefit
+                    )
                 }
             }
 

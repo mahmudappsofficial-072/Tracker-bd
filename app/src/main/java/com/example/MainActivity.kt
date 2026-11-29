@@ -201,6 +201,7 @@ fun OvertimeApp(
     val pieceRecords by viewModel.monthlyPieceRecords.collectAsStateWithLifecycle()
     val allPieceRecords by viewModel.allPieceRecords.collectAsStateWithLifecycle()
     val summary by viewModel.monthlySummary.collectAsStateWithLifecycle()
+    val annualEarnedLeave by viewModel.annualEarnedLeave.collectAsStateWithLifecycle()
     val deductions by viewModel.monthlyDeductions.collectAsStateWithLifecycle()
     val allDeductions by viewModel.allDeductions.collectAsStateWithLifecycle()
     val trashItems by viewModel.trashItems.collectAsStateWithLifecycle()
@@ -290,6 +291,7 @@ fun OvertimeApp(
     var pieceRequestedSubTabTriggerId by rememberSaveable { mutableIntStateOf(0) }
     var infoRequestedWorkspace by rememberSaveable { mutableStateOf<InfoHubWorkspace?>(null) }
     var infoRequestedLawTopicId by rememberSaveable { mutableStateOf<String?>(null) }
+    var infoRequestedSlipSubTab by rememberSaveable { mutableStateOf<Int?>(null) }
     var infoNavTriggerId by rememberSaveable { mutableIntStateOf(0) }
     var profileNavAction by rememberSaveable { mutableStateOf<String?>(null) }
     var profileNavTriggerId by rememberSaveable { mutableIntStateOf(0) }
@@ -757,7 +759,15 @@ fun OvertimeApp(
                                 onViewAllClick = { currentTab = 1 },
                                 onSetMonthLock = { locked -> viewModel.setMonthLockStatus(selectedMonth, locked) },
                                 onModalSheetVisibilityChanged = { isHomeSheetOpen = it },
-                                onOpenGlobalSearch = { showGlobalSearch = true }
+                                onOpenGlobalSearch = { showGlobalSearch = true },
+                                annualEarnedLeave = annualEarnedLeave,
+                                onOpenServiceBenefit = {
+                                    infoRequestedWorkspace = InfoHubWorkspace.SLIP_AND_SERVICE
+                                    infoRequestedLawTopicId = null
+                                    infoRequestedSlipSubTab = 1
+                                    infoNavTriggerId += 1
+                                    currentTab = 3
+                                }
                             )
 
                             1 -> OtListScreen(
@@ -789,7 +799,15 @@ fun OvertimeApp(
                                         viewModel.moveOtToTrash(rec)
                                     } ?: viewModel.deleteOvertime(id)
                                 },
-                                onSetMonthLock = { locked -> viewModel.setMonthLockStatus(selectedMonth, locked) }
+                                onSetMonthLock = { locked -> viewModel.setMonthLockStatus(selectedMonth, locked) },
+                                annualEarnedLeave = annualEarnedLeave,
+                                onOpenServiceBenefit = {
+                                    infoRequestedWorkspace = InfoHubWorkspace.SLIP_AND_SERVICE
+                                    infoRequestedLawTopicId = null
+                                    infoRequestedSlipSubTab = 1
+                                    infoNavTriggerId += 1
+                                    currentTab = 3
+                                }
                             )
 
                             2 -> PieceRateScreen(
@@ -816,12 +834,15 @@ fun OvertimeApp(
                                 profile = effectiveMonthProfile,
                                 summary = summary,
                                 effectiveLang = effectiveLangTag,
+                                earnedLeaveSummary = annualEarnedLeave,
                                 requestedWorkspace = infoRequestedWorkspace,
                                 requestedLawTopicId = infoRequestedLawTopicId,
+                                requestedSlipSubTab = infoRequestedSlipSubTab,
                                 navigationTriggerId = infoNavTriggerId,
                                 onConsumeNavigation = {
                                     infoRequestedWorkspace = null
                                     infoRequestedLawTopicId = null
+                                    infoRequestedSlipSubTab = null
                                 }
                             )
 

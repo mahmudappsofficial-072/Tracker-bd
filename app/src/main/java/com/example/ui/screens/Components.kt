@@ -828,6 +828,23 @@ fun QuickOtEntryDialog(
                         }
                     )
 
+                    if (selectedShift == ShiftType.HOLIDAY.code && parsedHours <= 0.0) {
+                        Surface(
+                            shape = RoundedCornerShape(spacing.subCardRadius),
+                            color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.55f),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("holiday_zero_ot_el_hint")
+                        ) {
+                            Text(
+                                text = stringResource(R.string.el_holiday_zero_ot_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                modifier = Modifier.padding(spacing.subCardPadding)
+                            )
+                        }
+                    }
+
                     Card(
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
                         shape = RoundedCornerShape(spacing.cardRadius)

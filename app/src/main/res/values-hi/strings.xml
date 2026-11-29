@@ -805,4 +805,25 @@
     <string name="pdf_pcs_short_fmt">%1$s पीस</string>
     <string name="pdf_type_advance">एडवांस</string>
     <string name="pdf_type_apon_bazar">अपन बाज़ार</string>
+
+    <!-- Annual Earned Leave Strings -->
+    <string name="el_card_title_fmt">अर्जित अवकाश (%1$s)</string>
+    <string name="el_card_earned_badge_fmt">%1$s दिन जमा</string>
+    <string name="el_card_present_days_fmt">उपस्थिति: %1$s दिन</string>
+    <string name="el_card_next_leave_fmt">अगली छुट्टी: %1$s दिन शेष</string>
+    <string name="el_card_cycle_progress_fmt">%1$s / %2$s दिन</string>
+    <string name="el_card_law_rule_short">18 कार्य दिवस = 1 दिन</string>
+    <string name="el_dialog_title_fmt">अर्जित अवकाश (%1$s)</string>
+    <string name="el_dialog_earned_summary_fmt">%2$s दिन उपस्थिति से %1$s दिन अर्जित अवकाश</string>
+    <string name="el_dialog_row_regular_shifts">नियमित, दिन व रात शिफ़्ट</string>
+    <string name="el_dialog_row_holiday_worked">छुट्टी में ड्यूटी (OT &gt; 0 घंटे)</string>
+    <string name="el_dialog_row_holiday_zero_ot">छुट्टी में 0 OT (अनुपस्थित माना गया)</string>
+    <string name="el_dialog_row_absent">अनुपस्थित (गणना नहीं)</string>
+    <string name="el_dialog_row_leave_off">छुट्टी व साप्ताहिक अवकाश (गणना नहीं)</string>
+    <string name="el_days_value_fmt">%1$s दिन</string>
+    <string name="el_dialog_law_note">बांग्लादेश श्रम कानून धारा 117 के तहत 1 जन.–31 दिस. %1$s के भीतर प्रति 18 कार्य दिवस पर 1 दिन अर्जित अवकाश गिना जाता है।</string>
+    <string name="el_dialog_open_service_benefit">सेवा लाभ देखें</string>
+    <string name="el_holiday_zero_ot_hint">अर्जित अवकाश नोट: छुट्टी के दिन OT घंटे 0 से अधिक होने पर ही उपस्थिति मानी जाएगी; 0.0 होने पर अनुपस्थित माना जाएगा।</string>
+    <string name="info_service_el_auto_badge_fmt">ऑटो गणना (%1$s: %2$s दिन उपस्थित → %3$s EL दिन)। ज़रूरत पर हाथ से बदल सकते हैं।</string>
+    <string name="info_service_el_reset_auto_fmt">मैन्युअल संपादित • ऑटो पर लौटें (%1$s दिन)</string>
 </resources>

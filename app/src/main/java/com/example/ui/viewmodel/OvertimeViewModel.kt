@@ -208,6 +208,24 @@ class OvertimeViewModel(application: Application) : AndroidViewModel(application
             initialValue = emptyList()
         )
 
+    val annualEarnedLeave: StateFlow<com.example.util.EarnedLeaveSummary> = combine(
+        allOvertimeRecords,
+        _selectedYearMonth
+    ) { records, yearMonth ->
+        val targetYear = com.example.util.EarnedLeaveCalculator.extractTargetYear(yearMonth)
+        com.example.util.EarnedLeaveCalculator.calculateAnnualEarnedLeave(
+            allRecords = records,
+            targetYear = targetYear
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = com.example.util.EarnedLeaveCalculator.calculateAnnualEarnedLeave(
+            allRecords = emptyList(),
+            targetYear = com.example.util.EarnedLeaveCalculator.extractTargetYear(currentMonthStr)
+        )
+    )
+
     val previousMonthSettings: StateFlow<com.example.data.model.MonthlySalarySettings?> = repository
         .getMonthlySalarySettings(com.example.util.MonthLockPolicy.getPreviousCalendarYearMonth())
         .stateIn(
