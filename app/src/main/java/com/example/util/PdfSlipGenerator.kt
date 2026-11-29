@@ -22,6 +22,9 @@ import android.text.TextUtils
 import android.util.Log
 import android.widget.Toast
 import com.example.R
+import com.example.data.model.DeductionRecord
+import com.example.data.model.OvertimeRecord
+import com.example.data.model.PieceRateRecord
 import com.example.data.model.UserProfile
 import com.example.ui.viewmodel.MonthlySummaryState
 import kotlinx.coroutines.CancellationException
@@ -44,7 +47,10 @@ object PdfSlipGenerator {
         profile: UserProfile,
         summary: MonthlySummaryState,
         selectedMonth: String,
-        langTag: String
+        langTag: String,
+        otRecords: List<OvertimeRecord> = emptyList(),
+        pieceRecords: List<PieceRateRecord> = emptyList(),
+        deductions: List<DeductionRecord> = emptyList()
     ): Uri? {
         val resolvedTag = LanguageManager.resolveSupportedTag(langTag)
         val lctx = LanguageManager.getLocalizedContext(context, resolvedTag)
@@ -117,23 +123,16 @@ object PdfSlipGenerator {
                 }
 
                 fun drawFooter(c: Canvas) {
-                    val savedColor = paint.color
-                    val savedSize = paint.textSize
-                    val savedTypeface = paint.typeface
-                    paint.color = Color.rgb(100, 116, 139)
-                    paint.textSize = 9f
-                    paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
-                    drawBoxText(
+                    PdfStatementRenderer.drawFooterWithPage(
                         c = c,
-                        text = lctx.getString(R.string.pdf_generated_by),
-                        boxLeftX = 44f,
-                        baselineY = pageHeight - 36f,
-                        boxWidth = pageWidth - 88f,
-                        visualAlign = BoxAlign.CENTER
+                        paint = paint,
+                        textPaint = textPaint,
+                        lctx = lctx,
+                        pageWidth = pageWidth,
+                        pageHeight = pageHeight,
+                        pageNumber = pageNumber,
+                        isRtl = isRtl
                     )
-                    paint.color = savedColor
-                    paint.textSize = savedSize
-                    paint.typeface = savedTypeface
                 }
 
                 // Background card
@@ -499,10 +498,26 @@ object PdfSlipGenerator {
                     visualAlign = BoxAlign.CENTER
                 )
 
-                // Footer note
+                // Footer note on Payslip summary page
                 drawFooter(canvas)
 
                 pdfDocument.finishPage(page)
+
+                // Render Page 2+: Bank-Statement-Style OT, Piece-Rate, and Advance/Apon Bazar Tables
+                PdfStatementRenderer.renderBankStatementPages(
+                    pdfDocument = pdfDocument,
+                    lctx = lctx,
+                    resolvedTag = resolvedTag,
+                    isRtl = isRtl,
+                    selectedMonth = selectedMonth,
+                    summary = summary,
+                    otRecords = otRecords,
+                    pieceRecords = pieceRecords,
+                    deductions = deductions,
+                    startPageNumber = pageNumber + 1,
+                    pageWidth = pageWidth,
+                    pageHeight = pageHeight
+                )
 
                 // Save to Phone Downloads off the Main Thread
                 val cleanWorkerId = if (displayWorkerId.isNotBlank()) displayWorkerId.replace("/", "_").replace("\\", "_") else "Worker"

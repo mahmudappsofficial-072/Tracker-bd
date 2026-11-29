@@ -779,4 +779,30 @@
     <string name="search_item_tiffin_bill_sub">प्रति शिफ़्ट टिफ़िन भत्ता सेट करें</string>
     <string name="search_item_language_sub">सिस्टम डिफ़ॉल्ट, बंगाली, अंग्रेज़ी, हिंदी, तमिल या अरबी चुनें</string>
     <string name="search_item_cloud_sync_sub">Google खाते से ऑटो क्लाउड बैकअप व रीस्टोर</string>
+
+    <!-- Bank-Statement PDF Export Strings -->
+    <string name="pdf_page_fmt">पृष्ठ %1$d</string>
+    <string name="pdf_statement_header_title">मासिक कार्य व आय विवरण (%1$s)</string>
+    <string name="pdf_ot_statement_title">1. दैनिक ओवरटाइम व शिफ़्ट विवरण</string>
+    <string name="pdf_piece_statement_title">2. पीस-रेट कार्य विवरण</string>
+    <string name="pdf_deduction_statement_title">3. एडवांस व अपन बाज़ार लेन-देन</string>
+    <string name="pdf_col_date">तारीख</string>
+    <string name="pdf_col_shift_allowances">शिफ़्ट व भत्ता</string>
+    <string name="pdf_col_ot_hours">OT घंटे</string>
+    <string name="pdf_col_amount">राशि</string>
+    <string name="pdf_col_work_item">कार्य / आइटम</string>
+    <string name="pdf_col_pieces">पीस</string>
+    <string name="pdf_col_rate">दर</string>
+    <string name="pdf_col_type">प्रकार</string>
+    <string name="pdf_col_description">विवरण</string>
+    <string name="pdf_col_deduction">कटौती</string>
+    <string name="pdf_total_ot_summary_fmt">कुल OT (नाइट: %1$s | टिफ़िन: %2$s)</string>
+    <string name="pdf_total_piece_summary">कुल पीस-रेट आय</string>
+    <string name="pdf_total_deduction_summary">कुल एडवांस व अपन बाज़ार</string>
+    <string name="pdf_no_ot_entries">इस महीने कोई ओवरटाइम या शिफ़्ट रिकॉर्ड नहीं है।</string>
+    <string name="pdf_no_piece_entries">इस महीने कोई पीस-रेट कार्य रिकॉर्ड नहीं है।</string>
+    <string name="pdf_hrs_short_fmt">%1$s घंटे</string>
+    <string name="pdf_pcs_short_fmt">%1$s पीस</string>
+    <string name="pdf_type_advance">एडवांस</string>
+    <string name="pdf_type_apon_bazar">अपन बाज़ार</string>
 </resources>

@@ -779,4 +779,30 @@
     <string name="search_item_tiffin_bill_sub">டிபன் படி விகிதத்தை அமைக்கவும்</string>
     <string name="search_item_language_sub">சிஸ்டம், தமிழ், வங்காளம், ஆங்கிலம், இந்தி, அரபு தேர்வு</string>
     <string name="search_item_cloud_sync_sub">Google கணக்கு மூலம் தானியங்கி கிளவுட் காப்பு</string>
+
+    <!-- Bank-Statement PDF Export Strings -->
+    <string name="pdf_page_fmt">பக்கம் %1$d</string>
+    <string name="pdf_statement_header_title">மாதாந்திர வேலை &amp; வருமான அறிக்கை (%1$s)</string>
+    <string name="pdf_ot_statement_title">1. தினசரி ஓவர்டைம் &amp; ஷிப்ட் பட்டியல்</string>
+    <string name="pdf_piece_statement_title">2. பீஸ்-ரேட் வேலை பட்டியல்</string>
+    <string name="pdf_deduction_statement_title">3. முன்பணம் &amp; அப்பன் பஜார் பரிவர்த்தனைகள்</string>
+    <string name="pdf_col_date">தேதி</string>
+    <string name="pdf_col_shift_allowances">ஷிப்ட் &amp; படிகள்</string>
+    <string name="pdf_col_ot_hours">OT மணி</string>
+    <string name="pdf_col_amount">தொகை</string>
+    <string name="pdf_col_work_item">வேலை / வகை</string>
+    <string name="pdf_col_pieces">பீஸ்</string>
+    <string name="pdf_col_rate">விகிதம்</string>
+    <string name="pdf_col_type">வகை</string>
+    <string name="pdf_col_description">விவரம்</string>
+    <string name="pdf_col_deduction">பிடித்தம்</string>
+    <string name="pdf_total_ot_summary_fmt">மொத்த OT (இரவு: %1$s | டிபன்: %2$s)</string>
+    <string name="pdf_total_piece_summary">மொத்த பீஸ்-ரேட் வருமானம்</string>
+    <string name="pdf_total_deduction_summary">மொத்த முன்பணம் &amp; அப்பன் பஜார்</string>
+    <string name="pdf_no_ot_entries">இந்த மாதத்திற்கான ஓவர்டைம் பதிவுகள் இல்லை.</string>
+    <string name="pdf_no_piece_entries">இந்த மாதத்திற்கான பீஸ்-ரேட் பதிவுகள் இல்லை.</string>
+    <string name="pdf_hrs_short_fmt">%1$s ம.</string>
+    <string name="pdf_pcs_short_fmt">%1$s பீஸ்</string>
+    <string name="pdf_type_advance">முன்பணம்</string>
+    <string name="pdf_type_apon_bazar">அப்பன் பஜார்</string>
 </resources>

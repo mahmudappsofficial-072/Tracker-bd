@@ -807,7 +807,9 @@ fun OvertimeApp(
                                 onSetMonthLock = { locked -> viewModel.setMonthLockStatus(selectedMonth, locked) },
                                 requestedSubTab = pieceRequestedSubTab,
                                 requestedSubTabTriggerId = pieceRequestedSubTabTriggerId,
-                                onConsumeRequestedSubTab = { pieceRequestedSubTab = null }
+                                onConsumeRequestedSubTab = { pieceRequestedSubTab = null },
+                                otRecords = otRecords,
+                                deductions = deductions
                             )
 
                             3 -> InfoHubScreen(

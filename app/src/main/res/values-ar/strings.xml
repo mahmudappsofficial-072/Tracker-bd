@@ -779,4 +779,30 @@
     <string name="search_item_tiffin_bill_sub">تحديد بدل الوجبة لكل وردية</string>
     <string name="search_item_language_sub">التبديل بين الافتراضي والبنغالية والإنجليزية والهندية والتاميلية والعربية</string>
     <string name="search_item_cloud_sync_sub">تسجيل الدخول عبر Google للنسخ الاحتياطي التلقائي</string>
+
+    <!-- Bank-Statement PDF Export Strings -->
+    <string name="pdf_page_fmt">صفحة %1$d</string>
+    <string name="pdf_statement_header_title">كشف العمل والأرباح الشهري (%1$s)</string>
+    <string name="pdf_ot_statement_title">١. كشف العمل الإضافي والورديات اليومي</string>
+    <string name="pdf_piece_statement_title">٢. كشف أعمال بالقطعة</string>
+    <string name="pdf_deduction_statement_title">٣. معاملات السلفة وأبون بازار</string>
+    <string name="pdf_col_date">التاريخ</string>
+    <string name="pdf_col_shift_allowances">الوردية والبدلات</string>
+    <string name="pdf_col_ot_hours">ساعات OT</string>
+    <string name="pdf_col_amount">المبلغ</string>
+    <string name="pdf_col_work_item">العمل / الصنف</string>
+    <string name="pdf_col_pieces">القطع</string>
+    <string name="pdf_col_rate">السعر</string>
+    <string name="pdf_col_type">النوع</string>
+    <string name="pdf_col_description">البيان</string>
+    <string name="pdf_col_deduction">الخصم</string>
+    <string name="pdf_total_ot_summary_fmt">إجمالي OT (ليلي: %1$s | وجبة: %2$s)</string>
+    <string name="pdf_total_piece_summary">إجمالي أرباح القطعة</string>
+    <string name="pdf_total_deduction_summary">إجمالي السلفة وأبون بازار</string>
+    <string name="pdf_no_ot_entries">لا توجد سجلات عمل إضافي لهذا الشهر.</string>
+    <string name="pdf_no_piece_entries">لا توجد سجلات عمل بالقطعة لهذا الشهر.</string>
+    <string name="pdf_hrs_short_fmt">%1$s س</string>
+    <string name="pdf_pcs_short_fmt">%1$s قطعة</string>
+    <string name="pdf_type_advance">سلفة</string>
+    <string name="pdf_type_apon_bazar">أبون بازار</string>
 </resources>

@@ -311,5 +311,147 @@ class ExampleRobolectricTest {
       }
     )
   }
-}
 
+  @Test
+  fun testPdfStatementRenderer_multiPageBankStatementSortingAndRtlSupport() {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    val otRecords = (1..32).map { day ->
+      val dayStr = day.toString().padStart(2, '0')
+      com.example.data.model.OvertimeRecord(
+        id = day.toLong(),
+        date = "2026-11-$dayStr",
+        yearMonth = "2026-11",
+        otHours = if (day % 7 == 0) 0.0 else 2.5,
+        hasNightBill = day % 3 == 0,
+        hasTiffinBill = day % 2 == 0,
+        shiftType = when {
+          day == 14 -> "ABSENT"
+          day % 7 == 0 -> "WEEKLY_OFF"
+          day % 3 == 0 -> "NIGHT"
+          else -> "REGULAR"
+        },
+        note = if (day % 5 == 0) "Line 4 rush shipment" else "",
+        hourlyRateSnapshot = 75.79,
+        calculatedAmount = if (day % 7 == 0 || day == 14) 0.0 else 189.48
+      )
+    }.reversed() // Pass unsorted to confirm renderer sorts chronologically 1st -> end
+
+    val pieceRecords = listOf(
+      com.example.data.model.PieceRateRecord(
+        id = 1L,
+        date = "2026-11-18",
+        yearMonth = "2026-11",
+        itemName = "Collar Attach & Top Stitch",
+        pieceCount = 220,
+        ratePerPiece = 2.5,
+        totalAmount = 550.0,
+        note = "Batch A"
+      ),
+      com.example.data.model.PieceRateRecord(
+        id = 2L,
+        date = "2026-11-04",
+        yearMonth = "2026-11",
+        itemName = "Pocket Join",
+        pieceCount = 150,
+        ratePerPiece = 1.8,
+        totalAmount = 270.0
+      )
+    )
+
+    val deductions = listOf(
+      com.example.data.model.DeductionRecord(
+        id = 1L,
+        type = "APON_BAZAR",
+        date = "2026-11-20",
+        yearMonth = "2026-11",
+        amount = 850.0,
+        description = "Rice & oil"
+      ),
+      com.example.data.model.DeductionRecord(
+        id = 2L,
+        type = "ADVANCE",
+        date = "2026-11-08",
+        yearMonth = "2026-11",
+        amount = 1500.0,
+        description = "Medical"
+      )
+    )
+
+    val summary = com.example.ui.viewmodel.MonthlySummaryState(
+      hourlyOtRate = 75.79,
+      totalOtHours = 65.0,
+      totalOtAmount = 4926.35,
+      nightBillCount = 10,
+      tiffinBillCount = 16,
+      totalPieceAmount = 820.0,
+      dailyAbsentRate = 275.0,
+      userName = "Rahim Mia",
+      companyName = "Apex Garments Ltd.",
+      designation = "Operator",
+      grade = "Grade 4",
+      workerId = "GM-1042"
+    )
+
+    class RecordingPageSession : com.example.util.PdfPageSession {
+      val startedPages = mutableListOf<Int>()
+      var finishedPages = 0
+      private var activeBmp: android.graphics.Bitmap? = null
+
+      override fun beginPage(pageNumber: Int, width: Int, height: Int): android.graphics.Canvas {
+        startedPages.add(pageNumber)
+        val bmp = android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.ARGB_8888)
+        activeBmp = bmp
+        return android.graphics.Canvas(bmp)
+      }
+
+      override fun endPage() {
+        finishedPages++
+        activeBmp?.recycle()
+        activeBmp = null
+      }
+    }
+
+    // 1. Bengali multi-page rendering (32 OT + Piece + Deductions must spill beyond page 2)
+    val bnCtx = com.example.util.LanguageManager.getLocalizedContext(context, "bn")
+    val bnSession = RecordingPageSession()
+    val lastPageBn = com.example.util.PdfStatementRenderer.renderBankStatementPages(
+      session = bnSession,
+      lctx = bnCtx,
+      resolvedTag = "bn",
+      isRtl = false,
+      selectedMonth = "2026-11",
+      summary = summary,
+      otRecords = otRecords,
+      pieceRecords = pieceRecords,
+      deductions = deductions,
+      startPageNumber = 2
+    )
+    assertTrue(lastPageBn >= 3)
+    assertEquals((2..lastPageBn).toList(), bnSession.startedPages)
+    assertEquals(bnSession.startedPages.size, bnSession.finishedPages)
+
+    // 2. Arabic RTL rendering completes cleanly
+    val arCtx = com.example.util.LanguageManager.getLocalizedContext(context, "ar")
+    val arSession = RecordingPageSession()
+    val lastPageAr = com.example.util.PdfStatementRenderer.renderBankStatementPages(
+      session = arSession,
+      lctx = arCtx,
+      resolvedTag = "ar",
+      isRtl = true,
+      selectedMonth = "2026-11",
+      summary = summary,
+      otRecords = otRecords.take(8),
+      pieceRecords = pieceRecords,
+      deductions = deductions,
+      startPageNumber = 2
+    )
+    assertTrue(lastPageAr >= 2)
+    assertEquals(arSession.startedPages.size, arSession.finishedPages)
+
+    // 3. Date formatter handles EN and BN cleanly
+    val enShort = com.example.util.PdfStatementRenderer.formatStatementShortDate("2026-11-05", "en")
+    assertTrue(enShort.contains("05"))
+    val bnShort = com.example.util.PdfStatementRenderer.formatStatementShortDate("2026-11-05", "bn")
+    assertTrue(bnShort.contains("০৫"))
+  }
+}

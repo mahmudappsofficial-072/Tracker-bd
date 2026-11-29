@@ -800,4 +800,30 @@
     <string name="search_item_tiffin_bill_sub">Configure tiffin allowance rate per shift</string>
     <string name="search_item_language_sub">Switch between System Default, Bengali, English, Hindi, Tamil &amp; Arabic</string>
     <string name="search_item_cloud_sync_sub">Sign in with Google for automatic cloud backup &amp; restore</string>
+
+    <!-- Bank-Statement PDF Export Strings -->
+    <string name="pdf_page_fmt">Page %1$d</string>
+    <string name="pdf_statement_header_title">Monthly Work &amp; Earnings Statement (%1$s)</string>
+    <string name="pdf_ot_statement_title">1. Daily Overtime &amp; Shift Statement</string>
+    <string name="pdf_piece_statement_title">2. Piece-Rate Work Statement</string>
+    <string name="pdf_deduction_statement_title">3. Advance &amp; Apon Bazar Transactions</string>
+    <string name="pdf_col_date">Date</string>
+    <string name="pdf_col_shift_allowances">Shift &amp; Allowances</string>
+    <string name="pdf_col_ot_hours">OT Hours</string>
+    <string name="pdf_col_amount">Amount</string>
+    <string name="pdf_col_work_item">Work / Item</string>
+    <string name="pdf_col_pieces">Pieces</string>
+    <string name="pdf_col_rate">Rate</string>
+    <string name="pdf_col_type">Type</string>
+    <string name="pdf_col_description">Description</string>
+    <string name="pdf_col_deduction">Deduction</string>
+    <string name="pdf_total_ot_summary_fmt">Total OT (Night: %1$s | Tiffin: %2$s)</string>
+    <string name="pdf_total_piece_summary">Total Piece-Rate Earnings</string>
+    <string name="pdf_total_deduction_summary">Total Advance &amp; Apon Bazar</string>
+    <string name="pdf_no_ot_entries">No overtime or shift records logged for this month.</string>
+    <string name="pdf_no_piece_entries">No piece-rate work records logged for this month.</string>
+    <string name="pdf_hrs_short_fmt">%1$s hrs</string>
+    <string name="pdf_pcs_short_fmt">%1$s pcs</string>
+    <string name="pdf_type_advance">Advance</string>
+    <string name="pdf_type_apon_bazar">Apon Bazar</string>
 </resources>

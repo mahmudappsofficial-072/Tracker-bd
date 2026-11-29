@@ -39,6 +39,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.BuildConfig
 import com.example.R
+import com.example.data.model.DeductionRecord
+import com.example.data.model.OvertimeRecord
 import com.example.data.model.PieceRateRecord
 import com.example.data.model.UserProfile
 import com.example.ui.components.AutoFitSingleLineText
@@ -66,7 +68,9 @@ fun PieceRateScreen(
     onSetMonthLock: (Boolean) -> Unit = {},
     requestedSubTab: Int? = null,
     requestedSubTabTriggerId: Int = 0,
-    onConsumeRequestedSubTab: () -> Unit = {}
+    onConsumeRequestedSubTab: () -> Unit = {},
+    otRecords: List<OvertimeRecord> = emptyList(),
+    deductions: List<DeductionRecord> = emptyList()
 ) {
     val context = LocalContext.current
     val spacing = ResponsiveUtils.rememberAppSpacing()
@@ -547,7 +551,10 @@ fun PieceRateScreen(
                                                 profile = profile,
                                                 summary = summary,
                                                 selectedMonth = selectedMonth,
-                                                langTag = lang
+                                                langTag = lang,
+                                                otRecords = otRecords,
+                                                pieceRecords = pieceRecords,
+                                                deductions = deductions
                                             )
                                         } catch (_: CancellationException) {
                                             // Cancelled via Back press or navigation while loading ad

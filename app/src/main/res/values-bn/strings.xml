@@ -799,4 +799,30 @@
     <string name="search_item_tiffin_bill_sub">প্রতি শিফটের টিফিন বিল রেট সেট করুন</string>
     <string name="search_item_language_sub">সিস্টেম ডিফল্ট, বাংলা, ইংরেজি, হিন্দি, তামিল বা আরবি বেছে নিন</string>
     <string name="search_item_cloud_sync_sub">গুগল অ্যাকাউন্টে অটো ব্যাকআপ ও রিস্টোর চালু করুন</string>
+
+    <!-- Bank-Statement PDF Export Strings -->
+    <string name="pdf_page_fmt">পৃষ্ঠা %1$d</string>
+    <string name="pdf_statement_header_title">মাসিক ওটি ও পিস-রেট স্টেটমেন্ট (%1$s)</string>
+    <string name="pdf_ot_statement_title">১. দৈনিক ওভারটাইম ও শিফট স্টেটমেন্ট</string>
+    <string name="pdf_piece_statement_title">২. পিস-রেট কাজের বিস্তারিত স্টেটমেন্ট</string>
+    <string name="pdf_deduction_statement_title">৩. অগ্রিম ও আপন বাজার লেনদেন</string>
+    <string name="pdf_col_date">তারিখ</string>
+    <string name="pdf_col_shift_allowances">শিফট ও ভাতা</string>
+    <string name="pdf_col_ot_hours">ওটি ঘণ্টা</string>
+    <string name="pdf_col_amount">মোট টাকা</string>
+    <string name="pdf_col_work_item">কাজের নাম</string>
+    <string name="pdf_col_pieces">পিস</string>
+    <string name="pdf_col_rate">দর/পিস</string>
+    <string name="pdf_col_type">ধরন</string>
+    <string name="pdf_col_description">বিবরণ</string>
+    <string name="pdf_col_deduction">কর্তন টাকা</string>
+    <string name="pdf_total_ot_summary_fmt">মোট ওটি (নাইট: %1$s | টিফিন: %2$s)</string>
+    <string name="pdf_total_piece_summary">মোট পিস-রেট আয়</string>
+    <string name="pdf_total_deduction_summary">মোট অগ্রিম ও আপন বাজার কর্তন</string>
+    <string name="pdf_no_ot_entries">এই মাসে কোনো ওভারটাইম বা শিফট এন্ট্রি নেই।</string>
+    <string name="pdf_no_piece_entries">এই মাসে কোনো পিস-রেট কাজের এন্ট্রি নেই।</string>
+    <string name="pdf_hrs_short_fmt">%1$s ঘ.</string>
+    <string name="pdf_pcs_short_fmt">%1$s পিস</string>
+    <string name="pdf_type_advance">অগ্রিম</string>
+    <string name="pdf_type_apon_bazar">আপন বাজার</string>
 </resources>
