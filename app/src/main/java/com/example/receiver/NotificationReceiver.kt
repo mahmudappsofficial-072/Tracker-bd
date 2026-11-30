@@ -64,8 +64,18 @@ class NotificationReceiver : BroadcastReceiver() {
 
                 ReminderScheduler.createNotificationChannel(context, effectiveTag)
 
-                val (title, body, subText, reqCode, openQuickOt) = when (reminderType) {
-                    1 -> Tuple(
+                val privacyConfig = com.example.util.PrivacySecurityManager.getConfig(context)
+                val useNeutralStealthNotif = privacyConfig.isEnabled && privacyConfig.neutralNotifications
+
+                val (title, body, subText, reqCode, openQuickOt) = when {
+                    useNeutralStealthNotif -> Tuple(
+                        localizedCtx.getString(R.string.notif_stealth_title),
+                        localizedCtx.getString(R.string.notif_stealth_body),
+                        localizedCtx.getString(R.string.notif_stealth_subtext),
+                        if (reminderType == 1) ReminderScheduler.REQUEST_CODE_715 else ReminderScheduler.REQUEST_CODE_930,
+                        false
+                    )
+                    reminderType == 1 -> Tuple(
                         localizedCtx.getString(R.string.notif_reminder_1_title),
                         localizedCtx.getString(R.string.notif_reminder_1_body),
                         localizedCtx.getString(R.string.notif_reminder_1_subtext),
@@ -83,7 +93,7 @@ class NotificationReceiver : BroadcastReceiver() {
 
                 val launchIntent = Intent(context, MainActivity::class.java).apply {
                     flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                    if (openQuickOt) {
+                    if (openQuickOt && !privacyConfig.isEnabled) {
                         putExtra("OPEN_QUICK_OT", true)
                     } else {
                         putExtra("OPEN_HOME", true)

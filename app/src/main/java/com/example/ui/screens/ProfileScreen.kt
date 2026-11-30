@@ -57,7 +57,8 @@ fun ProfileScreen(
     onModalSheetVisibilityChanged: (Boolean) -> Unit = {},
     navigationAction: String? = null,
     navigationTriggerId: Int = 0,
-    onConsumeNavigationAction: () -> Unit = {}
+    onConsumeNavigationAction: () -> Unit = {},
+    onStealthTestCover: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val localizedCtx = remember(context, effectiveLang) {
@@ -656,6 +657,7 @@ fun ProfileScreen(
                 },
                 onOpenTrash = { showTrashDialog = true },
                 onRequestDeleteAll = { showDeleteAllConfirmDialog = true },
+                onTestStealthCover = onStealthTestCover,
                 onDismiss = { showSettingsDialog = false }
             )
         }

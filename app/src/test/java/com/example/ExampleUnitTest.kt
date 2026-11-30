@@ -2018,6 +2018,58 @@ class ExampleUnitTest {
     assertEquals(1, summaryDedup.holidayWorkedDays)
     assertEquals(0, summaryDedup.holidayZeroOtDays)
   }
+
+  @Test
+  fun testPrivacySecurityEngine_secretCodeHashingCalculatorAndExpenseRoundTrip() {
+    // 1. Secret code format validation & hashing (4-6 digits only, supports Bengali digit normalization)
+    assertFalse(com.example.util.SecretCodeHasher.isValidCodeFormat("123"))
+    assertFalse(com.example.util.SecretCodeHasher.isValidCodeFormat("1234567"))
+    assertFalse(com.example.util.SecretCodeHasher.isValidCodeFormat("12ab"))
+    assertTrue(com.example.util.SecretCodeHasher.isValidCodeFormat("2580"))
+    assertTrue(com.example.util.SecretCodeHasher.isValidCodeFormat("১২৩৪৫৬"))
+
+    val storedHash = com.example.util.SecretCodeHasher.hashCode("2580")
+    assertTrue(com.example.util.SecretCodeHasher.matches("2580", storedHash))
+    assertTrue(com.example.util.SecretCodeHasher.matches("২৫৮০", storedHash))
+    assertFalse(com.example.util.SecretCodeHasher.matches("2581", storedHash))
+    assertFalse(com.example.util.SecretCodeHasher.matches("2580", ""))
+
+    // 2. Real Calculator operations: 250 + 150 = 400, division by zero -> Error
+    var st = com.example.util.CalculatorState()
+    listOf("2", "5", "0").forEach { st = com.example.util.StealthCalculatorEngine.pressDigit(st, it) }
+    st = com.example.util.StealthCalculatorEngine.pressOperator(st, '+')
+    listOf("1", "5", "0").forEach { st = com.example.util.StealthCalculatorEngine.pressDigit(st, it) }
+    val addRes = com.example.util.StealthCalculatorEngine.pressEqualsOrUnlock(st, storedHash)
+    assertTrue(addRes is com.example.util.CalculatorSubmitResult.Evaluated)
+    assertEquals("400", (addRes as com.example.util.CalculatorSubmitResult.Evaluated).nextState.currentInput)
+
+    var divZero = com.example.util.CalculatorState()
+    divZero = com.example.util.StealthCalculatorEngine.pressDigit(divZero, "9")
+    divZero = com.example.util.StealthCalculatorEngine.pressOperator(divZero, '÷')
+    divZero = com.example.util.StealthCalculatorEngine.pressDigit(divZero, "0")
+    val divRes = com.example.util.StealthCalculatorEngine.pressEqualsOrUnlock(divZero, storedHash) as com.example.util.CalculatorSubmitResult.Evaluated
+    assertTrue(divRes.nextState.isError)
+    assertEquals("Error", divRes.nextState.currentInput)
+
+    // 3. Entering secret code cleanly + '=' triggers unlock; using secret code inside math evaluates arithmetic instead
+    var codeState = com.example.util.CalculatorState()
+    listOf("2", "5", "8", "0").forEach { codeState = com.example.util.StealthCalculatorEngine.pressDigit(codeState, it) }
+    val unlockRes = com.example.util.StealthCalculatorEngine.pressEqualsOrUnlock(codeState, storedHash)
+    assertEquals(com.example.util.CalculatorSubmitResult.UnlockTriggered, unlockRes)
+
+    var exprState = com.example.util.CalculatorState()
+    exprState = com.example.util.StealthCalculatorEngine.pressDigit(exprState, "1")
+    exprState = com.example.util.StealthCalculatorEngine.pressOperator(exprState, '+')
+    listOf("2", "5", "8", "0").forEach { exprState = com.example.util.StealthCalculatorEngine.pressDigit(exprState, it) }
+    val mathInsteadOfUnlock = com.example.util.StealthCalculatorEngine.pressEqualsOrUnlock(exprState, storedHash)
+    assertTrue(mathInsteadOfUnlock is com.example.util.CalculatorSubmitResult.Evaluated)
+    assertEquals("2581", (mathInsteadOfUnlock as com.example.util.CalculatorSubmitResult.Evaluated).nextState.currentInput)
+
+    // 4. Inline quick-calc expression evaluator for Daily Ledger
+    assertEquals(400.0, com.example.util.StealthCalculatorEngine.evaluateInlineExpression("250+150")!!, 0.001)
+    assertEquals(140.0, com.example.util.StealthCalculatorEngine.evaluateInlineExpression("20+30×4")!!, 0.001)
+    assertNull(com.example.util.StealthCalculatorEngine.evaluateInlineExpression("10÷0"))
+  }
 }
 
 

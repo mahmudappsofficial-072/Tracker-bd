@@ -826,4 +826,57 @@
     <string name="el_holiday_zero_ot_hint">ملاحظة الإجازة المكتسبة: يُحسب يوم العطلة كحضور فقط إذا كانت ساعات الإضافي أكبر من 0؛ قيمة 0.0 تعني عدم الحضور.</string>
     <string name="info_service_el_auto_badge_fmt">حساب تلقائي (%1$s: %2$s يوم حضور ← %3$s يوم إجازة). يمكنك التعديل يدوياً عند الحاجة.</string>
     <string name="info_service_el_reset_auto_fmt">تم التعديل يدوياً • استعادة التلقائي (%1$s يوم)</string>
+
+    <!-- Privacy Security & Stealth Cover Mode -->
+    <string name="app_name_calc">حاسبة ذكية</string>
+    <string name="app_name_ledger">دفتر المصاريف</string>
+    <string name="settings_privacy_security_section">أمان الخصوصية</string>
+    <string name="privacy_security_title">أمان الخصوصية</string>
+    <string name="privacy_security_status_off">متوقف (الوضع العادي)</string>
+    <string name="privacy_security_status_on_fmt">مفعل • %1$s</string>
+    <string name="privacy_security_dialog_desc">يفتح التطبيق كآلة حاسبة أو دفتر مصاريف عادي بدون شاشة قفل. أدخل رمزك السري ثم = لفتح التطبيق الحقيقي.</string>
+    <string name="privacy_master_switch_label">تفعيل أمان الخصوصية</string>
+    <string name="privacy_cover_type_title">نوع الغطاء</string>
+    <string name="privacy_cover_calc">آلة حاسبة حقيقية</string>
+    <string name="privacy_cover_calc_sub">يفتح كآلة حاسبة يومية فعالة</string>
+    <string name="privacy_cover_ledger">دفتر المصاريف اليومي</string>
+    <string name="privacy_cover_ledger_sub">يفتح كدفتر مصاريف شخصية</string>
+    <string name="privacy_secret_code_title">الرمز السري (4–6 أرقام)</string>
+    <string name="privacy_secret_code_configured">تم تعيين الرمز السري (أدخل الرمز + = في الغطاء)</string>
+    <string name="privacy_secret_code_hint">أدخل رمزاً من 4–6 أرقام</string>
+    <string name="privacy_secret_code_confirm_hint">أعد إدخال الرمز السري</string>
+    <string name="privacy_secret_code_invalid">يرجى إدخال 4 إلى 6 أرقام.</string>
+    <string name="privacy_secret_code_mismatch">الرمزان غير متطابقين.</string>
+    <string name="privacy_secret_code_saved">تم حفظ الرمز السري</string>
+    <string name="privacy_save_code_btn">حفظ الرمز</string>
+    <string name="privacy_change_code_btn">تغيير الرمز السري</string>
+    <string name="privacy_launcher_icon_toggle">تغيير أيقونة واسم التطبيق</string>
+    <string name="privacy_launcher_icon_sub">يبدّل أيقونة الشاشة الرئيسية والاسم حسب الغطاء المختار</string>
+    <string name="privacy_recents_toggle">إخفاء التطبيقات الأخيرة ولقطات الشاشة</string>
+    <string name="privacy_recents_sub">يمنع معاينة الشاشة والتقاط الصور أثناء التفعيل</string>
+    <string name="privacy_notif_toggle">إشعارات تذكير محايدة</string>
+    <string name="privacy_notif_sub">يخفي كلمات العمل الإضافي من الإشعارات اليومية</string>
+    <string name="privacy_preview_cover_btn">اختبار الغطاء الآن</string>
+    <string name="privacy_turn_on_need_code">عيّن رمزاً سرياً من 4–6 أرقام أولاً لتفعيل الخصوصية.</string>
+    <string name="privacy_enabled_toast">تم تفعيل أمان الخصوصية</string>
+    <string name="privacy_disabled_toast">تم إيقاف أمان الخصوصية — الوضع العادي</string>
+    <string name="privacy_active_bar_label">أمان الخصوصية مفعل</string>
+    <string name="privacy_quick_hide_btn">إخفاء الآن</string>
+
+    <!-- Neutral Stealth Notifications -->
+    <string name="notif_stealth_title">تذكير يومي</string>
+    <string name="notif_stealth_body">تذكر تحديث سجلك الشخصي اليومي.</string>
+    <string name="notif_stealth_subtext">تذكير</string>
+
+    <!-- Decoy Covers -->
+    <string name="calc_cover_title">حاسبة ذكية</string>
+    <string name="ledger_cover_title">دفتر المصاريف</string>
+    <string name="ledger_total_expense_label">إجمالي المصاريف</string>
+    <string name="ledger_quick_calc_label">المبلغ / حاسبة سريعة</string>
+    <string name="ledger_quick_calc_hint">مثال: 250+150</string>
+    <string name="ledger_item_title_hint">البيان (مثل: بقالة، مواصلات)</string>
+    <string name="ledger_add_btn">إضافة مصروف</string>
+    <string name="ledger_empty_hint">لا توجد مصاريف مسجلة بعد. أضف مصاريفك أعلاه.</string>
+    <string name="ledger_delete_cd">حذف السجل</string>
+    <string name="ledger_default_item_name">مصروف يومي</string>
 </resources>

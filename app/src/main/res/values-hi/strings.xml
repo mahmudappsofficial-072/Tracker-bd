@@ -826,4 +826,57 @@
     <string name="el_holiday_zero_ot_hint">अर्जित अवकाश नोट: छुट्टी के दिन OT घंटे 0 से अधिक होने पर ही उपस्थिति मानी जाएगी; 0.0 होने पर अनुपस्थित माना जाएगा।</string>
     <string name="info_service_el_auto_badge_fmt">ऑटो गणना (%1$s: %2$s दिन उपस्थित → %3$s EL दिन)। ज़रूरत पर हाथ से बदल सकते हैं।</string>
     <string name="info_service_el_reset_auto_fmt">मैन्युअल संपादित • ऑटो पर लौटें (%1$s दिन)</string>
+
+    <!-- Privacy Security & Stealth Cover Mode -->
+    <string name="app_name_calc">स्मार्ट कैल्क</string>
+    <string name="app_name_ledger">दैनिक खर्च खाता</string>
+    <string name="settings_privacy_security_section">प्राइवेसी सिक्योरिटी</string>
+    <string name="privacy_security_title">प्राइवेसी सिक्योरिटी</string>
+    <string name="privacy_security_status_off">बंद (सामान्य मोड)</string>
+    <string name="privacy_security_status_on_fmt">चालू • %1$s</string>
+    <string name="privacy_security_dialog_desc">बिना किसी PIN लॉक के ऐप सामान्य कैलकुलेटर या खर्च खाता बनकर खुलेगा। कवर में गुप्त कोड लिखकर = दबाने पर असली ऐप खुलेगा।</string>
+    <string name="privacy_master_switch_label">प्राइवेसी सिक्योरिटी चालू करें</string>
+    <string name="privacy_cover_type_title">कवर ऐप चुनें</string>
+    <string name="privacy_cover_calc">रियल कैलकुलेटर</string>
+    <string name="privacy_cover_calc_sub">असली काम करने वाले कैलकुलेटर की तरह खुलेगा</string>
+    <string name="privacy_cover_ledger">दैनिक खर्च खाता</string>
+    <string name="privacy_cover_ledger_sub">निजी दैनिक बाज़ार और खर्च पुस्तिका की तरह खुलेगा</string>
+    <string name="privacy_secret_code_title">गुप्त अनलॉक कोड (4–6 अंक)</string>
+    <string name="privacy_secret_code_configured">गुप्त कोड सेट है (कवर में कोड + = दबाएं)</string>
+    <string name="privacy_secret_code_hint">4–6 अंकों का गुप्त कोड लिखें</string>
+    <string name="privacy_secret_code_confirm_hint">कोड दोबारा लिखें</string>
+    <string name="privacy_secret_code_invalid">कृपया 4 से 6 अंकों का नंबर डालें।</string>
+    <string name="privacy_secret_code_mismatch">दोनों कोड मेल नहीं खाते।</string>
+    <string name="privacy_secret_code_saved">गुप्त कोड सहेजा गया</string>
+    <string name="privacy_save_code_btn">कोड सहेजें</string>
+    <string name="privacy_change_code_btn">गुप्त कोड बदलें</string>
+    <string name="privacy_launcher_icon_toggle">होम स्क्रीन आइकन व नाम बदलें</string>
+    <string name="privacy_launcher_icon_sub">होम स्क्रीन पर ऐप का आइकन और नाम कवर के अनुसार बदलेगा</string>
+    <string name="privacy_recents_toggle">रीसेंट्स और स्क्रीनशॉट छिपाएं</string>
+    <string name="privacy_recents_sub">रीसेंट ऐप्स प्रीव्यू और स्क्रीनशॉट ब्लॉक रखता है</string>
+    <string name="privacy_notif_toggle">सामान्य रिमाइंडर सूचनाएं</string>
+    <string name="privacy_notif_sub">दैनिक अलर्ट से ओवरटाइम शब्द हटाता है</string>
+    <string name="privacy_preview_cover_btn">अभी कवर टेस्ट करें</string>
+    <string name="privacy_turn_on_need_code">चालू करने के लिए पहले 4–6 अंकों का गुप्त कोड सहेजें।</string>
+    <string name="privacy_enabled_toast">प्राइवेसी सिक्योरिटी चालू हो गई</string>
+    <string name="privacy_disabled_toast">प्राइवेसी सिक्योरिटी बंद — सामान्य मोड चालू</string>
+    <string name="privacy_active_bar_label">प्राइवेसी सिक्योरिटी चालू</string>
+    <string name="privacy_quick_hide_btn">अभी छिपाएं</string>
+
+    <!-- Neutral Stealth Notifications -->
+    <string name="notif_stealth_title">दैनिक चेक-इन</string>
+    <string name="notif_stealth_body">अपना निजी दैनिक हिसाब अपडेट करना न भूलें।</string>
+    <string name="notif_stealth_subtext">दैनिक रिमाइंडर</string>
+
+    <!-- Decoy Covers -->
+    <string name="calc_cover_title">स्मार्ट कैल्क</string>
+    <string name="ledger_cover_title">दैनिक खर्च खाता</string>
+    <string name="ledger_total_expense_label">कुल खर्च</string>
+    <string name="ledger_quick_calc_label">राशि / त्वरित गणना</string>
+    <string name="ledger_quick_calc_hint">जैसे: 250+150</string>
+    <string name="ledger_item_title_hint">विवरण (जैसे: राशन, किराया)</string>
+    <string name="ledger_add_btn">खर्च जोड़ें</string>
+    <string name="ledger_empty_hint">अभी कोई खर्च दर्ज नहीं है। ऊपर दैनिक खर्च जोड़ें।</string>
+    <string name="ledger_delete_cd">प्रविष्टि हटाएं</string>
+    <string name="ledger_default_item_name">दैनिक खर्च</string>
 </resources>

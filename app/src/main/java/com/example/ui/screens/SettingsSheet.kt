@@ -33,13 +33,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.example.R
 import com.example.data.model.UserProfile
 import com.example.ui.components.AutoFitSingleLineText
 import com.example.ui.theme.SuccessGreen
 import com.example.util.LanguageManager
+import com.example.util.PrivacySecurityManager
 import com.example.util.ResponsiveUtils
+import com.example.util.StealthCoverType
 import com.google.firebase.auth.FirebaseUser
 
 @Composable
@@ -58,6 +61,7 @@ fun SettingsSheet(
     onRequestSignOut: () -> Unit,
     onOpenTrash: () -> Unit,
     onRequestDeleteAll: () -> Unit,
+    onTestStealthCover: () -> Unit = {},
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
@@ -65,10 +69,15 @@ fun SettingsSheet(
         LanguageManager.getLocalizedContext(context, effectiveLang)
     }
     val spacing = ResponsiveUtils.rememberAppSpacing()
+    val initialPrivacyConfig = remember { PrivacySecurityManager.getConfig(context) }
+    val privacyConfig by PrivacySecurityManager.configFlow.collectAsStateWithLifecycle(initialValue = initialPrivacyConfig)
+    var showPrivacySecurityDialog by remember { mutableStateOf(false) }
 
-    BackHandler(enabled = !hasBlockingDialogOpen) {
+    BackHandler(enabled = !hasBlockingDialogOpen && !showPrivacySecurityDialog) {
         onDismiss()
     }
+
+    Box(modifier = Modifier.fillMaxSize()) {
 
     Surface(
         modifier = Modifier
@@ -186,6 +195,36 @@ fun SettingsSheet(
                             modifier = Modifier.size(spacing.iconLg)
                         )
                     }
+                }
+
+                // 1B. Privacy Security Section
+                SettingsSectionHeader(title = stringResource(R.string.settings_privacy_security_section))
+                Card(
+                    shape = RoundedCornerShape(spacing.cardRadius),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    val coverLabel = when (privacyConfig.coverType) {
+                        StealthCoverType.CALCULATOR -> stringResource(R.string.app_name_calc)
+                        StealthCoverType.EXPENSE_LEDGER -> stringResource(R.string.app_name_ledger)
+                    }
+                    val statusSubtitle = if (privacyConfig.isEnabled) {
+                        stringResource(R.string.privacy_security_status_on_fmt, coverLabel)
+                    } else {
+                        stringResource(R.string.privacy_security_status_off)
+                    }
+                    SettingsActionRow(
+                        icon = Icons.Default.Shield,
+                        iconTint = if (privacyConfig.isEnabled) SuccessGreen else MaterialTheme.colorScheme.primary,
+                        title = stringResource(R.string.privacy_security_title),
+                        subtitle = statusSubtitle,
+                        badgeText = if (privacyConfig.isEnabled) "ON" else null,
+                        badgeContainerColor = SuccessGreen,
+                        badgeContentColor = Color.White,
+                        onClick = { showPrivacySecurityDialog = true },
+                        testTag = "settings_privacy_security_row"
+                    )
                 }
 
                 // 2. Account & Cloud Backup Section
@@ -519,6 +558,19 @@ fun SettingsSheet(
             }
         }
     }
+
+    if (showPrivacySecurityDialog) {
+        PrivacySecurityDialog(
+            effectiveLang = effectiveLang,
+            onTestCover = {
+                showPrivacySecurityDialog = false
+                onDismiss()
+                onTestStealthCover()
+            },
+            onDismiss = { showPrivacySecurityDialog = false }
+        )
+    }
+    }
 }
 
 @Composable
@@ -545,6 +597,8 @@ private fun SettingsActionRow(
     title: String,
     subtitle: String? = null,
     badgeText: String? = null,
+    badgeContainerColor: Color = MaterialTheme.colorScheme.error,
+    badgeContentColor: Color = MaterialTheme.colorScheme.onError,
     testTag: String? = null,
     onClick: () -> Unit
 ) {
@@ -594,11 +648,11 @@ private fun SettingsActionRow(
             if (!badgeText.isNullOrBlank()) {
                 Surface(
                     shape = RoundedCornerShape(spacing.badgeRadius),
-                    color = MaterialTheme.colorScheme.error
+                    color = badgeContainerColor
                 ) {
                     AutoFitSingleLineText(
                         text = badgeText,
-                        color = MaterialTheme.colorScheme.onError,
+                        color = badgeContentColor,
                         maxFontSize = 11.sp,
                         minFontSize = 8.sp,
                         fontWeight = FontWeight.Bold,

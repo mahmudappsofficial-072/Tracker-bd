@@ -454,4 +454,77 @@ class ExampleRobolectricTest {
     val bnShort = com.example.util.PdfStatementRenderer.formatStatementShortDate("2026-11-05", "bn")
     assertTrue(bnShort.contains("০৫"))
   }
+
+  @Test
+  fun `privacy security manager persists config enforces secret code requirement and roundtrips decoy expenses`() {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    context.getSharedPreferences("privacy_security_prefs", Context.MODE_PRIVATE).edit().clear().commit()
+
+    // 1. Default state is OFF
+    val initial = com.example.util.PrivacySecurityManager.getConfig(context)
+    assertFalse(initial.isEnabled)
+    assertFalse(initial.hasConfiguredCode)
+
+    // 2. Enabling without secret code must remain OFF
+    com.example.util.PrivacySecurityManager.saveConfig(
+      context = context,
+      config = initial.copy(isEnabled = true),
+      syncLauncherAlias = false
+    )
+    assertFalse(com.example.util.PrivacySecurityManager.getConfig(context).isEnabled)
+
+    // 3. Configure secret code & enable Daily Ledger cover
+    val codeHash = com.example.util.SecretCodeHasher.hashCode("2580")
+    com.example.util.PrivacySecurityManager.saveConfig(
+      context = context,
+      config = com.example.util.PrivacySecurityConfig(
+        isEnabled = true,
+        coverType = com.example.util.StealthCoverType.EXPENSE_LEDGER,
+        changeLauncherIcon = true,
+        hideRecentsAndScreenshots = true,
+        neutralNotifications = true,
+        secretCodeHash = codeHash
+      ),
+      syncLauncherAlias = false
+    )
+    val saved = com.example.util.PrivacySecurityManager.getConfig(context)
+    assertTrue(saved.isEnabled)
+    assertTrue(saved.hasConfiguredCode)
+    assertEquals(com.example.util.StealthCoverType.EXPENSE_LEDGER, saved.coverType)
+    assertTrue(com.example.util.SecretCodeHasher.matches("2580", saved.secretCodeHash))
+
+    // 4. Turn OFF cleanly preserves saved code while restoring normal mode
+    com.example.util.PrivacySecurityManager.saveConfig(
+      context = context,
+      config = saved.copy(isEnabled = false),
+      syncLauncherAlias = false
+    )
+    val disabled = com.example.util.PrivacySecurityManager.getConfig(context)
+    assertFalse(disabled.isEnabled)
+    assertTrue(disabled.hasConfiguredCode)
+
+    // 5. Decoy expense JSON persistence round-trip
+    val sampleExpenses = listOf(
+      com.example.util.DecoyExpenseEntry(id = 101L, title = "Groceries", amount = 345.5, createdAt = 1790000000000L),
+      com.example.util.DecoyExpenseEntry(id = 102L, title = "Bus Fare", amount = 40.0, createdAt = 1790000100000L)
+    )
+    com.example.util.PrivacySecurityManager.saveDecoyExpenses(context, sampleExpenses)
+    val decoded = com.example.util.PrivacySecurityManager.getDecoyExpenses(context)
+    assertEquals(2, decoded.size)
+    assertEquals("Groceries", decoded[0].title)
+    assertEquals(345.5, decoded[0].amount, 0.001)
+    assertEquals("Bus Fare", decoded[1].title)
+
+    // 6. Verify all 5 languages have valid Privacy Security & Cover strings and alias names <= 30 chars
+    listOf("en", "bn", "hi", "ta", "ar").forEach { tag ->
+      val lctx = com.example.util.LanguageManager.getLocalizedContext(context, tag)
+      val calcName = lctx.getString(R.string.app_name_calc)
+      val ledgerName = lctx.getString(R.string.app_name_ledger)
+      assertTrue(calcName.isNotBlank() && calcName.length <= 30)
+      assertTrue(ledgerName.isNotBlank() && ledgerName.length <= 30)
+      assertFalse(lctx.getString(R.string.privacy_security_title).isBlank())
+      assertFalse(lctx.getString(R.string.privacy_security_status_on_fmt, calcName).isBlank())
+      assertFalse(lctx.getString(R.string.notif_stealth_title).isBlank())
+    }
+  }
 }

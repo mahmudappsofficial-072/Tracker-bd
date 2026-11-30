@@ -847,4 +847,57 @@
     <string name="el_holiday_zero_ot_hint">Earned Leave note: Holiday counts as present only when OT hours are greater than 0. Leaving 0.0 treats it as not present.</string>
     <string name="info_service_el_auto_badge_fmt">Auto-calculated (%1$s: %2$s present days → %3$s EL days). You can edit manually if needed.</string>
     <string name="info_service_el_reset_auto_fmt">Edited manually • Reset to auto (%1$s days)</string>
+
+    <!-- Privacy Security & Stealth Cover Mode -->
+    <string name="app_name_calc">Smart Calc</string>
+    <string name="app_name_ledger">Daily Ledger</string>
+    <string name="settings_privacy_security_section">Privacy Security</string>
+    <string name="privacy_security_title">Privacy Security</string>
+    <string name="privacy_security_status_off">Off (Normal Mode)</string>
+    <string name="privacy_security_status_on_fmt">On • %1$s</string>
+    <string name="privacy_security_dialog_desc">Disguises this app as a real everyday utility with no PIN prompt. Enter your secret code and press = to open Overtime Tracker. Turn it off anytime to restore normal mode.</string>
+    <string name="privacy_master_switch_label">Enable Privacy Security</string>
+    <string name="privacy_cover_type_title">Cover App Disguise</string>
+    <string name="privacy_cover_calc">Real Calculator</string>
+    <string name="privacy_cover_calc_sub">Opens as a working pocket calculator</string>
+    <string name="privacy_cover_ledger">Daily Expense Ledger</string>
+    <string name="privacy_cover_ledger_sub">Opens as a personal market &amp; expense book</string>
+    <string name="privacy_secret_code_title">Secret Unlock Code (4–6 digits)</string>
+    <string name="privacy_secret_code_configured">Secret code is set (enter code + = in cover)</string>
+    <string name="privacy_secret_code_hint">Enter 4–6 digit secret code</string>
+    <string name="privacy_secret_code_confirm_hint">Re-enter secret code</string>
+    <string name="privacy_secret_code_invalid">Please enter a 4 to 6 digit number.</string>
+    <string name="privacy_secret_code_mismatch">Codes do not match.</string>
+    <string name="privacy_secret_code_saved">Secret code saved</string>
+    <string name="privacy_save_code_btn">Save Code</string>
+    <string name="privacy_change_code_btn">Change Secret Code</string>
+    <string name="privacy_launcher_icon_toggle">Change App Icon &amp; Name</string>
+    <string name="privacy_launcher_icon_sub">Switches home screen icon &amp; label to selected cover (launcher may take 1–3s to refresh)</string>
+    <string name="privacy_recents_toggle">Hide Recents &amp; Screenshots</string>
+    <string name="privacy_recents_sub">Blocks Recent Apps preview thumbnail and screenshots while enabled</string>
+    <string name="privacy_notif_toggle">Neutral Reminder Notifications</string>
+    <string name="privacy_notif_sub">Hides overtime words from daily reminder alerts</string>
+    <string name="privacy_preview_cover_btn">Test Cover Now</string>
+    <string name="privacy_turn_on_need_code">Set a 4–6 digit secret code first to enable Privacy Security.</string>
+    <string name="privacy_enabled_toast">Privacy Security enabled</string>
+    <string name="privacy_disabled_toast">Privacy Security turned off — Normal mode restored</string>
+    <string name="privacy_active_bar_label">Privacy Security Active</string>
+    <string name="privacy_quick_hide_btn">Hide Now</string>
+
+    <!-- Neutral Stealth Notifications -->
+    <string name="notif_stealth_title">Daily Check-in</string>
+    <string name="notif_stealth_body">Remember to update your personal daily log.</string>
+    <string name="notif_stealth_subtext">Daily Reminder</string>
+
+    <!-- Decoy Covers -->
+    <string name="calc_cover_title">Smart Calc</string>
+    <string name="ledger_cover_title">Daily Ledger</string>
+    <string name="ledger_total_expense_label">Total Expenses</string>
+    <string name="ledger_quick_calc_label">Amount / Quick Calc</string>
+    <string name="ledger_quick_calc_hint">e.g. 250+150</string>
+    <string name="ledger_item_title_hint">Item or note (e.g. Groceries)</string>
+    <string name="ledger_add_btn">Add Expense</string>
+    <string name="ledger_empty_hint">No expenses recorded yet. Add your daily items above.</string>
+    <string name="ledger_delete_cd">Delete entry</string>
+    <string name="ledger_default_item_name">Daily Expense</string>
 </resources>

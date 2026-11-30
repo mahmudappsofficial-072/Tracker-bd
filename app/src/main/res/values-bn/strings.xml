@@ -846,4 +846,57 @@
     <string name="el_holiday_zero_ot_hint">অর্জিত ছুটি নোট: ছুটির দিনে ওটি ঘণ্টা ০-এর বেশি থাকলে তবেই উপস্থিত হিসেবে গণনা হবে; ০.০ থাকলে অনুপস্থিত ধরা হবে।</string>
     <string name="info_service_el_auto_badge_fmt">অটো হিসাব (%1$s: %2$s দিন উপস্থিত → %3$s দিন অর্জিত ছুটি)। প্রয়োজনে হাতে বদলাতে পারবেন।</string>
     <string name="info_service_el_reset_auto_fmt">হাতে পরিবর্তিত • অটো হিসাবে ফিরুন (%1$s দিন)</string>
+
+    <!-- Privacy Security & Stealth Cover Mode -->
+    <string name="app_name_calc">ক্যালকুলেটর</string>
+    <string name="app_name_ledger">দৈনিক খরচ খাতা</string>
+    <string name="settings_privacy_security_section">প্রাইভেসি সিকিউরিটি</string>
+    <string name="privacy_security_title">প্রাইভেসি সিকিউরিটি</string>
+    <string name="privacy_security_status_off">বন্ধ (স্বাভাবিক মোড)</string>
+    <string name="privacy_security_status_on_fmt">চালু • %1$s</string>
+    <string name="privacy_security_dialog_desc">কোনো পিন লক ছাড়াই অ্যাপটি স্বাভাবিক ক্যালকুলেটর বা খরচ খাতার ছদ্মবেশে চলবে। কভারে গোপন কোড লিখে = চাপলেই আসল অ্যাপ খুলবে। যেকোনো সময় এখান থেকে বন্ধ করলে আবার স্বাভাবিক অ্যাপ হয়ে যাবে।</string>
+    <string name="privacy_master_switch_label">প্রাইভেসি সিকিউরিটি চালু করুন</string>
+    <string name="privacy_cover_type_title">ছদ্মবেশের ধরন</string>
+    <string name="privacy_cover_calc">রিয়েল ক্যালকুলেটর</string>
+    <string name="privacy_cover_calc_sub">স্বাভাবিক কাজের পকেট ক্যালকুলেটর হিসেবে খুলবে</string>
+    <string name="privacy_cover_ledger">দৈনিক বাজার ও খরচ খাতা</string>
+    <string name="privacy_cover_ledger_sub">ব্যক্তিগত দৈনিক বাজার ও খরচের খাতা হিসেবে খুলবে</string>
+    <string name="privacy_secret_code_title">গোপন প্রবেশ কোড (৪–৬ সংখ্যা)</string>
+    <string name="privacy_secret_code_configured">গোপন কোড সেট করা আছে (কভারে কোড লিখে = চাপুন)</string>
+    <string name="privacy_secret_code_hint">৪–৬ সংখ্যার গোপন কোড লিখুন</string>
+    <string name="privacy_secret_code_confirm_hint">কোডটি আবার লিখুন</string>
+    <string name="privacy_secret_code_invalid">অনুগ্রহ করে ৪ থেকে ৬ ডিজিটের সংখ্যা দিন।</string>
+    <string name="privacy_secret_code_mismatch">দুটি কোড মেলেনি।</string>
+    <string name="privacy_secret_code_saved">গোপন কোড সেভ হয়েছে</string>
+    <string name="privacy_save_code_btn">কোড সেভ করুন</string>
+    <string name="privacy_change_code_btn">গোপন কোড পরিবর্তন করুন</string>
+    <string name="privacy_launcher_icon_toggle">হোম স্ক্রিন আইকন ও নাম বদলান</string>
+    <string name="privacy_launcher_icon_sub">হোম স্ক্রিনে অ্যাপের নাম ও আইকন কভার অনুযায়ী বদলাবে (রিফ্রেশ হতে ১–৩ সেকেন্ড লাগতে পারে)</string>
+    <string name="privacy_recents_toggle">রিসেন্ট অ্যাপস ও স্ক্রিনশট লুকান</string>
+    <string name="privacy_recents_sub">চালু থাকলে রিসেন্ট অ্যাপসে প্রিভিউ ছবি ও স্ক্রিনশট ব্লক থাকবে</string>
+    <string name="privacy_notif_toggle">নিরপেক্ষ নোটিফিকেশন</string>
+    <string name="privacy_notif_sub">দৈনিক রিমাইন্ডার নোটিফিকেশনে ওভারটাইম কথাটি দেখাবে না</string>
+    <string name="privacy_preview_cover_btn">এখনই কভার টেস্ট করুন</string>
+    <string name="privacy_turn_on_need_code">প্রাইভেসি সিকিউরিটি চালু করতে আগে ৪–৬ সংখ্যার গোপন কোড সেভ করুন।</string>
+    <string name="privacy_enabled_toast">প্রাইভেসি সিকিউরিটি চালু হয়েছে</string>
+    <string name="privacy_disabled_toast">প্রাইভেসি সিকিউরিটি বন্ধ হয়েছে — স্বাভাবিক মোড চালু</string>
+    <string name="privacy_active_bar_label">প্রাইভেসি সিকিউরিটি চালু</string>
+    <string name="privacy_quick_hide_btn">এখনই লুকান</string>
+
+    <!-- Neutral Stealth Notifications -->
+    <string name="notif_stealth_title">দৈনিক হিসাব রিমাইন্ডার</string>
+    <string name="notif_stealth_body">আজকের ব্যক্তিগত দৈনিক হিসাব আপডেট করতে ভুলবেন না।</string>
+    <string name="notif_stealth_subtext">দৈনিক নোট</string>
+
+    <!-- Decoy Covers -->
+    <string name="calc_cover_title">ক্যালকুলেটর</string>
+    <string name="ledger_cover_title">দৈনিক খরচ খাতা</string>
+    <string name="ledger_total_expense_label">মোট খরচ</string>
+    <string name="ledger_quick_calc_label">টাকা / দ্রুত হিসাব</string>
+    <string name="ledger_quick_calc_hint">যেমন: ২৫০+১৫০</string>
+    <string name="ledger_item_title_hint">বিবরণ (যেমন: চাল, সবজি, যাতায়াত)</string>
+    <string name="ledger_add_btn">খরচে যোগ করুন</string>
+    <string name="ledger_empty_hint">এখনো কোনো খরচ যোগ করা হয়নি। ওপরে দৈনিক খরচ লিখুন।</string>
+    <string name="ledger_delete_cd">এন্ট্রি মুছুন</string>
+    <string name="ledger_default_item_name">দৈনিক খরচ</string>
 </resources>

@@ -826,4 +826,57 @@
     <string name="el_holiday_zero_ot_hint">ஈட்டிய விடுப்பு குறிப்பு: விடுமுறை நாளில் OT மணி 0-ஐ விட அதிகமாக இருந்தால் மட்டுமே வருகையாக கணக்கிடப்படும்; 0.0 எனில் கணக்கிடப்படாது.</string>
     <string name="info_service_el_auto_badge_fmt">தானியங்கி கணக்கு (%1$s: %2$s வருகை நாட்கள் → %3$s EL நாட்கள்). தேவைப்பட்டால் மாற்றலாம்.</string>
     <string name="info_service_el_reset_auto_fmt">கையால் மாற்றப்பட்டது • தானியங்கிக்கு மீட்டமை (%1$s நாட்கள்)</string>
+
+    <!-- Privacy Security & Stealth Cover Mode -->
+    <string name="app_name_calc">ஸ்மார்ட் கால்க்</string>
+    <string name="app_name_ledger">தினசரி செலவு</string>
+    <string name="settings_privacy_security_section">தனியுரிமை பாதுகாப்பு</string>
+    <string name="privacy_security_title">தனியுரிமை பாதுகாப்பு</string>
+    <string name="privacy_security_status_off">ஆஃப் (இயல்பு நிலை)</string>
+    <string name="privacy_security_status_on_fmt">ஆன் • %1$s</string>
+    <string name="privacy_security_dialog_desc">PIN பூட்டு இல்லாமல் சாதாரண கால்குலேட்டர் அல்லது செலவுக் கணக்கு செயலியாகத் திறக்கும். ரகசிய குறியீடு + = அழுத்தினால் உண்மையான செயலி திறக்கும்.</string>
+    <string name="privacy_master_switch_label">தனியுரிமை பாதுகாப்பை இயக்கு</string>
+    <string name="privacy_cover_type_title">மறைப்பு வகை</string>
+    <string name="privacy_cover_calc">உண்மையான கால்குலேட்டர்</string>
+    <string name="privacy_cover_calc_sub">செயல்படும் கால்குலேட்டராகத் திறக்கும்</string>
+    <string name="privacy_cover_ledger">தினசரி செலவுக் கணக்கு</string>
+    <string name="privacy_cover_ledger_sub">தனிப்பட்ட தினசரி செலவுப் புத்தகமாகத் திறக்கும்</string>
+    <string name="privacy_secret_code_title">ரகசிய குறியீடு (4–6 இலக்கங்கள்)</string>
+    <string name="privacy_secret_code_configured">ரகசிய குறியீடு அமைக்கப்பட்டது (குறியீடு + = அழுத்தவும்)</string>
+    <string name="privacy_secret_code_hint">4–6 இலக்க ரகசிய குறியீடு</string>
+    <string name="privacy_secret_code_confirm_hint">குறியீட்டை மீண்டும் உள்ளிடவும்</string>
+    <string name="privacy_secret_code_invalid">4 முதல் 6 இலக்க எண்ணை உள்ளிடவும்.</string>
+    <string name="privacy_secret_code_mismatch">குறியீடுகள் பொருந்தவில்லை.</string>
+    <string name="privacy_secret_code_saved">ரகசிய குறியீடு சேமிக்கப்பட்டது</string>
+    <string name="privacy_save_code_btn">சேமி</string>
+    <string name="privacy_change_code_btn">குறியீட்டை மாற்று</string>
+    <string name="privacy_launcher_icon_toggle">முகப்பு ஐகான் &amp; பெயரை மாற்று</string>
+    <string name="privacy_launcher_icon_sub">தேர்ந்தெடுத்த மறைப்புக்கு ஏற்ப ஐகான் மற்றும் பெயர் மாறும்</string>
+    <string name="privacy_recents_toggle">சமீபத்திய செயலிகள் &amp; ஸ்கிரீன்ஷாட் மறை</string>
+    <string name="privacy_recents_sub">சமீபத்திய செயலி முன்னோட்டம் மற்றும் ஸ்கிரீன்ஷாட்டைத் தடுக்கும்</string>
+    <string name="privacy_notif_toggle">பொதுவான நினைவூட்டல்கள்</string>
+    <string name="privacy_notif_sub">தினசரி அறிவிப்புகளில் ஓவர்டைம் சொற்களை மறைக்கும்</string>
+    <string name="privacy_preview_cover_btn">மறைப்பைச் சோதிக்கவும்</string>
+    <string name="privacy_turn_on_need_code">முதலில் 4–6 இலக்க ரகசிய குறியீட்டைச் சேமிக்கவும்.</string>
+    <string name="privacy_enabled_toast">தனியுரிமை பாதுகாப்பு இயக்கப்பட்டது</string>
+    <string name="privacy_disabled_toast">தனியுரிமை பாதுகாப்பு நிறுத்தப்பட்டது — இயல்பு நிலை</string>
+    <string name="privacy_active_bar_label">தனியுரிமை பாதுகாப்பு இயக்கம்</string>
+    <string name="privacy_quick_hide_btn">உடனே மறை</string>
+
+    <!-- Neutral Stealth Notifications -->
+    <string name="notif_stealth_title">தினசரி குறிப்பு</string>
+    <string name="notif_stealth_body">இன்றைய தனிப்பட்ட தினசரி கணக்கைப் புதுப்பிக்கவும்.</string>
+    <string name="notif_stealth_subtext">தினசரி நினைவூட்டல்</string>
+
+    <!-- Decoy Covers -->
+    <string name="calc_cover_title">ஸ்மார்ட் கால்க்</string>
+    <string name="ledger_cover_title">தினசரி செலவு</string>
+    <string name="ledger_total_expense_label">மொத்த செலவு</string>
+    <string name="ledger_quick_calc_label">தொகை / விரைவுக் கணக்கு</string>
+    <string name="ledger_quick_calc_hint">எ.கா: 250+150</string>
+    <string name="ledger_item_title_hint">விவரம் (எ.கா: மளிகை, பயணம்)</string>
+    <string name="ledger_add_btn">செலவைச் சேர்</string>
+    <string name="ledger_empty_hint">செலவுகள் எதுவும் இல்லை. மேலே பதிவு செய்யவும்.</string>
+    <string name="ledger_delete_cd">பதிவை நீக்கு</string>
+    <string name="ledger_default_item_name">தினசரி செலவு</string>
 </resources>

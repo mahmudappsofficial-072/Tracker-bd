@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
+import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -24,22 +25,30 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
@@ -47,16 +56,20 @@ import androidx.compose.material.icons.filled.AccessTimeFilled
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.outlined.AccessTime
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -107,6 +120,7 @@ import com.example.ui.screens.PieceRateScreen
 import com.example.ui.screens.ProfileScreen
 import com.example.ui.screens.QuickOtEntryDialog
 import com.example.ui.screens.SalarySetupGuideDialog
+import com.example.ui.screens.StealthCoverHost
 import com.example.ui.screens.TargetGoalDialog
 import com.example.ui.screens.launchSafeDialer
 import com.example.ui.theme.MyApplicationTheme
@@ -118,6 +132,7 @@ import com.example.util.GlobalSearchEngine
 import com.example.util.InfoHubWorkspace
 import com.example.util.LanguageManager
 import com.example.util.MonthLockPolicy
+import com.example.util.PrivacySecurityManager
 import com.example.util.ResponsiveUtils
 import com.example.util.SalaryOnboardingPolicy
 import com.example.util.ScreenDensityTier
@@ -213,6 +228,27 @@ fun OvertimeApp(
     val activity = context as? Activity
     val configuration = LocalConfiguration.current
 
+    val initialPrivacyConfig = remember { PrivacySecurityManager.getConfig(context) }
+    val privacyConfig by PrivacySecurityManager.configFlow.collectAsStateWithLifecycle(initialValue = initialPrivacyConfig)
+    var isStealthSessionUnlocked by rememberSaveable { mutableStateOf(false) }
+    val isCoverActive = privacyConfig.isEnabled && !isStealthSessionUnlocked
+    val latestPrivacyEnabled by rememberUpdatedState(privacyConfig.isEnabled)
+
+    LaunchedEffect(privacyConfig.isEnabled) {
+        if (!privacyConfig.isEnabled) {
+            isStealthSessionUnlocked = true
+        }
+    }
+
+    LaunchedEffect(privacyConfig.isEnabled, privacyConfig.hideRecentsAndScreenshots, activity) {
+        val window = activity?.window ?: return@LaunchedEffect
+        if (privacyConfig.isEnabled && privacyConfig.hideRecentsAndScreenshots) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
+    }
+
     // One-time legacy locale handoff once Room/initial sync finishes
     var hasRunLocaleMigration by remember { mutableStateOf(false) }
     LaunchedEffect(isInitialSyncComplete, profile, allOtRecords.size) {
@@ -301,6 +337,9 @@ fun OvertimeApp(
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP && latestPrivacyEnabled) {
+                isStealthSessionUnlocked = false
+            }
             if (event == Lifecycle.Event.ON_RESUME) {
                 viewModel.refreshMonthRolloverIfNeeded()
                 // Keep Android 13+ system App Language changes synced into UserProfile
@@ -330,12 +369,14 @@ fun OvertimeApp(
         }
     }
 
-    LaunchedEffect(openQuickOtTrigger) {
+    LaunchedEffect(openQuickOtTrigger, isCoverActive) {
         if (openQuickOtTrigger) {
-            currentTab = 0
-            showMissingSalaryDialog = false
-            showQuickOtDialog = true
-            hasCheckedMissingOtThisSession = true
+            if (!isCoverActive) {
+                currentTab = 0
+                showMissingSalaryDialog = false
+                showQuickOtDialog = true
+                hasCheckedMissingOtThisSession = true
+            }
             onResetQuickOtTrigger()
         }
     }
@@ -373,7 +414,7 @@ fun OvertimeApp(
     var isProfileSheetOpen by remember { mutableStateOf(false) }
 
     // Back handling: Return to Home if on secondary tab when no in-screen sheet/panel is open
-    BackHandler(enabled = isAppReady && currentTab != 0 && !showGlobalSearch && !showQuickOtDialog && !showMissingOtDialog && !showMissingSalaryDialog && !showPieceDialog && !showTargetDialog && !showLanguagePicker) {
+    BackHandler(enabled = !isCoverActive && isAppReady && currentTab != 0 && !showGlobalSearch && !showQuickOtDialog && !showMissingOtDialog && !showMissingSalaryDialog && !showPieceDialog && !showTargetDialog && !showLanguagePicker) {
         currentTab = 0
     }
 
@@ -389,6 +430,7 @@ fun OvertimeApp(
         isProfileSheetOpen
 
     LaunchedEffect(
+        isCoverActive,
         isAppReady,
         isProfileLoaded,
         isInitialUpdateCheckSettled,
@@ -406,6 +448,7 @@ fun OvertimeApp(
         allOtRecords,
         previousMonthSettings
     ) {
+        if (isCoverActive) return@LaunchedEffect
         val action = SalaryOnboardingPolicy.evaluateStartupPopupAction(
             StartupPopupGateState(
                 isAppReady = isAppReady,
@@ -461,7 +504,13 @@ fun OvertimeApp(
         pendingConsentUser != null ||
         currentUpdate != null
 
-    if (currentUpdate != null && currentUpdate.isForceUpdate) {
+    if (isCoverActive) {
+        StealthCoverHost(
+            config = privacyConfig,
+            effectiveLang = effectiveLangTag,
+            onUnlockSuccess = { isStealthSessionUnlocked = true }
+        )
+    } else if (currentUpdate != null && currentUpdate.isForceUpdate) {
         // Startup Update Gate: Barrier prevents home screen or user data from rendering
         Box(
             modifier = Modifier
@@ -487,6 +536,71 @@ fun OvertimeApp(
 
             Scaffold(
                 modifier = Modifier.fillMaxSize(),
+                topBar = {
+                    if (privacyConfig.isEnabled && isStealthSessionUnlocked) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            tonalElevation = 2.dp,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("stealth_active_top_bar")
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .windowInsetsPadding(
+                                        WindowInsets.statusBars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+                                    )
+                                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Shield,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    AutoFitSingleLineText(
+                                        text = stringResource(R.string.privacy_active_bar_label),
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        minFontSize = 10.sp
+                                    )
+                                }
+                                OutlinedButton(
+                                    onClick = { isStealthSessionUnlocked = false },
+                                    shape = RoundedCornerShape(10.dp),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                    colors = ButtonDefaults.outlinedButtonColors(
+                                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                    ),
+                                    modifier = Modifier
+                                        .heightIn(min = 48.dp)
+                                        .testTag("stealth_quick_hide_btn")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.VisibilityOff,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = stringResource(R.string.privacy_quick_hide_btn),
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                        }
+                    }
+                },
                 bottomBar = {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
@@ -890,7 +1004,8 @@ fun OvertimeApp(
                                 onModalSheetVisibilityChanged = { isProfileSheetOpen = it },
                                 navigationAction = profileNavAction,
                                 navigationTriggerId = profileNavTriggerId,
-                                onConsumeNavigationAction = { profileNavAction = null }
+                                onConsumeNavigationAction = { profileNavAction = null },
+                                onStealthTestCover = { isStealthSessionUnlocked = false }
                             )
                         }
 
