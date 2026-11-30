@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import android.content.Context
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -17,6 +18,8 @@ import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.HelpOutline
+import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.NotificationsOff
 import androidx.compose.material.icons.filled.Screenshot
@@ -42,10 +45,36 @@ import com.example.R
 import com.example.ui.components.AutoFitSingleLineText
 import com.example.ui.theme.SuccessGreen
 import com.example.util.LanguageManager
+import com.example.util.PrivacySecurityConfig
 import com.example.util.PrivacySecurityManager
 import com.example.util.ResponsiveUtils
 import com.example.util.SecretCodeHasher
+import com.example.util.SecurityAnswerHasher
+import com.example.util.SecurityQuestionPreset
 import com.example.util.StealthCoverType
+
+fun resolveSecurityQuestionLabel(
+    localizedCtx: Context,
+    preset: SecurityQuestionPreset,
+    customQuestion: String = ""
+): String = when (preset) {
+    SecurityQuestionPreset.MOTHERS_NICKNAME -> localizedCtx.getString(R.string.privacy_q_mother_nickname)
+    SecurityQuestionPreset.BIRTH_YEAR -> localizedCtx.getString(R.string.privacy_q_birth_year)
+    SecurityQuestionPreset.HOME_DISTRICT -> localizedCtx.getString(R.string.privacy_q_home_district)
+    SecurityQuestionPreset.FAVORITE_FOOD -> localizedCtx.getString(R.string.privacy_q_favorite_food)
+    SecurityQuestionPreset.CUSTOM -> customQuestion.trim().ifBlank {
+        localizedCtx.getString(R.string.privacy_q_custom)
+    }
+}
+
+fun resolveConfiguredSecurityQuestionText(
+    localizedCtx: Context,
+    config: PrivacySecurityConfig
+): String = resolveSecurityQuestionLabel(
+    localizedCtx = localizedCtx,
+    preset = SecurityQuestionPreset.fromCode(config.securityQuestionCode),
+    customQuestion = config.customSecurityQuestion
+)
 
 @Composable
 fun PrivacySecurityDialog(
@@ -66,6 +95,16 @@ fun PrivacySecurityDialog(
     var codeConfirmInput by remember { mutableStateOf("") }
     var codeErrorMsg by remember { mutableStateOf<String?>(null) }
     var showDigits by remember { mutableStateOf(false) }
+
+    var showRecoveryEditor by remember { mutableStateOf(!config.hasConfiguredRecoveryQuestion) }
+    var selectedPreset by remember(config.securityQuestionCode) {
+        mutableStateOf(SecurityQuestionPreset.fromCode(config.securityQuestionCode))
+    }
+    var customQuestionInput by remember(config.customSecurityQuestion) {
+        mutableStateOf(config.customSecurityQuestion)
+    }
+    var answerInput by remember { mutableStateOf("") }
+    var recoveryErrorMsg by remember { mutableStateOf<String?>(null) }
 
     BackHandler {
         onDismiss()
@@ -186,9 +225,15 @@ fun PrivacySecurityDialog(
                                 checked = config.isEnabled,
                                 onCheckedChange = { wantEnable ->
                                     if (wantEnable) {
-                                        if (!config.hasConfiguredCode) {
-                                            showCodeEditor = true
-                                            codeErrorMsg = localizedCtx.getString(R.string.privacy_turn_on_need_code)
+                                        if (!config.canEnableSafely) {
+                                            if (!config.hasConfiguredCode) {
+                                                showCodeEditor = true
+                                                codeErrorMsg = localizedCtx.getString(R.string.privacy_turn_on_need_code)
+                                            }
+                                            if (!config.hasConfiguredRecoveryQuestion) {
+                                                showRecoveryEditor = true
+                                                recoveryErrorMsg = localizedCtx.getString(R.string.privacy_turn_on_need_code)
+                                            }
                                             Toast.makeText(
                                                 context,
                                                 localizedCtx.getString(R.string.privacy_turn_on_need_code),
@@ -448,7 +493,231 @@ fun PrivacySecurityDialog(
                     }
                 }
 
-                // Protection Toggles
+                // Backup Recovery Security Question Card (Zero-Data-Loss Protection)
+                Text(
+                    text = stringResource(R.string.privacy_recovery_title),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(horizontal = spacing.badgeH)
+                )
+
+                Card(
+                    shape = RoundedCornerShape(spacing.cardRadius),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(spacing.cardPadding),
+                        verticalArrangement = Arrangement.spacedBy(spacing.rowGapMd)
+                    ) {
+                        if (config.hasConfiguredRecoveryQuestion) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(spacing.rowGapSm)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.CheckCircle,
+                                    contentDescription = null,
+                                    tint = SuccessGreen,
+                                    modifier = Modifier.size(spacing.iconMd)
+                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = stringResource(R.string.privacy_recovery_configured),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = SuccessGreen
+                                    )
+                                    Text(
+                                        text = resolveConfiguredSecurityQuestionText(localizedCtx, config),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+
+                        if (config.hasConfiguredRecoveryQuestion && !showRecoveryEditor) {
+                            OutlinedButton(
+                                onClick = {
+                                    answerInput = ""
+                                    recoveryErrorMsg = null
+                                    showRecoveryEditor = true
+                                },
+                                shape = RoundedCornerShape(spacing.subCardRadius),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = spacing.minTouchTarget)
+                                    .testTag("privacy_change_recovery_btn")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Key,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(spacing.iconMd)
+                                )
+                                Spacer(modifier = Modifier.width(spacing.rowGapSm))
+                                Text(stringResource(R.string.privacy_recovery_change_btn))
+                            }
+                        }
+
+                        AnimatedVisibility(visible = showRecoveryEditor || !config.hasConfiguredRecoveryQuestion) {
+                            Column(verticalArrangement = Arrangement.spacedBy(spacing.rowGapSm)) {
+                                Text(
+                                    text = stringResource(R.string.privacy_recovery_question_label),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+
+                                SecurityQuestionPreset.entries.forEach { preset ->
+                                    val isSelected = selectedPreset == preset
+                                    val label = when (preset) {
+                                        SecurityQuestionPreset.MOTHERS_NICKNAME -> stringResource(R.string.privacy_q_mother_nickname)
+                                        SecurityQuestionPreset.BIRTH_YEAR -> stringResource(R.string.privacy_q_birth_year)
+                                        SecurityQuestionPreset.HOME_DISTRICT -> stringResource(R.string.privacy_q_home_district)
+                                        SecurityQuestionPreset.FAVORITE_FOOD -> stringResource(R.string.privacy_q_favorite_food)
+                                        SecurityQuestionPreset.CUSTOM -> stringResource(R.string.privacy_q_custom)
+                                    }
+                                    Surface(
+                                        shape = RoundedCornerShape(spacing.subCardRadius),
+                                        color = if (isSelected) {
+                                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                                        } else {
+                                            MaterialTheme.colorScheme.surfaceContainerLow
+                                        },
+                                        border = if (isSelected) {
+                                            BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.6f))
+                                        } else null,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(min = 48.dp)
+                                            .clickable {
+                                                selectedPreset = preset
+                                                recoveryErrorMsg = null
+                                            }
+                                            .testTag("privacy_preset_${preset.code.lowercase()}")
+                                    ) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = spacing.rowGapMd, vertical = spacing.rowGapSm),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(spacing.rowGapSm)
+                                        ) {
+                                            RadioButton(
+                                                selected = isSelected,
+                                                onClick = {
+                                                    selectedPreset = preset
+                                                    recoveryErrorMsg = null
+                                                }
+                                            )
+                                            Text(
+                                                text = label,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                        }
+                                    }
+                                }
+
+                                AnimatedVisibility(visible = selectedPreset == SecurityQuestionPreset.CUSTOM) {
+                                    OutlinedTextField(
+                                        value = customQuestionInput,
+                                        onValueChange = {
+                                            customQuestionInput = it
+                                            recoveryErrorMsg = null
+                                        },
+                                        label = { Text(stringResource(R.string.privacy_custom_question_hint)) },
+                                        singleLine = true,
+                                        shape = RoundedCornerShape(spacing.subCardRadius),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(top = spacing.rowGapSm)
+                                            .testTag("privacy_custom_question_input")
+                                    )
+                                }
+
+                                Spacer(modifier = Modifier.height(spacing.rowGapSm))
+
+                                OutlinedTextField(
+                                    value = answerInput,
+                                    onValueChange = {
+                                        answerInput = it
+                                        recoveryErrorMsg = null
+                                    },
+                                    label = { Text(stringResource(R.string.privacy_answer_hint)) },
+                                    singleLine = true,
+                                    shape = RoundedCornerShape(spacing.subCardRadius),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("privacy_answer_input")
+                                )
+
+                                if (!recoveryErrorMsg.isNullOrBlank()) {
+                                    Text(
+                                        text = recoveryErrorMsg!!,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.error
+                                    )
+                                }
+
+                                Button(
+                                    onClick = {
+                                        when {
+                                            selectedPreset == SecurityQuestionPreset.CUSTOM && customQuestionInput.trim().isBlank() -> {
+                                                recoveryErrorMsg = localizedCtx.getString(R.string.privacy_custom_q_invalid)
+                                            }
+                                            !SecurityAnswerHasher.isValidAnswer(answerInput) -> {
+                                                recoveryErrorMsg = localizedCtx.getString(R.string.privacy_answer_invalid)
+                                            }
+                                            else -> {
+                                                val ansHash = SecurityAnswerHasher.hashAnswer(answerInput)
+                                                PrivacySecurityManager.saveConfig(
+                                                    context,
+                                                    config.copy(
+                                                        securityQuestionCode = selectedPreset.code,
+                                                        customSecurityQuestion = if (selectedPreset == SecurityQuestionPreset.CUSTOM) {
+                                                            customQuestionInput.trim()
+                                                        } else {
+                                                            ""
+                                                        },
+                                                        securityAnswerHash = ansHash
+                                                    )
+                                                )
+                                                answerInput = ""
+                                                recoveryErrorMsg = null
+                                                showRecoveryEditor = false
+                                                Toast.makeText(
+                                                    context,
+                                                    localizedCtx.getString(R.string.privacy_recovery_saved),
+                                                    Toast.LENGTH_SHORT
+                                                ).show()
+                                            }
+                                        }
+                                    },
+                                    shape = RoundedCornerShape(spacing.subCardRadius),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = spacing.minTouchTarget)
+                                        .testTag("privacy_save_recovery_btn")
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.privacy_save_recovery_btn),
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Protection Toggles (Safe Auto-Switch in Recents + Neutral Notifications)
                 Card(
                     shape = RoundedCornerShape(spacing.cardRadius),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -457,29 +726,15 @@ fun PrivacySecurityDialog(
                 ) {
                     Column(modifier = Modifier.fillMaxWidth()) {
                         PrivacyToggleRow(
-                            icon = Icons.Default.Shield,
-                            title = stringResource(R.string.privacy_launcher_icon_toggle),
-                            subtitle = stringResource(R.string.privacy_launcher_icon_sub),
-                            checked = config.changeLauncherIcon,
-                            testTag = "privacy_launcher_icon_switch",
-                            onCheckedChange = { checked ->
-                                PrivacySecurityManager.saveConfig(
-                                    context,
-                                    config.copy(changeLauncherIcon = checked)
-                                )
-                            }
-                        )
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
-                        PrivacyToggleRow(
                             icon = Icons.Default.Screenshot,
                             title = stringResource(R.string.privacy_recents_toggle),
                             subtitle = stringResource(R.string.privacy_recents_sub),
-                            checked = config.hideRecentsAndScreenshots,
+                            checked = config.autoSwitchCoverInRecents,
                             testTag = "privacy_recents_switch",
                             onCheckedChange = { checked ->
                                 PrivacySecurityManager.saveConfig(
                                     context,
-                                    config.copy(hideRecentsAndScreenshots = checked)
+                                    config.copy(autoSwitchCoverInRecents = checked)
                                 )
                             }
                         )
@@ -496,6 +751,35 @@ fun PrivacySecurityDialog(
                                     config.copy(neutralNotifications = checked)
                                 )
                             }
+                        )
+                    }
+                }
+
+                // How to Recover Tip Card
+                Surface(
+                    shape = RoundedCornerShape(spacing.subCardRadius),
+                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(spacing.cardPadding),
+                        horizontalArrangement = Arrangement.spacedBy(spacing.rowGapSm),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.HelpOutline,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.size(spacing.iconMd)
+                        )
+                        Text(
+                            text = stringResource(R.string.privacy_recovery_how_to_tip),
+                            style = MaterialTheme.typography.bodySmall,
+                            lineHeight = 18.sp,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.weight(1f)
                         )
                     }
                 }

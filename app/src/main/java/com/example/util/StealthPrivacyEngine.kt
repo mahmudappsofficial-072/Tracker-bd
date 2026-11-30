@@ -14,16 +14,39 @@ enum class StealthCoverType(val code: String) {
     }
 }
 
+enum class SecurityQuestionPreset(val code: String) {
+    MOTHERS_NICKNAME("MOTHERS_NICKNAME"),
+    BIRTH_YEAR("BIRTH_YEAR"),
+    HOME_DISTRICT("HOME_DISTRICT"),
+    FAVORITE_FOOD("FAVORITE_FOOD"),
+    CUSTOM("CUSTOM");
+
+    companion object {
+        fun fromCode(code: String?): SecurityQuestionPreset =
+            entries.firstOrNull { it.code == code } ?: MOTHERS_NICKNAME
+    }
+}
+
 data class PrivacySecurityConfig(
     val isEnabled: Boolean = false,
     val coverType: StealthCoverType = StealthCoverType.CALCULATOR,
-    val changeLauncherIcon: Boolean = true,
-    val hideRecentsAndScreenshots: Boolean = true,
+    val autoSwitchCoverInRecents: Boolean = true,
     val neutralNotifications: Boolean = true,
-    val secretCodeHash: String = ""
+    val secretCodeHash: String = "",
+    val securityQuestionCode: String = SecurityQuestionPreset.MOTHERS_NICKNAME.code,
+    val customSecurityQuestion: String = "",
+    val securityAnswerHash: String = ""
 ) {
     val hasConfiguredCode: Boolean
         get() = secretCodeHash.isNotBlank()
+
+    val hasConfiguredRecoveryQuestion: Boolean
+        get() = securityAnswerHash.isNotBlank() &&
+            (SecurityQuestionPreset.fromCode(securityQuestionCode) != SecurityQuestionPreset.CUSTOM ||
+                customSecurityQuestion.isNotBlank())
+
+    val canEnableSafely: Boolean
+        get() = hasConfiguredCode && hasConfiguredRecoveryQuestion
 }
 
 data class DecoyExpenseEntry(
@@ -57,6 +80,41 @@ object SecretCodeHasher {
         if (storedHash.isBlank()) return false
         val normalized = normalizeDigits(rawInput)
         if (!VALID_CODE_REGEX.matches(normalized)) return false
+        val bytes = MessageDigest.getInstance("SHA-256")
+            .digest((SALT + normalized).toByteArray(Charsets.UTF_8))
+        val candidateHash = bytes.joinToString("") { "%02x".format(it) }
+        return MessageDigest.isEqual(
+            candidateHash.toByteArray(Charsets.US_ASCII),
+            storedHash.toByteArray(Charsets.US_ASCII)
+        )
+    }
+}
+
+object SecurityAnswerHasher {
+    private const val SALT = "ot_bd_privacy_answer_v1:"
+    private val WHITESPACE_REGEX = Regex("\\s+")
+
+    fun normalizeAnswer(raw: String): String {
+        val normalizedDigits = LaborLawCalculator.toEnglishDigits(raw.trim())
+        return normalizedDigits.replace(WHITESPACE_REGEX, " ").lowercase(Locale.ROOT)
+    }
+
+    fun isValidAnswer(raw: String): Boolean {
+        return normalizeAnswer(raw).length >= 2
+    }
+
+    fun hashAnswer(raw: String): String {
+        val normalized = normalizeAnswer(raw)
+        require(normalized.length >= 2) { "Security answer must be at least 2 characters." }
+        val bytes = MessageDigest.getInstance("SHA-256")
+            .digest((SALT + normalized).toByteArray(Charsets.UTF_8))
+        return bytes.joinToString("") { "%02x".format(it) }
+    }
+
+    fun matches(rawInput: String, storedHash: String): Boolean {
+        if (storedHash.isBlank()) return false
+        val normalized = normalizeAnswer(rawInput)
+        if (normalized.length < 2) return false
         val bytes = MessageDigest.getInstance("SHA-256")
             .digest((SALT + normalized).toByteArray(Charsets.UTF_8))
         val candidateHash = bytes.joinToString("") { "%02x".format(it) }

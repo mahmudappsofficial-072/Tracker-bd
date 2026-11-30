@@ -101,6 +101,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.data.auth.AuthManager
 import com.example.data.model.OvertimeRecord
 import com.example.receiver.MyFirebaseMessagingService
 import com.example.receiver.ReminderScheduler
@@ -147,9 +148,12 @@ import java.util.Locale
 class MainActivity : AppCompatActivity() {
 
     private val openQuickOtTrigger = mutableStateOf(false)
+    private val userLeaveTrigger = mutableIntStateOf(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Ensure FLAG_SECURE is never kept from prior versions (prevents black screens)
+        window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
         if (intent?.getBooleanExtra("OPEN_QUICK_OT", false) == true) {
             openQuickOtTrigger.value = true
         }
@@ -158,7 +162,8 @@ class MainActivity : AppCompatActivity() {
             MyApplicationTheme {
                 OvertimeApp(
                     openQuickOtTrigger = openQuickOtTrigger.value,
-                    onResetQuickOtTrigger = { openQuickOtTrigger.value = false }
+                    onResetQuickOtTrigger = { openQuickOtTrigger.value = false },
+                    userLeaveTrigger = userLeaveTrigger.intValue
                 )
             }
         }
@@ -171,13 +176,19 @@ class MainActivity : AppCompatActivity() {
             openQuickOtTrigger.value = true
         }
     }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        userLeaveTrigger.intValue += 1
+    }
 }
 
 @Composable
 fun OvertimeApp(
     viewModel: OvertimeViewModel = viewModel(),
     openQuickOtTrigger: Boolean = false,
-    onResetQuickOtTrigger: () -> Unit = {}
+    onResetQuickOtTrigger: () -> Unit = {},
+    userLeaveTrigger: Int = 0
 ) {
     var isAppReady by rememberSaveable { mutableStateOf(false) }
     val isInitialSyncComplete by viewModel.isInitialSyncComplete.collectAsStateWithLifecycle()
@@ -231,8 +242,12 @@ fun OvertimeApp(
     val initialPrivacyConfig = remember { PrivacySecurityManager.getConfig(context) }
     val privacyConfig by PrivacySecurityManager.configFlow.collectAsStateWithLifecycle(initialValue = initialPrivacyConfig)
     var isStealthSessionUnlocked by rememberSaveable { mutableStateOf(false) }
+    var isRecoveryGoogleVerifyInProgress by remember { mutableStateOf(false) }
     val isCoverActive = privacyConfig.isEnabled && !isStealthSessionUnlocked
+    val isExternalAuthFlowInProgress = isAuthLoading || isRecoveryGoogleVerifyInProgress
     val latestPrivacyEnabled by rememberUpdatedState(privacyConfig.isEnabled)
+    val latestAutoSwitchRecents by rememberUpdatedState(privacyConfig.autoSwitchCoverInRecents)
+    val latestIsExternalAuthFlow by rememberUpdatedState(isExternalAuthFlowInProgress)
 
     LaunchedEffect(privacyConfig.isEnabled) {
         if (!privacyConfig.isEnabled) {
@@ -240,12 +255,26 @@ fun OvertimeApp(
         }
     }
 
-    LaunchedEffect(privacyConfig.isEnabled, privacyConfig.hideRecentsAndScreenshots, activity) {
-        val window = activity?.window ?: return@LaunchedEffect
-        if (privacyConfig.isEnabled && privacyConfig.hideRecentsAndScreenshots) {
-            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        } else {
-            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+    LaunchedEffect(activity, privacyConfig.isEnabled, privacyConfig.autoSwitchCoverInRecents) {
+        val act = activity ?: return@LaunchedEffect
+        // Never use FLAG_SECURE (prevents black screen on virtual displays/streamers)
+        act.window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            try {
+                act.setRecentsScreenshotEnabled(!(privacyConfig.isEnabled && privacyConfig.autoSwitchCoverInRecents))
+            } catch (e: Exception) {
+                Log.w("MainActivity", "setRecentsScreenshotEnabled skipped: ${e.message}")
+            }
+        }
+    }
+
+    LaunchedEffect(userLeaveTrigger) {
+        if (userLeaveTrigger > 0 &&
+            latestPrivacyEnabled &&
+            latestAutoSwitchRecents &&
+            !latestIsExternalAuthFlow
+        ) {
+            isStealthSessionUnlocked = false
         }
     }
 
@@ -337,7 +366,7 @@ fun OvertimeApp(
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_STOP && latestPrivacyEnabled) {
+            if (event == Lifecycle.Event.ON_STOP && latestPrivacyEnabled && !latestIsExternalAuthFlow) {
                 isStealthSessionUnlocked = false
             }
             if (event == Lifecycle.Event.ON_RESUME) {
@@ -508,7 +537,45 @@ fun OvertimeApp(
         StealthCoverHost(
             config = privacyConfig,
             effectiveLang = effectiveLangTag,
-            onUnlockSuccess = { isStealthSessionUnlocked = true }
+            currentUser = currentUser,
+            onVerifyGoogleAccount = { onVerified, onError, onCancel ->
+                val act = activity
+                val user = currentUser
+                if (act == null || user == null) {
+                    val lctx = LanguageManager.getLocalizedContext(context, latestEffectiveLang)
+                    onError(lctx.getString(R.string.recovery_google_not_signed_in))
+                } else {
+                    isRecoveryGoogleVerifyInProgress = true
+                    val lctx = LanguageManager.getLocalizedContext(context, latestEffectiveLang)
+                    AuthManager.verifyActiveGoogleAccount(
+                        activity = act,
+                        scope = coroutineScope,
+                        expectedUser = user,
+                        mismatchMessage = lctx.getString(R.string.recovery_google_mismatch),
+                        onVerified = {
+                            isRecoveryGoogleVerifyInProgress = false
+                            onVerified()
+                        },
+                        onError = { err ->
+                            isRecoveryGoogleVerifyInProgress = false
+                            onError(err)
+                        },
+                        onCancel = {
+                            isRecoveryGoogleVerifyInProgress = false
+                            onCancel()
+                        }
+                    )
+                }
+            },
+            onUnlockSuccess = { isStealthSessionUnlocked = true },
+            onRecoverySetNewCodeAndUnlock = { newHash ->
+                PrivacySecurityManager.resetSecretCode(context, newHash)
+                isStealthSessionUnlocked = true
+            },
+            onRecoveryDisableAndUnlock = {
+                PrivacySecurityManager.disablePrivacySecurity(context)
+                isStealthSessionUnlocked = true
+            }
         )
     } else if (currentUpdate != null && currentUpdate.isForceUpdate) {
         // Startup Update Gate: Barrier prevents home screen or user data from rendering

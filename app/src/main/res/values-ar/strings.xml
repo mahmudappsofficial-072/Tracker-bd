@@ -850,18 +850,51 @@
     <string name="privacy_secret_code_saved">تم حفظ الرمز السري</string>
     <string name="privacy_save_code_btn">حفظ الرمز</string>
     <string name="privacy_change_code_btn">تغيير الرمز السري</string>
-    <string name="privacy_launcher_icon_toggle">تغيير أيقونة واسم التطبيق</string>
-    <string name="privacy_launcher_icon_sub">يبدّل أيقونة الشاشة الرئيسية والاسم حسب الغطاء المختار</string>
-    <string name="privacy_recents_toggle">إخفاء التطبيقات الأخيرة ولقطات الشاشة</string>
-    <string name="privacy_recents_sub">يمنع معاينة الشاشة والتقاط الصور أثناء التفعيل</string>
+    <string name="privacy_recents_toggle">إخفاء تلقائي في التطبيقات الأخيرة</string>
+    <string name="privacy_recents_sub">ينتقل للغطاء تلقائياً عند الخروج بدون شاشة سوداء</string>
     <string name="privacy_notif_toggle">إشعارات تذكير محايدة</string>
     <string name="privacy_notif_sub">يخفي كلمات العمل الإضافي من الإشعارات اليومية</string>
     <string name="privacy_preview_cover_btn">اختبار الغطاء الآن</string>
-    <string name="privacy_turn_on_need_code">عيّن رمزاً سرياً من 4–6 أرقام أولاً لتفعيل الخصوصية.</string>
+    <string name="privacy_turn_on_need_code">عيّن رمزاً سرياً وسؤال أمان أولاً لتفعيل الخصوصية.</string>
     <string name="privacy_enabled_toast">تم تفعيل أمان الخصوصية</string>
     <string name="privacy_disabled_toast">تم إيقاف أمان الخصوصية — الوضع العادي</string>
     <string name="privacy_active_bar_label">أمان الخصوصية مفعل</string>
     <string name="privacy_quick_hide_btn">إخفاء الآن</string>
+
+    <!-- Security Question & Zero-Data-Loss Recovery -->
+    <string name="privacy_recovery_title">استرداد الرمز (عند نسيانه)</string>
+    <string name="privacy_recovery_configured">تم تعيين سؤال الأمان للاسترداد</string>
+    <string name="privacy_recovery_change_btn">تغيير سؤال الأمان</string>
+    <string name="privacy_recovery_question_label">اختر سؤال الأمان</string>
+    <string name="privacy_q_mother_nickname">ما هو لقب والدتك؟</string>
+    <string name="privacy_q_birth_year">ما هي سنة ميلادك؟</string>
+    <string name="privacy_q_home_district">ما اسم محافظتك أو منطقتك؟</string>
+    <string name="privacy_q_favorite_food">ما هو طعامك المفضل؟</string>
+    <string name="privacy_q_custom">اكتب سؤالك الخاص</string>
+    <string name="privacy_custom_question_hint">أدخل سؤالك الخاص</string>
+    <string name="privacy_answer_hint">أدخل الإجابة (حرفان على الأقل)</string>
+    <string name="privacy_answer_invalid">يرجى إدخال حرفين على الأقل للإجابة.</string>
+    <string name="privacy_custom_q_invalid">يرجى كتابة سؤالك الخاص أولاً.</string>
+    <string name="privacy_save_recovery_btn">حفظ سؤال الأمان</string>
+    <string name="privacy_recovery_saved">تم حفظ سؤال الأمان</string>
+    <string name="privacy_recovery_how_to_tip">نسيت الرمز؟ اضغط مطولاً على عنوان الغطاء بالأعلى للاسترداد عبر سؤال الأمان أو حساب Google بدون فقدان البيانات.</string>
+    <string name="recovery_sheet_title">التحقق وإعادة التعيين</string>
+    <string name="recovery_sheet_desc">تحقق من هويتك لتعيين رمز جديد أو العودة للوضع العادي. بياناتك محفوظة بأمان 100%.</string>
+    <string name="recovery_method_question_title">الطريقة ١: سؤال الأمان (بدون إنترنت)</string>
+    <string name="recovery_no_question_note">لم يتم تعيين سؤال أمان لهذا الحساب.</string>
+    <string name="recovery_answer_input_label">إجابتك</string>
+    <string name="recovery_verify_answer_btn">تحقق من الإجابة</string>
+    <string name="recovery_wrong_answer">إجابة غير صحيحة. حاول مرة أخرى.</string>
+    <string name="recovery_method_google_title">الطريقة ٢: التحقق بحساب Google</string>
+    <string name="recovery_google_account_fmt">الحساب المسجل: %1$s</string>
+    <string name="recovery_google_verify_btn">التحقق عبر Google</string>
+    <string name="recovery_google_verifying">جارٍ التحقق من حساب Google…</string>
+    <string name="recovery_google_not_signed_in">لا يوجد حساب Google مسجل. استخدم سؤال الأمان أعلاه.</string>
+    <string name="recovery_google_mismatch">حساب Google المختار لا يطابق الحساب المسجل.</string>
+    <string name="recovery_verified_badge">تم التحقق من الهوية — البيانات محمية</string>
+    <string name="recovery_new_code_hint">أدخل رمزاً جديداً من 4–6 أرقام</string>
+    <string name="recovery_save_unlock_btn">حفظ الرمز وفتح التطبيق</string>
+    <string name="recovery_disable_open_btn">إيقاف الخصوصية وفتح التطبيق</string>
 
     <!-- Neutral Stealth Notifications -->
     <string name="notif_stealth_title">تذكير يومي</string>

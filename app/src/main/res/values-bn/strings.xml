@@ -870,18 +870,51 @@
     <string name="privacy_secret_code_saved">গোপন কোড সেভ হয়েছে</string>
     <string name="privacy_save_code_btn">কোড সেভ করুন</string>
     <string name="privacy_change_code_btn">গোপন কোড পরিবর্তন করুন</string>
-    <string name="privacy_launcher_icon_toggle">হোম স্ক্রিন আইকন ও নাম বদলান</string>
-    <string name="privacy_launcher_icon_sub">হোম স্ক্রিনে অ্যাপের নাম ও আইকন কভার অনুযায়ী বদলাবে (রিফ্রেশ হতে ১–৩ সেকেন্ড লাগতে পারে)</string>
-    <string name="privacy_recents_toggle">রিসেন্ট অ্যাপস ও স্ক্রিনশট লুকান</string>
-    <string name="privacy_recents_sub">চালু থাকলে রিসেন্ট অ্যাপসে প্রিভিউ ছবি ও স্ক্রিনশট ব্লক থাকবে</string>
+    <string name="privacy_recents_toggle">রিসেন্ট অ্যাপসে অটো কভার সুরক্ষা</string>
+    <string name="privacy_recents_sub">অ্যাপ ছাড়ার আগেই কভারে সুইচ করবে (কোনো ব্ল্যাক স্ক্রিন ঝুঁকি নেই)</string>
     <string name="privacy_notif_toggle">নিরপেক্ষ নোটিফিকেশন</string>
     <string name="privacy_notif_sub">দৈনিক রিমাইন্ডার নোটিফিকেশনে ওভারটাইম কথাটি দেখাবে না</string>
     <string name="privacy_preview_cover_btn">এখনই কভার টেস্ট করুন</string>
-    <string name="privacy_turn_on_need_code">প্রাইভেসি সিকিউরিটি চালু করতে আগে ৪–৬ সংখ্যার গোপন কোড সেভ করুন।</string>
+    <string name="privacy_turn_on_need_code">চালু করতে আগে ৪–৬ সংখ্যার গোপন কোড ও রিকভারি প্রশ্ন সেভ করুন।</string>
     <string name="privacy_enabled_toast">প্রাইভেসি সিকিউরিটি চালু হয়েছে</string>
     <string name="privacy_disabled_toast">প্রাইভেসি সিকিউরিটি বন্ধ হয়েছে — স্বাভাবিক মোড চালু</string>
     <string name="privacy_active_bar_label">প্রাইভেসি সিকিউরিটি চালু</string>
     <string name="privacy_quick_hide_btn">এখনই লুকান</string>
+
+    <!-- Security Question & Zero-Data-Loss Recovery -->
+    <string name="privacy_recovery_title">কোড ভুলে গেলে রিকভারি সুরক্ষা</string>
+    <string name="privacy_recovery_configured">রিকভারি সিকিউরিটি প্রশ্ন সেট করা আছে</string>
+    <string name="privacy_recovery_change_btn">সিকিউরিটি প্রশ্ন পরিবর্তন করুন</string>
+    <string name="privacy_recovery_question_label">সিকিউরিটি প্রশ্ন বাছাই করুন</string>
+    <string name="privacy_q_mother_nickname">আপনার মায়ের ডাকনাম কী?</string>
+    <string name="privacy_q_birth_year">আপনার জন্ম সাল কত?</string>
+    <string name="privacy_q_home_district">আপনার নিজ জেলার নাম কী?</string>
+    <string name="privacy_q_favorite_food">আপনার প্রিয় খাবার কী?</string>
+    <string name="privacy_q_custom">নিজের প্রশ্ন লিখুন</string>
+    <string name="privacy_custom_question_hint">আপনার নিজস্ব প্রশ্ন লিখুন</string>
+    <string name="privacy_answer_hint">রিকভারি উত্তর লিখুন (কমপক্ষে ২ অক্ষর)</string>
+    <string name="privacy_answer_invalid">অনুগ্রহ করে কমপক্ষে ২ অক্ষরের উত্তর লিখুন।</string>
+    <string name="privacy_custom_q_invalid">অনুগ্রহ করে আগে নিজস্ব প্রশ্নটি লিখুন।</string>
+    <string name="privacy_save_recovery_btn">সিকিউরিটি প্রশ্ন সেভ করুন</string>
+    <string name="privacy_recovery_saved">সিকিউরিটি প্রশ্ন সেভ হয়েছে</string>
+    <string name="privacy_recovery_how_to_tip">কখনো গোপন কোড ভুলে গেলে: কভার স্ক্রিনের উপরের টাইটেলে কিছুক্ষণ চেপে ধরে রাখুন (Long Press)। সিকিউরিটি প্রশ্ন অথবা গুগল অ্যাকাউন্ট যাচাই করে কোনো ডাটা না হারিয়েই প্রবেশ করতে পারবেন।</string>
+    <string name="recovery_sheet_title">অ্যাক্সেস যাচাই ও রিসেট</string>
+    <string name="recovery_sheet_desc">নতুন কোড সেট করতে বা স্বাভাবিক মোডে ফিরতে আপনার পরিচয় যাচাই করুন। আপনার সব সেভ করা ডাটা ১০০% সুরক্ষিত থাকবে।</string>
+    <string name="recovery_method_question_title">পদ্ধতি ১: সিকিউরিটি প্রশ্ন (অফলাইন)</string>
+    <string name="recovery_no_question_note">এই প্রোফাইলে কোনো সিকিউরিটি প্রশ্ন সেট করা হয়নি।</string>
+    <string name="recovery_answer_input_label">আপনার উত্তর</string>
+    <string name="recovery_verify_answer_btn">উত্তর যাচাই করুন</string>
+    <string name="recovery_wrong_answer">উত্তরটি সঠিক নয়। আবার চেষ্টা করুন।</string>
+    <string name="recovery_method_google_title">পদ্ধতি ২: গুগল অ্যাকাউন্ট যাচাই</string>
+    <string name="recovery_google_account_fmt">সাইন-ইন করা অ্যাকাউন্ট: %1$s</string>
+    <string name="recovery_google_verify_btn">গুগল দিয়ে যাচাই করুন</string>
+    <string name="recovery_google_verifying">গুগল অ্যাকাউন্ট যাচাই করা হচ্ছে…</string>
+    <string name="recovery_google_not_signed_in">অ্যাপে কোনো গুগল অ্যাকাউন্ট সাইন-ইন করা নেই। উপরের সিকিউরিটি প্রশ্ন ব্যবহার করুন।</string>
+    <string name="recovery_google_mismatch">বাছাই করা গুগল অ্যাকাউন্ট সাইন-ইন করা অ্যাকাউন্টের সাথে মেলেনি।</string>
+    <string name="recovery_verified_badge">পরিচয় যাচাই সফল — সব ডাটা অক্ষত আছে</string>
+    <string name="recovery_new_code_hint">নতুন ৪–৬ সংখ্যার কোড লিখুন</string>
+    <string name="recovery_save_unlock_btn">নতুন কোড সেভ করে খুলুন</string>
+    <string name="recovery_disable_open_btn">প্রাইভেসি সিকিউরিটি বন্ধ করে খুলুন</string>
 
     <!-- Neutral Stealth Notifications -->
     <string name="notif_stealth_title">দৈনিক হিসাব রিমাইন্ডার</string>

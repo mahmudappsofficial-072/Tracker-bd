@@ -116,6 +116,60 @@ object AuthManager {
         }
     }
 
+    fun verifyActiveGoogleAccount(
+        activity: Activity,
+        scope: CoroutineScope,
+        expectedUser: FirebaseUser,
+        mismatchMessage: String,
+        onVerified: () -> Unit,
+        onError: (String) -> Unit,
+        onCancel: () -> Unit = {}
+    ) {
+        val serverClientId = getServerClientId(activity)
+        scope.launch(Dispatchers.Main) {
+            try {
+                val credentialManager = CredentialManager.create(activity)
+                val signInWithGoogleOption = GetSignInWithGoogleOption.Builder(serverClientId)
+                    .build()
+                val request = GetCredentialRequest.Builder()
+                    .addCredentialOption(signInWithGoogleOption)
+                    .build()
+
+                val result = credentialManager.getCredential(
+                    request = request,
+                    context = activity
+                )
+
+                val credential = result.credential
+                if (credential is androidx.credentials.CustomCredential &&
+                    credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+                ) {
+                    val googleIdTokenCredential = GoogleIdTokenCredential.createFrom(credential.data)
+                    val expectedEmail = expectedUser.email?.trim()?.lowercase(java.util.Locale.ROOT)
+                    val selectedEmail = googleIdTokenCredential.id.trim().lowercase(java.util.Locale.ROOT)
+                    if (!expectedEmail.isNullOrBlank() && selectedEmail.isNotBlank() && expectedEmail != selectedEmail) {
+                        onError(mismatchMessage)
+                        return@launch
+                    }
+                    val authCredential = GoogleAuthProvider.getCredential(googleIdTokenCredential.idToken, null)
+                    expectedUser.reauthenticate(authCredential)
+                        .addOnSuccessListener {
+                            onVerified()
+                        }
+                        .addOnFailureListener { e ->
+                            onError(e.localizedMessage ?: mismatchMessage)
+                        }
+                } else {
+                    onError("Invalid credential format")
+                }
+            } catch (e: GetCredentialCancellationException) {
+                onCancel()
+            } catch (e: Exception) {
+                onError(e.localizedMessage ?: "Google verification failed")
+            }
+        }
+    }
+
     suspend fun signOutSuspend(context: Context? = null) = withContext(NonCancellable) {
         try {
             auth.signOut()

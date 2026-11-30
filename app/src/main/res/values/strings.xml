@@ -855,7 +855,7 @@
     <string name="privacy_security_title">Privacy Security</string>
     <string name="privacy_security_status_off">Off (Normal Mode)</string>
     <string name="privacy_security_status_on_fmt">On • %1$s</string>
-    <string name="privacy_security_dialog_desc">Disguises this app as a real everyday utility with no PIN prompt. Enter your secret code and press = to open Overtime Tracker. Turn it off anytime to restore normal mode.</string>
+    <string name="privacy_security_dialog_desc">Opens as a real everyday calculator or expense ledger with no PIN prompt. Enter your secret code and press = to open Overtime Tracker. Turn it off anytime to restore normal mode.</string>
     <string name="privacy_master_switch_label">Enable Privacy Security</string>
     <string name="privacy_cover_type_title">Cover App Disguise</string>
     <string name="privacy_cover_calc">Real Calculator</string>
@@ -871,18 +871,51 @@
     <string name="privacy_secret_code_saved">Secret code saved</string>
     <string name="privacy_save_code_btn">Save Code</string>
     <string name="privacy_change_code_btn">Change Secret Code</string>
-    <string name="privacy_launcher_icon_toggle">Change App Icon &amp; Name</string>
-    <string name="privacy_launcher_icon_sub">Switches home screen icon &amp; label to selected cover (launcher may take 1–3s to refresh)</string>
-    <string name="privacy_recents_toggle">Hide Recents &amp; Screenshots</string>
-    <string name="privacy_recents_sub">Blocks Recent Apps preview thumbnail and screenshots while enabled</string>
+    <string name="privacy_recents_toggle">Auto-Hide in Recent Apps</string>
+    <string name="privacy_recents_sub">Switches back to cover screen before leaving the app (zero black-screen risk)</string>
     <string name="privacy_notif_toggle">Neutral Reminder Notifications</string>
     <string name="privacy_notif_sub">Hides overtime words from daily reminder alerts</string>
     <string name="privacy_preview_cover_btn">Test Cover Now</string>
-    <string name="privacy_turn_on_need_code">Set a 4–6 digit secret code first to enable Privacy Security.</string>
+    <string name="privacy_turn_on_need_code">Set a 4–6 digit secret code and recovery question first to enable Privacy Security.</string>
     <string name="privacy_enabled_toast">Privacy Security enabled</string>
     <string name="privacy_disabled_toast">Privacy Security turned off — Normal mode restored</string>
     <string name="privacy_active_bar_label">Privacy Security Active</string>
     <string name="privacy_quick_hide_btn">Hide Now</string>
+
+    <!-- Security Question & Zero-Data-Loss Recovery -->
+    <string name="privacy_recovery_title">Backup Recovery (If Code Forgotten)</string>
+    <string name="privacy_recovery_configured">Recovery security question is set</string>
+    <string name="privacy_recovery_change_btn">Change Security Question</string>
+    <string name="privacy_recovery_question_label">Choose Security Question</string>
+    <string name="privacy_q_mother_nickname">What is your mother\'s nickname?</string>
+    <string name="privacy_q_birth_year">What is your birth year?</string>
+    <string name="privacy_q_home_district">What is your home district name?</string>
+    <string name="privacy_q_favorite_food">What is your favorite food?</string>
+    <string name="privacy_q_custom">Write your own question</string>
+    <string name="privacy_custom_question_hint">Enter your custom question</string>
+    <string name="privacy_answer_hint">Enter recovery answer (min 2 chars)</string>
+    <string name="privacy_answer_invalid">Please enter at least 2 characters for the answer.</string>
+    <string name="privacy_custom_q_invalid">Please write your custom question first.</string>
+    <string name="privacy_save_recovery_btn">Save Security Question</string>
+    <string name="privacy_recovery_saved">Security question saved</string>
+    <string name="privacy_recovery_how_to_tip">Forgot your code later? Long-press the cover title at the top to recover access via Security Question or your signed-in Google account without losing any data.</string>
+    <string name="recovery_sheet_title">Verify &amp; Reset Access</string>
+    <string name="recovery_sheet_desc">Verify your identity to set a new code or restore normal mode. Your saved records stay 100% safe.</string>
+    <string name="recovery_method_question_title">Method 1: Security Question (Offline)</string>
+    <string name="recovery_no_question_note">No security question was set for this profile.</string>
+    <string name="recovery_answer_input_label">Your Answer</string>
+    <string name="recovery_verify_answer_btn">Verify Answer</string>
+    <string name="recovery_wrong_answer">Incorrect answer. Please try again.</string>
+    <string name="recovery_method_google_title">Method 2: Google Account Verification</string>
+    <string name="recovery_google_account_fmt">Signed-in account: %1$s</string>
+    <string name="recovery_google_verify_btn">Verify with Google</string>
+    <string name="recovery_google_verifying">Verifying Google account…</string>
+    <string name="recovery_google_not_signed_in">No Google account is signed in on this app. Use your Security Question above.</string>
+    <string name="recovery_google_mismatch">Selected Google account does not match the signed-in account.</string>
+    <string name="recovery_verified_badge">Identity Verified — Local Data Protected</string>
+    <string name="recovery_new_code_hint">Enter new 4–6 digit code</string>
+    <string name="recovery_save_unlock_btn">Save New Code &amp; Open</string>
+    <string name="recovery_disable_open_btn">Turn Off Privacy Security &amp; Open</string>
 
     <!-- Neutral Stealth Notifications -->
     <string name="notif_stealth_title">Daily Check-in</string>

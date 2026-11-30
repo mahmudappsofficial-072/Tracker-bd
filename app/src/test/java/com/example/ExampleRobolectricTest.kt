@@ -456,54 +456,66 @@ class ExampleRobolectricTest {
   }
 
   @Test
-  fun `privacy security manager persists config enforces secret code requirement and roundtrips decoy expenses`() {
+  fun `privacy security manager persists config enforces self healing recovery and roundtrips decoy expenses`() {
     val context = ApplicationProvider.getApplicationContext<Context>()
-    context.getSharedPreferences("privacy_security_prefs", Context.MODE_PRIVATE).edit().clear().commit()
+    val sp = context.getSharedPreferences("privacy_security_prefs", Context.MODE_PRIVATE)
+    sp.edit().clear().commit()
 
     // 1. Default state is OFF
     val initial = com.example.util.PrivacySecurityManager.getConfig(context)
     assertFalse(initial.isEnabled)
     assertFalse(initial.hasConfiguredCode)
+    assertFalse(initial.hasConfiguredRecoveryQuestion)
+    assertTrue(initial.autoSwitchCoverInRecents)
 
-    // 2. Enabling without secret code must remain OFF
+    // 2. Enabling without secret code must remain OFF (self-healing both on save and on direct prefs corruption)
     com.example.util.PrivacySecurityManager.saveConfig(
       context = context,
-      config = initial.copy(isEnabled = true),
-      syncLauncherAlias = false
+      config = initial.copy(isEnabled = true)
     )
     assertFalse(com.example.util.PrivacySecurityManager.getConfig(context).isEnabled)
 
-    // 3. Configure secret code & enable Daily Ledger cover
+    sp.edit().putBoolean("privacy_enabled", true).putString("secret_code_hash", "").commit()
+    assertFalse(com.example.util.PrivacySecurityManager.getConfig(context).isEnabled)
+
+    // 3. Configure secret code + recovery question & enable Daily Ledger cover
     val codeHash = com.example.util.SecretCodeHasher.hashCode("2580")
+    val answerHash = com.example.util.SecurityAnswerHasher.hashAnswer("Comilla")
     com.example.util.PrivacySecurityManager.saveConfig(
       context = context,
       config = com.example.util.PrivacySecurityConfig(
         isEnabled = true,
         coverType = com.example.util.StealthCoverType.EXPENSE_LEDGER,
-        changeLauncherIcon = true,
-        hideRecentsAndScreenshots = true,
+        autoSwitchCoverInRecents = true,
         neutralNotifications = true,
-        secretCodeHash = codeHash
-      ),
-      syncLauncherAlias = false
+        secretCodeHash = codeHash,
+        securityQuestionCode = com.example.util.SecurityQuestionPreset.HOME_DISTRICT.code,
+        securityAnswerHash = answerHash
+      )
     )
     val saved = com.example.util.PrivacySecurityManager.getConfig(context)
     assertTrue(saved.isEnabled)
-    assertTrue(saved.hasConfiguredCode)
+    assertTrue(saved.canEnableSafely)
     assertEquals(com.example.util.StealthCoverType.EXPENSE_LEDGER, saved.coverType)
     assertTrue(com.example.util.SecretCodeHasher.matches("2580", saved.secretCodeHash))
+    assertTrue(com.example.util.SecurityAnswerHasher.matches("  comilla ", saved.securityAnswerHash))
 
-    // 4. Turn OFF cleanly preserves saved code while restoring normal mode
-    com.example.util.PrivacySecurityManager.saveConfig(
-      context = context,
-      config = saved.copy(isEnabled = false),
-      syncLauncherAlias = false
-    )
+    // 4. Forgotten-code recovery resetSecretCode replaces code cleanly without disabling or clearing data
+    val newCodeHash = com.example.util.SecretCodeHasher.hashCode("9944")
+    com.example.util.PrivacySecurityManager.resetSecretCode(context, newCodeHash)
+    val afterReset = com.example.util.PrivacySecurityManager.getConfig(context)
+    assertTrue(afterReset.isEnabled)
+    assertTrue(com.example.util.SecretCodeHasher.matches("9944", afterReset.secretCodeHash))
+    assertFalse(com.example.util.SecretCodeHasher.matches("2580", afterReset.secretCodeHash))
+
+    // 5. disablePrivacySecurity turns OFF cleanly while preserving saved code & recovery question
+    com.example.util.PrivacySecurityManager.disablePrivacySecurity(context)
     val disabled = com.example.util.PrivacySecurityManager.getConfig(context)
     assertFalse(disabled.isEnabled)
     assertTrue(disabled.hasConfiguredCode)
+    assertTrue(disabled.hasConfiguredRecoveryQuestion)
 
-    // 5. Decoy expense JSON persistence round-trip
+    // 6. Decoy expense JSON persistence round-trip
     val sampleExpenses = listOf(
       com.example.util.DecoyExpenseEntry(id = 101L, title = "Groceries", amount = 345.5, createdAt = 1790000000000L),
       com.example.util.DecoyExpenseEntry(id = 102L, title = "Bus Fare", amount = 40.0, createdAt = 1790000100000L)
@@ -515,7 +527,7 @@ class ExampleRobolectricTest {
     assertEquals(345.5, decoded[0].amount, 0.001)
     assertEquals("Bus Fare", decoded[1].title)
 
-    // 6. Verify all 5 languages have valid Privacy Security & Cover strings and alias names <= 30 chars
+    // 7. Verify all 5 languages have valid Privacy Security, Cover, and Recovery strings
     listOf("en", "bn", "hi", "ta", "ar").forEach { tag ->
       val lctx = com.example.util.LanguageManager.getLocalizedContext(context, tag)
       val calcName = lctx.getString(R.string.app_name_calc)
@@ -525,6 +537,9 @@ class ExampleRobolectricTest {
       assertFalse(lctx.getString(R.string.privacy_security_title).isBlank())
       assertFalse(lctx.getString(R.string.privacy_security_status_on_fmt, calcName).isBlank())
       assertFalse(lctx.getString(R.string.notif_stealth_title).isBlank())
+      assertFalse(lctx.getString(R.string.recovery_sheet_title).isBlank())
+      assertFalse(lctx.getString(R.string.recovery_google_account_fmt, "user@example.com").isBlank())
+      assertFalse(lctx.getString(R.string.privacy_recovery_how_to_tip).isBlank())
     }
   }
 }

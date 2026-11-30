@@ -2069,6 +2069,40 @@ class ExampleUnitTest {
     assertEquals(400.0, com.example.util.StealthCalculatorEngine.evaluateInlineExpression("250+150")!!, 0.001)
     assertEquals(140.0, com.example.util.StealthCalculatorEngine.evaluateInlineExpression("20+30×4")!!, 0.001)
     assertNull(com.example.util.StealthCalculatorEngine.evaluateInlineExpression("10÷0"))
+
+    // 5. SecurityAnswerHasher normalization (trim, multi-space collapse, case-insensitive, Bengali digit support)
+    assertFalse(com.example.util.SecurityAnswerHasher.isValidAnswer("a"))
+    assertTrue(com.example.util.SecurityAnswerHasher.isValidAnswer("  Dhaka  "))
+    assertTrue(com.example.util.SecurityAnswerHasher.isValidAnswer("১৯"))
+    val answerHash = com.example.util.SecurityAnswerHasher.hashAnswer("  Gazipur  Sadar ")
+    assertTrue(com.example.util.SecurityAnswerHasher.matches("gazipur sadar", answerHash))
+    assertTrue(com.example.util.SecurityAnswerHasher.matches("GAZIPUR   SADAR", answerHash))
+    assertFalse(com.example.util.SecurityAnswerHasher.matches("Comilla", answerHash))
+    assertFalse(com.example.util.SecurityAnswerHasher.matches("gazipur sadar", ""))
+
+    val yearAnswerHash = com.example.util.SecurityAnswerHasher.hashAnswer("1998")
+    assertTrue(com.example.util.SecurityAnswerHasher.matches("১৯৯৮", yearAnswerHash))
+    assertFalse(com.example.util.SecurityAnswerHasher.matches("1999", yearAnswerHash))
+
+    // 6. PrivacySecurityConfig.canEnableSafely enforces both code AND valid recovery question
+    assertFalse(com.example.util.PrivacySecurityConfig(secretCodeHash = storedHash).canEnableSafely)
+    assertFalse(com.example.util.PrivacySecurityConfig(securityAnswerHash = answerHash).canEnableSafely)
+    assertFalse(
+      com.example.util.PrivacySecurityConfig(
+        secretCodeHash = storedHash,
+        securityQuestionCode = com.example.util.SecurityQuestionPreset.CUSTOM.code,
+        customSecurityQuestion = "   ",
+        securityAnswerHash = answerHash
+      ).canEnableSafely
+    )
+    assertTrue(
+      com.example.util.PrivacySecurityConfig(
+        secretCodeHash = storedHash,
+        securityQuestionCode = com.example.util.SecurityQuestionPreset.CUSTOM.code,
+        customSecurityQuestion = "First factory?",
+        securityAnswerHash = answerHash
+      ).canEnableSafely
+    )
   }
 }
 

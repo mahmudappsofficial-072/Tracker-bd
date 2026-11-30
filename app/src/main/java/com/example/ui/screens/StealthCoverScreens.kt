@@ -1,26 +1,38 @@
 package com.example.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
-import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Backspace
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Calculate
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Key
+import androidx.compose.material.icons.rounded.LockReset
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.VerifiedUser
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
@@ -28,12 +40,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.ui.components.AutoFitSingleLineText
+import com.example.ui.theme.SuccessGreen
 import com.example.util.CalculatorState
 import com.example.util.CalculatorSubmitResult
 import com.example.util.DecoyExpenseEntry
@@ -43,8 +58,10 @@ import com.example.util.PrivacySecurityConfig
 import com.example.util.PrivacySecurityManager
 import com.example.util.ResponsiveUtils
 import com.example.util.SecretCodeHasher
+import com.example.util.SecurityAnswerHasher
 import com.example.util.StealthCalculatorEngine
 import com.example.util.StealthCoverType
+import com.google.firebase.auth.FirebaseUser
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -53,25 +70,57 @@ import java.util.Locale
 fun StealthCoverHost(
     config: PrivacySecurityConfig,
     effectiveLang: String,
-    onUnlockSuccess: () -> Unit
+    currentUser: FirebaseUser? = null,
+    onVerifyGoogleAccount: (
+        onVerified: () -> Unit,
+        onError: (String) -> Unit,
+        onCancel: () -> Unit
+    ) -> Unit = { _, onErr, _ -> onErr("") },
+    onUnlockSuccess: () -> Unit,
+    onRecoverySetNewCodeAndUnlock: (String) -> Unit = { _ -> onUnlockSuccess() },
+    onRecoveryDisableAndUnlock: () -> Unit = onUnlockSuccess
 ) {
+    var showRecoveryDialog by remember { mutableStateOf(false) }
+
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background
     ) {
-        Crossfade(
-            targetState = config.coverType,
-            label = "stealth_cover_crossfade"
-        ) { coverType ->
-            when (coverType) {
-                StealthCoverType.CALCULATOR -> CalculatorCoverScreen(
-                    secretCodeHash = config.secretCodeHash,
-                    onUnlockSuccess = onUnlockSuccess
-                )
-                StealthCoverType.EXPENSE_LEDGER -> DailyLedgerCoverScreen(
-                    secretCodeHash = config.secretCodeHash,
+        Box(modifier = Modifier.fillMaxSize()) {
+            Crossfade(
+                targetState = config.coverType,
+                label = "stealth_cover_crossfade"
+            ) { coverType ->
+                when (coverType) {
+                    StealthCoverType.CALCULATOR -> CalculatorCoverScreen(
+                        secretCodeHash = config.secretCodeHash,
+                        onUnlockSuccess = onUnlockSuccess,
+                        onOpenRecovery = { showRecoveryDialog = true }
+                    )
+                    StealthCoverType.EXPENSE_LEDGER -> DailyLedgerCoverScreen(
+                        secretCodeHash = config.secretCodeHash,
+                        effectiveLang = effectiveLang,
+                        onUnlockSuccess = onUnlockSuccess,
+                        onOpenRecovery = { showRecoveryDialog = true }
+                    )
+                }
+            }
+
+            if (showRecoveryDialog) {
+                AccessRecoveryOverlay(
+                    config = config,
                     effectiveLang = effectiveLang,
-                    onUnlockSuccess = onUnlockSuccess
+                    currentUser = currentUser,
+                    onVerifyGoogleAccount = onVerifyGoogleAccount,
+                    onSetNewCodeAndUnlock = { newHash ->
+                        showRecoveryDialog = false
+                        onRecoverySetNewCodeAndUnlock(newHash)
+                    },
+                    onDisableAndUnlock = {
+                        showRecoveryDialog = false
+                        onRecoveryDisableAndUnlock()
+                    },
+                    onDismiss = { showRecoveryDialog = false }
                 )
             }
         }
@@ -92,10 +141,12 @@ private data class CalcKeySpec(
     val isBackspace: Boolean = false
 )
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun CalculatorCoverScreen(
     secretCodeHash: String,
-    onUnlockSuccess: () -> Unit
+    onUnlockSuccess: () -> Unit,
+    onOpenRecovery: () -> Unit = {}
 ) {
     val spacing = ResponsiveUtils.rememberAppSpacing()
     var calcState by remember { mutableStateOf(CalculatorState()) }
@@ -143,11 +194,19 @@ fun CalculatorCoverScreen(
             .testTag("stealth_calc_screen"),
         verticalArrangement = Arrangement.SpaceBetween
     ) {
-        // Subtle everyday calculator header
+        // Subtle everyday calculator header (long-press triggers silent owner recovery)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = spacing.rowGapSm),
+                .heightIn(min = 48.dp)
+                .combinedClickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = {},
+                    onLongClick = onOpenRecovery
+                )
+                .padding(vertical = spacing.rowGapSm)
+                .testTag("stealth_cover_header_trigger"),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(spacing.rowGapSm)
         ) {
@@ -325,11 +384,13 @@ fun CalculatorCoverScreen(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun DailyLedgerCoverScreen(
     secretCodeHash: String,
     effectiveLang: String,
-    onUnlockSuccess: () -> Unit
+    onUnlockSuccess: () -> Unit,
+    onOpenRecovery: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
@@ -392,11 +453,19 @@ fun DailyLedgerCoverScreen(
             .padding(horizontal = spacing.sheetBodyH, vertical = spacing.sheetHeaderV)
             .testTag("stealth_ledger_screen")
     ) {
-        // Header
+        // Header (long-press triggers silent owner recovery)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(bottom = spacing.rowGapMd),
+                .heightIn(min = 48.dp)
+                .combinedClickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = {},
+                    onLongClick = onOpenRecovery
+                )
+                .padding(bottom = spacing.rowGapMd)
+                .testTag("stealth_cover_header_trigger"),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(spacing.rowGapMd)
         ) {
@@ -640,6 +709,477 @@ fun DailyLedgerCoverScreen(
                                 )
                             }
                         }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AccessRecoveryOverlay(
+    config: PrivacySecurityConfig,
+    effectiveLang: String,
+    currentUser: FirebaseUser?,
+    onVerifyGoogleAccount: (
+        onVerified: () -> Unit,
+        onError: (String) -> Unit,
+        onCancel: () -> Unit
+    ) -> Unit,
+    onSetNewCodeAndUnlock: (String) -> Unit,
+    onDisableAndUnlock: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    val localizedCtx = remember(context, effectiveLang) {
+        LanguageManager.getLocalizedContext(context, effectiveLang)
+    }
+    val spacing = ResponsiveUtils.rememberAppSpacing()
+
+    var isVerified by remember { mutableStateOf(false) }
+    var answerInput by remember { mutableStateOf("") }
+    var answerError by remember { mutableStateOf<String?>(null) }
+
+    var isVerifyingGoogle by remember { mutableStateOf(false) }
+    var googleError by remember { mutableStateOf<String?>(null) }
+
+    var newCodeInput by remember { mutableStateOf("") }
+    var newCodeConfirm by remember { mutableStateOf("") }
+    var newCodeError by remember { mutableStateOf<String?>(null) }
+    var showNewDigits by remember { mutableStateOf(false) }
+
+    BackHandler {
+        if (!isVerifyingGoogle) {
+            onDismiss()
+        }
+    }
+
+    Surface(
+        modifier = Modifier
+            .fillMaxSize()
+            .testTag("access_recovery_overlay"),
+        color = MaterialTheme.colorScheme.background
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+        ) {
+            // Top bar
+            Surface(color = MaterialTheme.colorScheme.surface, tonalElevation = 2.dp) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = spacing.sheetHeaderH, vertical = spacing.sheetHeaderV),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(spacing.rowGapMd),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            modifier = Modifier.size(spacing.avatarSize)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Rounded.LockReset,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.size(spacing.iconMd)
+                                )
+                            }
+                        }
+                        AutoFitSingleLineText(
+                            text = stringResource(R.string.recovery_sheet_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            minFontSize = 11.sp
+                        )
+                    }
+                    IconButton(
+                        onClick = { if (!isVerifyingGoogle) onDismiss() },
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("recovery_close_btn")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = stringResource(R.string.close)
+                        )
+                    }
+                }
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = spacing.sheetBodyH, vertical = spacing.sheetBodyV)
+                    .imePadding(),
+                verticalArrangement = Arrangement.spacedBy(spacing.sectionGap)
+            ) {
+                Text(
+                    text = stringResource(R.string.recovery_sheet_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    lineHeight = 18.sp
+                )
+
+                if (!isVerified) {
+                    // Method 1: Offline Security Question
+                    Card(
+                        shape = RoundedCornerShape(spacing.cardRadius),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(spacing.cardPadding),
+                            verticalArrangement = Arrangement.spacedBy(spacing.rowGapMd)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(spacing.rowGapSm)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Key,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(spacing.iconMd)
+                                )
+                                Text(
+                                    text = stringResource(R.string.recovery_method_question_title),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+
+                            if (config.hasConfiguredRecoveryQuestion) {
+                                Surface(
+                                    shape = RoundedCornerShape(spacing.subCardRadius),
+                                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(
+                                        text = resolveConfiguredSecurityQuestionText(localizedCtx, config),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.padding(spacing.rowGapMd)
+                                    )
+                                }
+
+                                OutlinedTextField(
+                                    value = answerInput,
+                                    onValueChange = {
+                                        answerInput = it
+                                        answerError = null
+                                    },
+                                    label = { Text(stringResource(R.string.recovery_answer_input_label)) },
+                                    singleLine = true,
+                                    shape = RoundedCornerShape(spacing.subCardRadius),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("recovery_answer_input")
+                                )
+
+                                if (!answerError.isNullOrBlank()) {
+                                    Text(
+                                        text = answerError!!,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.error
+                                    )
+                                }
+
+                                Button(
+                                    onClick = {
+                                        if (SecurityAnswerHasher.matches(answerInput, config.securityAnswerHash)) {
+                                            answerError = null
+                                            isVerified = true
+                                        } else {
+                                            answerError = localizedCtx.getString(R.string.recovery_wrong_answer)
+                                        }
+                                    },
+                                    shape = RoundedCornerShape(spacing.subCardRadius),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = spacing.minTouchTarget)
+                                        .testTag("recovery_verify_answer_btn")
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.recovery_verify_answer_btn),
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                            } else {
+                                Text(
+                                    text = stringResource(R.string.recovery_no_question_note),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+
+                    // Method 2: Google Account Verification
+                    Card(
+                        shape = RoundedCornerShape(spacing.cardRadius),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(spacing.cardPadding),
+                            verticalArrangement = Arrangement.spacedBy(spacing.rowGapMd)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(spacing.rowGapSm)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.AccountCircle,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(spacing.iconMd)
+                                )
+                                Text(
+                                    text = stringResource(R.string.recovery_method_google_title),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+
+                            if (currentUser != null) {
+                                val accountLabel = currentUser.email?.takeIf { it.isNotBlank() }
+                                    ?: currentUser.displayName?.takeIf { it.isNotBlank() }
+                                    ?: "Google"
+                                Text(
+                                    text = stringResource(R.string.recovery_google_account_fmt, accountLabel),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+
+                                if (!googleError.isNullOrBlank()) {
+                                    Text(
+                                        text = googleError!!,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.error
+                                    )
+                                }
+
+                                OutlinedButton(
+                                    onClick = {
+                                        isVerifyingGoogle = true
+                                        googleError = null
+                                        onVerifyGoogleAccount(
+                                            {
+                                                isVerifyingGoogle = false
+                                                googleError = null
+                                                isVerified = true
+                                            },
+                                            { errMsg ->
+                                                isVerifyingGoogle = false
+                                                googleError = errMsg.ifBlank {
+                                                    localizedCtx.getString(R.string.recovery_google_mismatch)
+                                                }
+                                            },
+                                            {
+                                                isVerifyingGoogle = false
+                                            }
+                                        )
+                                    },
+                                    enabled = !isVerifyingGoogle,
+                                    shape = RoundedCornerShape(spacing.subCardRadius),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = spacing.minTouchTarget)
+                                        .testTag("recovery_google_verify_btn")
+                                ) {
+                                    if (isVerifyingGoogle) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(18.dp),
+                                            strokeWidth = 2.dp
+                                        )
+                                        Spacer(modifier = Modifier.width(spacing.rowGapSm))
+                                        Text(stringResource(R.string.recovery_google_verifying))
+                                    } else {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Shield,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(spacing.iconMd)
+                                        )
+                                        Spacer(modifier = Modifier.width(spacing.rowGapSm))
+                                        Text(
+                                            text = stringResource(R.string.recovery_google_verify_btn),
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                    }
+                                }
+                            } else {
+                                Text(
+                                    text = stringResource(R.string.recovery_google_not_signed_in),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    // Verified Step -> Reset Secret Code OR Disable Privacy Security with zero data loss
+                    Surface(
+                        shape = RoundedCornerShape(spacing.cardRadius),
+                        color = SuccessGreen.copy(alpha = 0.14f),
+                        border = BorderStroke(1.dp, SuccessGreen.copy(alpha = 0.5f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(spacing.cardPadding),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(spacing.rowGapSm)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.VerifiedUser,
+                                contentDescription = null,
+                                tint = SuccessGreen,
+                                modifier = Modifier.size(spacing.iconLg)
+                            )
+                            Text(
+                                text = stringResource(R.string.recovery_verified_badge),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = SuccessGreen,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+
+                    Card(
+                        shape = RoundedCornerShape(spacing.cardRadius),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(spacing.cardPadding),
+                            verticalArrangement = Arrangement.spacedBy(spacing.rowGapMd)
+                        ) {
+                            val visualTransform = if (showNewDigits) {
+                                VisualTransformation.None
+                            } else {
+                                PasswordVisualTransformation()
+                            }
+
+                            OutlinedTextField(
+                                value = newCodeInput,
+                                onValueChange = { raw ->
+                                    newCodeInput = SecretCodeHasher.normalizeDigits(raw)
+                                        .filter { it.isDigit() }
+                                        .take(6)
+                                    newCodeError = null
+                                },
+                                label = { Text(stringResource(R.string.recovery_new_code_hint)) },
+                                singleLine = true,
+                                visualTransformation = visualTransform,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                                trailingIcon = {
+                                    IconButton(onClick = { showNewDigits = !showNewDigits }) {
+                                        Icon(
+                                            imageVector = if (showNewDigits) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                                            contentDescription = null
+                                        )
+                                    }
+                                },
+                                shape = RoundedCornerShape(spacing.subCardRadius),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("recovery_new_code_input")
+                            )
+
+                            OutlinedTextField(
+                                value = newCodeConfirm,
+                                onValueChange = { raw ->
+                                    newCodeConfirm = SecretCodeHasher.normalizeDigits(raw)
+                                        .filter { it.isDigit() }
+                                        .take(6)
+                                    newCodeError = null
+                                },
+                                label = { Text(stringResource(R.string.privacy_secret_code_confirm_hint)) },
+                                singleLine = true,
+                                visualTransformation = visualTransform,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                                shape = RoundedCornerShape(spacing.subCardRadius),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("recovery_new_code_confirm")
+                            )
+
+                            if (!newCodeError.isNullOrBlank()) {
+                                Text(
+                                    text = newCodeError!!,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                            }
+
+                            Button(
+                                onClick = {
+                                    val cleanCode = SecretCodeHasher.normalizeDigits(newCodeInput)
+                                    val cleanConfirm = SecretCodeHasher.normalizeDigits(newCodeConfirm)
+                                    when {
+                                        !SecretCodeHasher.isValidCodeFormat(cleanCode) -> {
+                                            newCodeError = localizedCtx.getString(R.string.privacy_secret_code_invalid)
+                                        }
+                                        cleanCode != cleanConfirm -> {
+                                            newCodeError = localizedCtx.getString(R.string.privacy_secret_code_mismatch)
+                                        }
+                                        else -> {
+                                            val hash = SecretCodeHasher.hashCode(cleanCode)
+                                            onSetNewCodeAndUnlock(hash)
+                                        }
+                                    }
+                                },
+                                shape = RoundedCornerShape(spacing.subCardRadius),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = spacing.minTouchTarget)
+                                    .testTag("recovery_save_unlock_btn")
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.recovery_save_unlock_btn),
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+
+                    OutlinedButton(
+                        onClick = onDisableAndUnlock,
+                        shape = RoundedCornerShape(spacing.subCardRadius),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = spacing.minTouchTarget)
+                            .testTag("recovery_disable_open_btn")
+                    ) {
+                        Text(
+                            text = stringResource(R.string.recovery_disable_open_btn),
+                            fontWeight = FontWeight.SemiBold
+                        )
                     }
                 }
             }

@@ -1,10 +1,7 @@
 package com.example.util
 
-import android.content.ComponentName
 import android.content.Context
 import android.content.SharedPreferences
-import android.content.pm.PackageManager
-import android.util.Log
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,15 +13,14 @@ object PrivacySecurityManager {
     private const val PREFS_NAME = "privacy_security_prefs"
     private const val KEY_ENABLED = "privacy_enabled"
     private const val KEY_COVER_TYPE = "cover_type"
-    private const val KEY_CHANGE_ICON = "change_launcher_icon"
-    private const val KEY_HIDE_RECENTS = "hide_recents"
+    private const val KEY_AUTO_COVER_RECENTS = "auto_switch_cover_recents"
+    private const val KEY_HIDE_RECENTS_LEGACY = "hide_recents"
     private const val KEY_NEUTRAL_NOTIF = "neutral_notifications"
     private const val KEY_SECRET_CODE_HASH = "secret_code_hash"
+    private const val KEY_SECURITY_QUESTION_CODE = "security_question_code"
+    private const val KEY_CUSTOM_SECURITY_QUESTION = "custom_security_question"
+    private const val KEY_SECURITY_ANSWER_HASH = "security_answer_hash"
     private const val KEY_DECOY_EXPENSES = "decoy_expenses_json"
-
-    private const val ALIAS_DEFAULT = "com.example.DefaultLauncherAlias"
-    private const val ALIAS_CALC = "com.example.CalculatorLauncherAlias"
-    private const val ALIAS_LEDGER = "com.example.LedgerLauncherAlias"
 
     private val _configFlow = MutableStateFlow(PrivacySecurityConfig())
     val configFlow: StateFlow<PrivacySecurityConfig> = _configFlow.asStateFlow()
@@ -45,20 +41,32 @@ object PrivacySecurityManager {
     }
 
     private fun readConfig(sp: SharedPreferences): PrivacySecurityConfig {
+        val secretCodeHash = sp.getString(KEY_SECRET_CODE_HASH, "") ?: ""
+        val rawEnabled = sp.getBoolean(KEY_ENABLED, false)
+        // Self-healing guard: never stay locked if no valid secret code hash exists
+        val safeEnabled = rawEnabled && secretCodeHash.isNotBlank()
+        val autoCoverRecents = if (sp.contains(KEY_AUTO_COVER_RECENTS)) {
+            sp.getBoolean(KEY_AUTO_COVER_RECENTS, true)
+        } else {
+            sp.getBoolean(KEY_HIDE_RECENTS_LEGACY, true)
+        }
         return PrivacySecurityConfig(
-            isEnabled = sp.getBoolean(KEY_ENABLED, false),
+            isEnabled = safeEnabled,
             coverType = StealthCoverType.fromCode(sp.getString(KEY_COVER_TYPE, StealthCoverType.CALCULATOR.code)),
-            changeLauncherIcon = sp.getBoolean(KEY_CHANGE_ICON, true),
-            hideRecentsAndScreenshots = sp.getBoolean(KEY_HIDE_RECENTS, true),
+            autoSwitchCoverInRecents = autoCoverRecents,
             neutralNotifications = sp.getBoolean(KEY_NEUTRAL_NOTIF, true),
-            secretCodeHash = sp.getString(KEY_SECRET_CODE_HASH, "") ?: ""
+            secretCodeHash = secretCodeHash,
+            securityQuestionCode = SecurityQuestionPreset.fromCode(
+                sp.getString(KEY_SECURITY_QUESTION_CODE, SecurityQuestionPreset.MOTHERS_NICKNAME.code)
+            ).code,
+            customSecurityQuestion = sp.getString(KEY_CUSTOM_SECURITY_QUESTION, "") ?: "",
+            securityAnswerHash = sp.getString(KEY_SECURITY_ANSWER_HASH, "") ?: ""
         )
     }
 
     fun saveConfig(
         context: Context,
-        config: PrivacySecurityConfig,
-        syncLauncherAlias: Boolean = true
+        config: PrivacySecurityConfig
     ) {
         val normalized = if (config.secretCodeHash.isBlank() && config.isEnabled) {
             config.copy(isEnabled = false)
@@ -69,50 +77,31 @@ object PrivacySecurityManager {
         prefs(context).edit()
             .putBoolean(KEY_ENABLED, normalized.isEnabled)
             .putString(KEY_COVER_TYPE, normalized.coverType.code)
-            .putBoolean(KEY_CHANGE_ICON, normalized.changeLauncherIcon)
-            .putBoolean(KEY_HIDE_RECENTS, normalized.hideRecentsAndScreenshots)
+            .putBoolean(KEY_AUTO_COVER_RECENTS, normalized.autoSwitchCoverInRecents)
             .putBoolean(KEY_NEUTRAL_NOTIF, normalized.neutralNotifications)
             .putString(KEY_SECRET_CODE_HASH, normalized.secretCodeHash)
+            .putString(KEY_SECURITY_QUESTION_CODE, normalized.securityQuestionCode)
+            .putString(KEY_CUSTOM_SECURITY_QUESTION, normalized.customSecurityQuestion.trim())
+            .putString(KEY_SECURITY_ANSWER_HASH, normalized.securityAnswerHash)
             .apply()
 
         _configFlow.value = normalized
         isInitialized = true
-
-        if (syncLauncherAlias) {
-            applyLauncherAlias(context.applicationContext, normalized)
-        }
     }
 
     fun setPrivacyEnabled(context: Context, enabled: Boolean) {
         val current = getConfig(context)
-        saveConfig(context, current.copy(isEnabled = enabled), syncLauncherAlias = true)
+        saveConfig(context, current.copy(isEnabled = enabled))
     }
 
-    fun applyLauncherAlias(context: Context, config: PrivacySecurityConfig) {
-        try {
-            val pm = context.packageManager
-            val pkg = context.packageName
-            val targetAlias = when {
-                !config.isEnabled || !config.changeLauncherIcon -> ALIAS_DEFAULT
-                config.coverType == StealthCoverType.CALCULATOR -> ALIAS_CALC
-                config.coverType == StealthCoverType.EXPENSE_LEDGER -> ALIAS_LEDGER
-                else -> ALIAS_DEFAULT
-            }
+    fun resetSecretCode(context: Context, newHash: String) {
+        val current = getConfig(context)
+        saveConfig(context, current.copy(secretCodeHash = newHash))
+    }
 
-            listOf(ALIAS_DEFAULT, ALIAS_CALC, ALIAS_LEDGER).forEach { alias ->
-                val state = if (alias == targetAlias) {
-                    PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-                } else {
-                    PackageManager.COMPONENT_ENABLED_STATE_DISABLED
-                }
-                val comp = ComponentName(pkg, alias)
-                if (pm.getComponentEnabledSetting(comp) != state) {
-                    pm.setComponentEnabledSetting(comp, state, PackageManager.DONT_KILL_APP)
-                }
-            }
-        } catch (e: Exception) {
-            Log.w("PrivacySecurityManager", "Launcher alias switch skipped: ${e.message}")
-        }
+    fun disablePrivacySecurity(context: Context) {
+        val current = getConfig(context)
+        saveConfig(context, current.copy(isEnabled = false))
     }
 
     fun getDecoyExpenses(context: Context): List<DecoyExpenseEntry> {

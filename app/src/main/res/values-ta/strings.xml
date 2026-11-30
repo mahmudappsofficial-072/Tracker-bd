@@ -850,18 +850,51 @@
     <string name="privacy_secret_code_saved">ரகசிய குறியீடு சேமிக்கப்பட்டது</string>
     <string name="privacy_save_code_btn">சேமி</string>
     <string name="privacy_change_code_btn">குறியீட்டை மாற்று</string>
-    <string name="privacy_launcher_icon_toggle">முகப்பு ஐகான் &amp; பெயரை மாற்று</string>
-    <string name="privacy_launcher_icon_sub">தேர்ந்தெடுத்த மறைப்புக்கு ஏற்ப ஐகான் மற்றும் பெயர் மாறும்</string>
-    <string name="privacy_recents_toggle">சமீபத்திய செயலிகள் &amp; ஸ்கிரீன்ஷாட் மறை</string>
-    <string name="privacy_recents_sub">சமீபத்திய செயலி முன்னோட்டம் மற்றும் ஸ்கிரீன்ஷாட்டைத் தடுக்கும்</string>
+    <string name="privacy_recents_toggle">சமீபத்திய செயலிகளில் தானாக மறை</string>
+    <string name="privacy_recents_sub">செயலியை விட்டு வெளியேறுமுன் மறைப்பு திரைக்கு மாறும்</string>
     <string name="privacy_notif_toggle">பொதுவான நினைவூட்டல்கள்</string>
     <string name="privacy_notif_sub">தினசரி அறிவிப்புகளில் ஓவர்டைம் சொற்களை மறைக்கும்</string>
     <string name="privacy_preview_cover_btn">மறைப்பைச் சோதிக்கவும்</string>
-    <string name="privacy_turn_on_need_code">முதலில் 4–6 இலக்க ரகசிய குறியீட்டைச் சேமிக்கவும்.</string>
+    <string name="privacy_turn_on_need_code">முதலில் 4–6 இலக்க ரகசிய குறியீடு மற்றும் பாதுகாப்பு கேள்வியைச் சேமிக்கவும்.</string>
     <string name="privacy_enabled_toast">தனியுரிமை பாதுகாப்பு இயக்கப்பட்டது</string>
     <string name="privacy_disabled_toast">தனியுரிமை பாதுகாப்பு நிறுத்தப்பட்டது — இயல்பு நிலை</string>
     <string name="privacy_active_bar_label">தனியுரிமை பாதுகாப்பு இயக்கம்</string>
     <string name="privacy_quick_hide_btn">உடனே மறை</string>
+
+    <!-- Security Question & Zero-Data-Loss Recovery -->
+    <string name="privacy_recovery_title">மீட்பு பாதுகாப்பு (குறியீடு மறந்தால்)</string>
+    <string name="privacy_recovery_configured">பாதுகாப்பு கேள்வி அமைக்கப்பட்டது</string>
+    <string name="privacy_recovery_change_btn">பாதுகாப்பு கேள்வியை மாற்று</string>
+    <string name="privacy_recovery_question_label">பாதுகாப்பு கேள்வியைத் தேர்ந்தெடுக்கவும்</string>
+    <string name="privacy_q_mother_nickname">உங்கள் தாயின் செல்லப்பெயர் என்ன?</string>
+    <string name="privacy_q_birth_year">உங்கள் பிறந்த ஆண்டு என்ன?</string>
+    <string name="privacy_q_home_district">உங்கள் சொந்த மாவட்டத்தின் பெயர் என்ன?</string>
+    <string name="privacy_q_favorite_food">உங்களுக்குப் பிடித்த உணவு எது?</string>
+    <string name="privacy_q_custom">உங்கள் சொந்த கேள்வியை எழுதுங்கள்</string>
+    <string name="privacy_custom_question_hint">உங்கள் தனிப்பயன் கேள்வியை எழுதுங்கள்</string>
+    <string name="privacy_answer_hint">பதிலை உள்ளிடவும் (குறைந்தது 2 எழுத்து)</string>
+    <string name="privacy_answer_invalid">பதிலுக்கு குறைந்தது 2 எழுத்துக்களை உள்ளிடவும்.</string>
+    <string name="privacy_custom_q_invalid">முதலில் உங்கள் தனிப்பயன் கேள்வியை எழுதுங்கள்.</string>
+    <string name="privacy_save_recovery_btn">கேள்வியைச் சேமி</string>
+    <string name="privacy_recovery_saved">பாதுகாப்பு கேள்வி சேமிக்கப்பட்டது</string>
+    <string name="privacy_recovery_how_to_tip">குறியீட்டை மறந்துவிட்டீர்களா? மறைப்புத் திரையின் மேல் தலைப்பை நீண்ட நேரம் அழுத்தினால் தரவு இழப்பின்றி மீட்கலாம்.</string>
+    <string name="recovery_sheet_title">சரிபார்த்து அணுகலை மீட்கவும்</string>
+    <string name="recovery_sheet_desc">புதிய குறியீட்டை அமைக்க அல்லது இயல்பு நிலைக்குத் திரும்ப சரிபார்க்கவும். உங்கள் தரவு 100% பாதுகாப்பாக இருக்கும்.</string>
+    <string name="recovery_method_question_title">முறை 1: பாதுகாப்பு கேள்வி (ஆஃப்லைன்)</string>
+    <string name="recovery_no_question_note">பாதுகாப்பு கேள்வி எதுவும் அமைக்கப்படவில்லை.</string>
+    <string name="recovery_answer_input_label">உங்கள் பதில்</string>
+    <string name="recovery_verify_answer_btn">பதிலைச் சரிபார்</string>
+    <string name="recovery_wrong_answer">தவறான பதில். மீண்டும் முயற்சிக்கவும்.</string>
+    <string name="recovery_method_google_title">முறை 2: Google கணக்கு சரிபார்ப்பு</string>
+    <string name="recovery_google_account_fmt">உள்நுழைந்த கணக்கு: %1$s</string>
+    <string name="recovery_google_verify_btn">Google மூலம் சரிபார்</string>
+    <string name="recovery_google_verifying">Google கணக்கு சரிபார்க்கப்படுகிறது…</string>
+    <string name="recovery_google_not_signed_in">Google கணக்கு உள்நுழையவில்லை. மேலுள்ள பாதுகாப்பு கேள்வியைப் பயன்படுத்தவும்.</string>
+    <string name="recovery_google_mismatch">தேர்ந்தெடுத்த Google கணக்கு பொருந்தவில்லை.</string>
+    <string name="recovery_verified_badge">அடையாளம் சரிபார்க்கப்பட்டது — தரவு பாதுகாப்பானது</string>
+    <string name="recovery_new_code_hint">புதிய 4–6 இலக்க குறியீடு</string>
+    <string name="recovery_save_unlock_btn">புதிய குறியீட்டைச் சேமித்துத் திற</string>
+    <string name="recovery_disable_open_btn">பாதுகாப்பை நிறுத்தித் திற</string>
 
     <!-- Neutral Stealth Notifications -->
     <string name="notif_stealth_title">தினசரி குறிப்பு</string>

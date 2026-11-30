@@ -850,18 +850,51 @@
     <string name="privacy_secret_code_saved">गुप्त कोड सहेजा गया</string>
     <string name="privacy_save_code_btn">कोड सहेजें</string>
     <string name="privacy_change_code_btn">गुप्त कोड बदलें</string>
-    <string name="privacy_launcher_icon_toggle">होम स्क्रीन आइकन व नाम बदलें</string>
-    <string name="privacy_launcher_icon_sub">होम स्क्रीन पर ऐप का आइकन और नाम कवर के अनुसार बदलेगा</string>
-    <string name="privacy_recents_toggle">रीसेंट्स और स्क्रीनशॉट छिपाएं</string>
-    <string name="privacy_recents_sub">रीसेंट ऐप्स प्रीव्यू और स्क्रीनशॉट ब्लॉक रखता है</string>
+    <string name="privacy_recents_toggle">रीसेंट ऐप्स में ऑटो कवर सुरक्षा</string>
+    <string name="privacy_recents_sub">ऐप छोड़ने से पहले सुरक्षित कवर स्क्रीन पर स्विच करता है</string>
     <string name="privacy_notif_toggle">सामान्य रिमाइंडर सूचनाएं</string>
     <string name="privacy_notif_sub">दैनिक अलर्ट से ओवरटाइम शब्द हटाता है</string>
     <string name="privacy_preview_cover_btn">अभी कवर टेस्ट करें</string>
-    <string name="privacy_turn_on_need_code">चालू करने के लिए पहले 4–6 अंकों का गुप्त कोड सहेजें।</string>
+    <string name="privacy_turn_on_need_code">चालू करने के लिए पहले 4–6 अंकों का गुप्त कोड और सुरक्षा प्रश्न सहेजें।</string>
     <string name="privacy_enabled_toast">प्राइवेसी सिक्योरिटी चालू हो गई</string>
     <string name="privacy_disabled_toast">प्राइवेसी सिक्योरिटी बंद — सामान्य मोड चालू</string>
     <string name="privacy_active_bar_label">प्राइवेसी सिक्योरिटी चालू</string>
     <string name="privacy_quick_hide_btn">अभी छिपाएं</string>
+
+    <!-- Security Question & Zero-Data-Loss Recovery -->
+    <string name="privacy_recovery_title">बैकअप रिकवरी (कोड भूलने पर)</string>
+    <string name="privacy_recovery_configured">रिकवरी सुरक्षा प्रश्न सेट है</string>
+    <string name="privacy_recovery_change_btn">सुरक्षा प्रश्न बदलें</string>
+    <string name="privacy_recovery_question_label">सुरक्षा प्रश्न चुनें</string>
+    <string name="privacy_q_mother_nickname">आपकी माँ का उपनाम क्या है?</string>
+    <string name="privacy_q_birth_year">आपका जन्म वर्ष क्या है?</string>
+    <string name="privacy_q_home_district">आपके गृह जिले का नाम क्या है?</string>
+    <string name="privacy_q_favorite_food">आपका पसंदीदा भोजन क्या है?</string>
+    <string name="privacy_q_custom">अपना खुद का प्रश्न लिखें</string>
+    <string name="privacy_custom_question_hint">अपना कस्टम प्रश्न लिखें</string>
+    <string name="privacy_answer_hint">रिकवरी उत्तर लिखें (कम से कम 2 अक्षर)</string>
+    <string name="privacy_answer_invalid">कृपया उत्तर में कम से कम 2 अक्षर लिखें।</string>
+    <string name="privacy_custom_q_invalid">कृपया पहले अपना कस्टम प्रश्न लिखें।</string>
+    <string name="privacy_save_recovery_btn">सुरक्षा प्रश्न सहेजें</string>
+    <string name="privacy_recovery_saved">सुरक्षा प्रश्न सहेजा गया</string>
+    <string name="privacy_recovery_how_to_tip">कोड भूल गए? कवर स्क्रीन के ऊपर शीर्षक पर लॉन्ग-प्रेस करें और सुरक्षा प्रश्न या Google खाते से बिना डेटा खोए एक्सेस वापस पाएं।</string>
+    <string name="recovery_sheet_title">पहचान सत्यापित करें और रीसेट करें</string>
+    <string name="recovery_sheet_desc">नया कोड सेट करने या सामान्य मोड पर लौटने के लिए सत्यापित करें। आपका पूरा डेटा 100% सुरक्षित रहेगा।</string>
+    <string name="recovery_method_question_title">तरीका 1: सुरक्षा प्रश्न (ऑफ़लाइन)</string>
+    <string name="recovery_no_question_note">इस प्रोफ़ाइल में कोई सुरक्षा प्रश्न सेट नहीं है।</string>
+    <string name="recovery_answer_input_label">आपका उत्तर</string>
+    <string name="recovery_verify_answer_btn">उत्तर सत्यापित करें</string>
+    <string name="recovery_wrong_answer">गलत उत्तर। कृपया फिर से प्रयास करें।</string>
+    <string name="recovery_method_google_title">तरीका 2: Google खाता सत्यापन</string>
+    <string name="recovery_google_account_fmt">साइन-इन खाता: %1$s</string>
+    <string name="recovery_google_verify_btn">Google से सत्यापित करें</string>
+    <string name="recovery_google_verifying">Google खाता सत्यापित हो रहा है…</string>
+    <string name="recovery_google_not_signed_in">कोई Google खाता साइन-इन नहीं है। ऊपर दिए सुरक्षा प्रश्न का उपयोग करें।</string>
+    <string name="recovery_google_mismatch">चुना गया Google खाता साइन-इन खाते से मेल नहीं खाता।</string>
+    <string name="recovery_verified_badge">पहचान सत्यापित — लोकल डेटा सुरक्षित है</string>
+    <string name="recovery_new_code_hint">नया 4–6 अंकों का कोड लिखें</string>
+    <string name="recovery_save_unlock_btn">नया कोड सहेजें और खोलें</string>
+    <string name="recovery_disable_open_btn">प्राइवेसी सिक्योरिटी बंद करें और खोलें</string>
 
     <!-- Neutral Stealth Notifications -->
     <string name="notif_stealth_title">दैनिक चेक-इन</string>
