@@ -1026,4 +1026,5 @@
     <string name="settings_security_reminders_section">Privacy &amp; Reminders</string>
     <string name="settings_reminders_row_title">OT Entry &amp; Trash Alerts</string>
     <string name="settings_reminders_row_sub">Daily 9 PM missing OT check &amp; 30-day trash auto-clean active</string>
+    <string name="settings_app_version_fmt">Version %1$s (%2$s)</string>
 </resources>

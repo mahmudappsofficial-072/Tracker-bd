@@ -542,4 +542,31 @@ class ExampleRobolectricTest {
       assertFalse(lctx.getString(R.string.privacy_recovery_how_to_tip).isBlank())
     }
   }
+
+  @Test
+  fun appVersionMetadataAndLocalizedFooterFormat() {
+    assertEquals(32, BuildConfig.VERSION_CODE)
+    assertEquals("1.1.0", BuildConfig.VERSION_NAME)
+
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    listOf("en", "bn", "hi", "ta", "ar").forEach { tag ->
+      val lctx = com.example.util.LanguageManager.getLocalizedContext(context, tag)
+      val isBn = com.example.util.LanguageManager.isBengaliDigits(tag)
+      val verName = if (isBn) com.example.util.LaborLawCalculator.toBengaliDigits(BuildConfig.VERSION_NAME) else BuildConfig.VERSION_NAME
+      val verCode = if (isBn) com.example.util.LaborLawCalculator.toBengaliDigits(BuildConfig.VERSION_CODE.toString()) else BuildConfig.VERSION_CODE.toString()
+      val formatted = lctx.getString(
+        R.string.settings_app_version_fmt,
+        verName,
+        verCode
+      )
+      assertTrue(formatted.isNotBlank())
+      if (isBn) {
+        assertTrue(formatted.contains("১.১.০"))
+        assertTrue(formatted.contains("৩২"))
+      } else {
+        assertTrue(formatted.contains("1.1.0"))
+        assertTrue(formatted.contains("32"))
+      }
+    }
+  }
 }

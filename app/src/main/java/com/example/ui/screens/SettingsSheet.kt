@@ -32,15 +32,18 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
+import com.example.BuildConfig
 import com.example.R
 import com.example.data.model.UserProfile
 import com.example.ui.components.AutoFitSingleLineText
 import com.example.ui.theme.SuccessGreen
+import com.example.util.LaborLawCalculator
 import com.example.util.LanguageManager
 import com.example.util.PrivacySecurityManager
 import com.example.util.ResponsiveUtils
@@ -562,6 +565,33 @@ fun SettingsSheet(
                         }
                     }
                 }
+
+                val isBnDigits = LanguageManager.isBengaliDigits(effectiveLang)
+                val versionNameText = if (isBnDigits) {
+                    LaborLawCalculator.toBengaliDigits(BuildConfig.VERSION_NAME)
+                } else {
+                    BuildConfig.VERSION_NAME
+                }
+                val versionCodeText = if (isBnDigits) {
+                    LaborLawCalculator.toBengaliDigits(BuildConfig.VERSION_CODE.toString())
+                } else {
+                    BuildConfig.VERSION_CODE.toString()
+                }
+                val versionLabel = stringResource(
+                    R.string.settings_app_version_fmt,
+                    versionNameText,
+                    versionCodeText
+                )
+                Text(
+                    text = versionLabel,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = spacing.rowGapSm, bottom = spacing.rowGapSm)
+                        .testTag("settings_app_version_text")
+                )
             }
 
             // Sticky Done Footer

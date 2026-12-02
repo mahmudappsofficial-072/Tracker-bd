@@ -1005,4 +1005,5 @@
     <string name="settings_security_reminders_section">الخصوصية والتنبيهات</string>
     <string name="settings_reminders_row_title">تنبيهات الإضافي وسلة المحذوفات</string>
     <string name="settings_reminders_row_sub">تنبيه يومي 9 مساءً وحذف تلقائي بعد 30 يوماً</string>
+    <string name="settings_app_version_fmt">الإصدار %1$s (%2$s)</string>
 </resources>

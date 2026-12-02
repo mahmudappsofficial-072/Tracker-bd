@@ -1005,4 +1005,5 @@
     <string name="settings_security_reminders_section">गोपनीयता और रिमाइंडर</string>
     <string name="settings_reminders_row_title">ओटी प्रविष्टि और ट्रैश अलर्ट</string>
     <string name="settings_reminders_row_sub">रात 9 बजे ओटी रिमाइंडर और 30-दिन ट्रैश सफाई सक्रिय</string>
+    <string name="settings_app_version_fmt">संस्करण %1$s (%2$s)</string>
 </resources>

@@ -1025,4 +1025,5 @@
     <string name="settings_security_reminders_section">নিরাপত্তা ও রিমাইন্ডার</string>
     <string name="settings_reminders_row_title">ওটি এন্ট্রি ও ট্র্যাশ সতর্কতা</string>
     <string name="settings_reminders_row_sub">প্রতিদিন রাত ৯টায় ওটি রিমাইন্ডার ও ৩০ দিনে ট্র্যাশ অটো-ডিলিট সক্রিয়</string>
+    <string name="settings_app_version_fmt">ভার্সন %1$s (%2$s)</string>
 </resources>
