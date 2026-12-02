@@ -87,6 +87,11 @@ object FestivalBonusStore {
         }
     }
 
+    fun readAllRawFromPrefs(context: Context): Map<String, FestivalBonusEntry> {
+        val prefs = context.applicationContext.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+        return decodeMap(prefs.getString(KEY_ENTRIES_JSON, null))
+    }
+
     fun getForMonth(context: Context, yearMonth: String): FestivalBonusEntry? {
         ensureLoaded(context)
         return _entriesByMonth.value[yearMonth]

@@ -6,6 +6,8 @@ import androidx.room.withTransaction
 import com.example.BuildConfig
 import com.example.R
 import com.example.data.local.AppDatabase
+import com.example.data.model.DeductionRecord
+import com.example.data.model.FestivalBonusRecord
 import com.example.data.model.OvertimeRecord
 import com.example.data.model.PieceRateRecord
 import com.example.data.model.TrashItem
@@ -21,6 +23,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.Source
@@ -67,6 +70,8 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
     private val monthlySalaryDao = database.monthlySalaryDao()
     private val trashDao = database.trashDao()
     private val deductionDao = database.deductionDao()
+    private val festivalBonusDao = database.festivalBonusDao()
+    private val festivalBackfillMutex = Mutex()
 
     private fun localizedString(@StringRes resId: Int, fallback: String, vararg args: Any): String {
         val ctx = resolveContext() ?: return if (args.isEmpty()) fallback else String.format(Locale.US, fallback, *args)
@@ -275,11 +280,13 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
     internal fun getDeletedPieceIds(): Set<String> = getTombstoneSet("deleted_piece_ids")
     internal fun getDeletedDeductionIds(): Set<String> = getTombstoneSet("deleted_deduction_ids")
     internal fun getDeletedTrashIds(): Set<String> = getTombstoneSet("deleted_trash_ids")
+    internal fun getDeletedFestivalBonusYms(): Set<String> = getTombstoneSet("deleted_festival_bonus_yms")
     internal fun getPendingOtSyncDates(): Set<String> = getTombstoneSet("pending_ot_sync_dates")
     internal fun getPendingPieceSyncIds(): Set<String> = getTombstoneSet("pending_piece_sync_ids")
     internal fun getPendingDeductionSyncIds(): Set<String> = getTombstoneSet("pending_deduction_sync_ids")
     internal fun getPendingMonthlySyncYms(): Set<String> = getTombstoneSet("pending_monthly_sync_yms")
     internal fun getPendingTrashSyncIds(): Set<String> = getTombstoneSet("pending_trash_sync_ids")
+    internal fun getPendingFestivalBonusSyncYms(): Set<String> = getTombstoneSet("pending_festival_bonus_sync_yms")
 
     fun hasPendingLocalChanges(): Boolean {
         return isPendingProfileSync() ||
@@ -288,10 +295,12 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
             getPendingDeductionSyncIds().isNotEmpty() ||
             getPendingMonthlySyncYms().isNotEmpty() ||
             getPendingTrashSyncIds().isNotEmpty() ||
+            getPendingFestivalBonusSyncYms().isNotEmpty() ||
             getDeletedOtDates().isNotEmpty() ||
             getDeletedPieceIds().isNotEmpty() ||
             getDeletedDeductionIds().isNotEmpty() ||
             getDeletedTrashIds().isNotEmpty() ||
+            getDeletedFestivalBonusYms().isNotEmpty() ||
             getClearAllTrashBefore() > 0L
     }
 
@@ -600,6 +609,60 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
         triggerPendingSync()
     }
 
+    // Festival Bonuses (Room v12 + Cloud Sync + Lossless SharedPreferences Backfill)
+    suspend fun backfillLegacyFestivalBonusesIfNeeded() = withContext(Dispatchers.IO) {
+        festivalBackfillMutex.withLock {
+            if (getBoolSyncPref("festival_bonus_room_migrated_v12", false)) return@withLock
+            val ctx = resolveContext() ?: return@withLock
+            try {
+                val legacyMap = com.example.util.FestivalBonusStore.readAllRawFromPrefs(ctx)
+                if (legacyMap.isNotEmpty()) {
+                    val now = System.currentTimeMillis()
+                    for ((ym, entry) in legacyMap) {
+                        if (ym.isBlank()) continue
+                        val record = FestivalBonusRecord.fromFestivalBonusEntry(entry.copy(yearMonth = ym), now)
+                        val rowId = festivalBonusDao.insertIgnore(record)
+                        if (rowId != -1L) {
+                            removeFromTombstoneSet("deleted_festival_bonus_yms", ym)
+                            addToTombstoneSet("pending_festival_bonus_sync_yms", ym)
+                        }
+                    }
+                }
+                setBoolSyncPref("festival_bonus_room_migrated_v12", true)
+            } catch (e: Exception) {
+                Log.w("OvertimeRepository", "Legacy festival bonus backfill failed: ${e.message}")
+            }
+        }
+    }
+
+    fun getAllFestivalBonuses(): Flow<List<FestivalBonusRecord>> {
+        return festivalBonusDao.getAllBonusesFlow()
+    }
+
+    suspend fun getFestivalBonusForMonthOnce(yearMonth: String): FestivalBonusRecord? {
+        return festivalBonusDao.getBonusForMonthOnce(yearMonth)
+    }
+
+    suspend fun saveFestivalBonus(entry: com.example.util.FestivalBonusEntry, autoSync: Boolean = true) {
+        val now = System.currentTimeMillis()
+        val record = FestivalBonusRecord.fromFestivalBonusEntry(entry, now)
+        removeFromTombstoneSet("deleted_festival_bonus_yms", entry.yearMonth)
+        festivalBonusDao.insertOrUpdate(record)
+        addToTombstoneSet("pending_festival_bonus_sync_yms", entry.yearMonth)
+        if (autoSync) {
+            triggerPendingSync()
+        }
+    }
+
+    suspend fun deleteFestivalBonus(yearMonth: String, autoSync: Boolean = true) {
+        removeFromTombstoneSet("pending_festival_bonus_sync_yms", yearMonth)
+        addToTombstoneSet("deleted_festival_bonus_yms", yearMonth)
+        festivalBonusDao.deleteByYearMonth(yearMonth)
+        if (autoSync) {
+            triggerPendingSync()
+        }
+    }
+
     // Overtime
     fun getOvertimeRecords(yearMonth: String): Flow<List<OvertimeRecord>> {
         return overtimeDao.getRecordsByMonth(yearMonth)
@@ -727,6 +790,7 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
             pieceRateDao.deleteAllPieceRecords()
             monthlySalaryDao.deleteAll()
             deductionDao.deleteAll()
+            festivalBonusDao.deleteAll()
             trashDao.clearAllTrash()
             clearAllTombstones()
             clearAllSyncPrefs()
@@ -1034,6 +1098,11 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
                     deleteCollectionInBatches(userDocRef.collection("monthly_salary_settings"))
                     deleteCollectionInBatches(userDocRef.collection("deduction_records"))
                     deleteCollectionInBatches(userDocRef.collection("trash_records"))
+                    try {
+                        deleteCollectionInBatches(userDocRef.collection("festival_bonuses"))
+                    } catch (e: FirebaseFirestoreException) {
+                        if (e.code != FirebaseFirestoreException.Code.PERMISSION_DENIED) throw e
+                    }
                 } catch (e: Exception) {
                     cloudSuccess = false
                     Log.e("OvertimeRepository", "Failed deleting cloud subcollections: ${e.message}", e)
@@ -1271,38 +1340,93 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
             }
         }
 
-        if (ops.isEmpty()) {
-            return false
-        }
-
-        if (!profileWritten) {
-            ops.add(
-                PendingBatchOp.SetMerge(
-                    docRef = userDocRef,
-                    data = mapOf("lastSyncTime" to writeSyncTime),
-                    onCommitted = {}
+        val festivalOps = mutableListOf<PendingBatchOp>()
+        for (ym in getDeletedFestivalBonusYms()) {
+            festivalOps.add(
+                PendingBatchOp.DeleteDoc(
+                    docRef = userDocRef.collection("festival_bonuses").document(ym),
+                    onCommitted = { removeFromTombstoneSet("deleted_festival_bonus_yms", ym) }
                 )
             )
         }
+        for (ym in getPendingFestivalBonusSyncYms()) {
+            val fb = festivalBonusDao.getBonusForMonthOnce(ym)
+            if (fb != null) {
+                val effectiveFb = if (fb.updatedAt < writeSyncTime) fb.copy(updatedAt = writeSyncTime) else fb
+                festivalOps.add(
+                    PendingBatchOp.SetMerge(
+                        docRef = userDocRef.collection("festival_bonuses").document(ym),
+                        data = festivalBonusToMap(effectiveFb),
+                        onCommitted = { removeFromTombstoneSet("pending_festival_bonus_sync_yms", ym) }
+                    )
+                )
+            } else {
+                removeFromTombstoneSet("pending_festival_bonus_sync_yms", ym)
+            }
+        }
 
-        for (chunk in ops.chunked(400)) {
-            val batch = firestore.batch()
-            for (op in chunk) {
-                when (op) {
-                    is PendingBatchOp.SetMerge -> batch.set(op.docRef, op.data, SetOptions.merge())
-                    is PendingBatchOp.DeleteDoc -> batch.delete(op.docRef)
+        var wroteAnyCore = false
+        if (ops.isNotEmpty()) {
+            if (!profileWritten) {
+                ops.add(
+                    PendingBatchOp.SetMerge(
+                        docRef = userDocRef,
+                        data = mapOf("lastSyncTime" to writeSyncTime),
+                        onCommitted = {}
+                    )
+                )
+            }
+
+            for (chunk in ops.chunked(400)) {
+                val batch = firestore.batch()
+                for (op in chunk) {
+                    when (op) {
+                        is PendingBatchOp.SetMerge -> batch.set(op.docRef, op.data, SetOptions.merge())
+                        is PendingBatchOp.DeleteDoc -> batch.delete(op.docRef)
+                    }
+                }
+                batch.commit().awaitResult()
+                for (op in chunk) {
+                    op.onCommitted()
                 }
             }
-            batch.commit().awaitResult()
-            for (op in chunk) {
-                op.onCommitted()
+
+            if (resetClearAllFlagPending) {
+                setClearAllTrashBefore(0L)
+            }
+            wroteAnyCore = true
+        }
+
+        var wroteFestival = false
+        if (festivalOps.isNotEmpty()) {
+            try {
+                for (chunk in festivalOps.chunked(400)) {
+                    val batch = firestore.batch()
+                    for (op in chunk) {
+                        when (op) {
+                            is PendingBatchOp.SetMerge -> batch.set(op.docRef, op.data, SetOptions.merge())
+                            is PendingBatchOp.DeleteDoc -> batch.delete(op.docRef)
+                        }
+                    }
+                    batch.commit().awaitResult()
+                    for (op in chunk) {
+                        op.onCommitted()
+                    }
+                }
+                if (!wroteAnyCore) {
+                    userDocRef.set(mapOf("lastSyncTime" to writeSyncTime), SetOptions.merge()).awaitResult()
+                }
+                wroteFestival = true
+            } catch (e: FirebaseFirestoreException) {
+                if (e.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                    Log.w("OvertimeRepository", "Festival bonus cloud sync deferred until Firestore rules are published.")
+                } else {
+                    throw e
+                }
             }
         }
 
-        if (resetClearAllFlagPending) {
-            setClearAllTrashBefore(0L)
-        }
-        return true
+        return wroteAnyCore || wroteFestival
     }
 
     /**
@@ -1579,6 +1703,10 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
                 if (localTrInit.isNotEmpty()) {
                     for (tr in localTrInit) addToTombstoneSet("pending_trash_sync_ids", tr.id.toString())
                 }
+                val localFbInit = festivalBonusDao.getAllBonusesOnce()
+                if (localFbInit.isNotEmpty()) {
+                    for (fb in localFbInit) addToTombstoneSet("pending_festival_bonus_sync_yms", fb.yearMonth)
+                }
             }
 
             val hasPendingLocal = hasPendingLocalChanges()
@@ -1591,7 +1719,8 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
                 pieceWatermark = getCollectionWatermark(docId, "piece"),
                 monthlyWatermark = getCollectionWatermark(docId, "monthly"),
                 deductionWatermark = getCollectionWatermark(docId, "deduction"),
-                trashWatermark = getCollectionWatermark(docId, "trash")
+                trashWatermark = getCollectionWatermark(docId, "trash"),
+                festivalBonusWatermark = getCollectionWatermark(docId, "festival_bonus")
             )
 
             // Fast exit when nothing changed anywhere: 1 root doc read total, 0 writes, timestamp UNTOUCHED
@@ -1802,6 +1931,38 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
                     }
                 }
                 setCollectionWatermark(docId, "trash", maxOf(maxTrashAt, cloudSyncTime))
+
+                // 3f. Festival Bonus records (fault-isolated in case production rules haven't deployed yet)
+                try {
+                    val activeBonusTombstones = getDeletedFestivalBonusYms()
+                    val pendingBonusYms = getPendingFestivalBonusSyncYms()
+                    val fbColRef = userDocRef.collection("festival_bonuses")
+                    val fbQuerySnap = if (restorePlan.festivalBonusSince == null) {
+                        fbColRef.get().awaitResult()
+                    } else {
+                        fbColRef.whereGreaterThan("updatedAt", restorePlan.festivalBonusSince).get().awaitResult()
+                    }
+                    var maxBonusAt = getCollectionWatermark(docId, "festival_bonus")
+                    for (doc in fbQuerySnap.documents) {
+                        val data = doc.data ?: continue
+                        val remoteFb = mapToFestivalBonus(data) ?: continue
+                        if (remoteFb.updatedAt > maxBonusAt) maxBonusAt = remoteFb.updatedAt
+                        if (remoteFb.yearMonth in activeBonusTombstones || remoteFb.yearMonth in pendingBonusYms) continue
+                        val existingLocal = festivalBonusDao.getBonusForMonthOnce(remoteFb.yearMonth)
+                        if (existingLocal == null || (remoteFb.updatedAt >= existingLocal.updatedAt && remoteFb != existingLocal)) {
+                            festivalBonusDao.insertOrUpdate(remoteFb)
+                            anyRecordRestored = true
+                        }
+                    }
+                    setCollectionWatermark(docId, "festival_bonus", maxOf(maxBonusAt, cloudSyncTime))
+                } catch (e: FirebaseFirestoreException) {
+                    if (e.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                        Log.w("OvertimeRepository", "Festival bonus cloud restore skipped until Firestore rules are published.")
+                    } else {
+                        throw e
+                    }
+                }
+
                 setInitialRestoreCompleted(docId, true)
                 scheduleTrashAutoDelete()
             }
@@ -2186,6 +2347,36 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
             date = date,
             jsonData = jsonData,
             deletedAt = deletedAt
+        )
+    }
+
+    internal fun festivalBonusToMap(record: FestivalBonusRecord): Map<String, Any> {
+        return hashMapOf(
+            "yearMonth" to record.yearMonth,
+            "isEnabled" to record.isEnabled,
+            "bonusType" to record.bonusType,
+            "baseType" to record.baseType,
+            "percentage" to record.percentage,
+            "serviceMonths" to record.serviceMonths,
+            "customAmount" to record.customAmount,
+            "note" to record.note,
+            "updatedAt" to record.updatedAt
+        )
+    }
+
+    internal fun mapToFestivalBonus(map: Map<String, Any?>): FestivalBonusRecord? {
+        val yearMonth = (map["yearMonth"] as? String)?.trim() ?: return null
+        if (yearMonth.length < 7) return null
+        return FestivalBonusRecord(
+            yearMonth = yearMonth,
+            isEnabled = getBooleanFromField(map["isEnabled"]),
+            bonusType = com.example.util.FestivalBonusType.fromCode(map["bonusType"] as? String).code,
+            baseType = com.example.util.FestivalBonusBaseType.fromCode(map["baseType"] as? String).code,
+            percentage = ((map["percentage"] as? Number)?.toInt() ?: 100).coerceIn(0, 200),
+            serviceMonths = ((map["serviceMonths"] as? Number)?.toInt() ?: 12).coerceIn(0, 12),
+            customAmount = getDoubleFromField(map["customAmount"]).coerceAtLeast(0.0),
+            note = (map["note"] as? String) ?: "",
+            updatedAt = (map["updatedAt"] as? Number)?.toLong() ?: System.currentTimeMillis()
         )
     }
 

@@ -161,6 +161,23 @@ service cloud.firestore {
       && (!('expireAt' in data) || isNonNegNumber(data.expireAt));
     }
 
+    function isValidFestivalBonusData(data) {
+      return data.keys().hasOnly([
+        'yearMonth', 'isEnabled', 'bonusType', 'baseType',
+        'percentage', 'serviceMonths', 'customAmount', 'note', 'updatedAt'
+      ])
+      && data.keys().hasAll(['yearMonth', 'bonusType', 'baseType', 'percentage', 'serviceMonths'])
+      && isBoundedString(data.yearMonth, 10) && data.yearMonth.size() >= 7
+      && (!('isEnabled' in data) || data.isEnabled is bool)
+      && data.bonusType in ['EID_UL_FITR', 'EID_UL_ADHA', 'OTHER_FESTIVAL']
+      && data.baseType in ['BASIC', 'GROSS', 'CUSTOM']
+      && data.percentage is int && data.percentage >= 0 && data.percentage <= 200
+      && data.serviceMonths is int && data.serviceMonths >= 0 && data.serviceMonths <= 12
+      && (!('customAmount' in data) || isNonNegNumber(data.customAmount))
+      && (!('note' in data) || isBoundedString(data.note, 500))
+      && (!('updatedAt' in data) || isNonNegNumber(data.updatedAt));
+    }
+
     // 1. Root user profile & privacy consent document
     match /users/{userId} {
       allow read: if isOwner(userId);
@@ -199,6 +216,13 @@ service cloud.firestore {
       match /trash_records/{trashId} {
         allow read: if isOwner(userId);
         allow create, update: if isOwner(userId) && isValidTrashData(request.resource.data);
+        allow delete: if isOwner(userId);
+      }
+
+      // 7. Festival / Eid bonus records
+      match /festival_bonuses/{yearMonth} {
+        allow read: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidFestivalBonusData(request.resource.data);
         allow delete: if isOwner(userId);
       }
     }

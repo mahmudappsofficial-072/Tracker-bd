@@ -75,10 +75,10 @@ class OvertimeViewModel(application: Application) : AndroidViewModel(application
     }
 
     init {
-        com.example.util.FestivalBonusStore.ensureLoaded(application)
         val db = AppDatabase.getDatabase(application)
         repository = OvertimeRepository(db, application)
         viewModelScope.launch {
+            repository.backfillLegacyFestivalBonusesIfNeeded()
             repository.cleanupDuplicateDates()
             var isFirstEmission = true
             com.example.data.auth.AuthManager.currentUser.collect { user ->
@@ -293,7 +293,13 @@ class OvertimeViewModel(application: Application) : AndroidViewModel(application
         )
 
     val festivalBonusesByMonth: StateFlow<Map<String, com.example.util.FestivalBonusEntry>> =
-        com.example.util.FestivalBonusStore.entriesByMonth
+        repository.getAllFestivalBonuses()
+            .map { list -> list.associate { it.yearMonth to it.toFestivalBonusEntry() } }
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = emptyMap()
+            )
 
     private data class MonthlyFlowBundle(
         val profile: UserProfile,
@@ -341,7 +347,7 @@ class OvertimeViewModel(application: Application) : AndroidViewModel(application
                 _uiMessage.tryEmit(lockedMonthMessage())
                 return@launch
             }
-            com.example.util.FestivalBonusStore.saveForMonth(getApplication(), entry)
+            repository.saveFestivalBonus(entry)
         }
     }
 
@@ -351,7 +357,7 @@ class OvertimeViewModel(application: Application) : AndroidViewModel(application
                 _uiMessage.tryEmit(lockedMonthMessage())
                 return@launch
             }
-            com.example.util.FestivalBonusStore.removeForMonth(getApplication(), yearMonth)
+            repository.deleteFestivalBonus(yearMonth)
         }
     }
 

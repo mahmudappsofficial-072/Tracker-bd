@@ -115,6 +115,20 @@
         "deletedAt": { "type": "number" },
         "expireAt": { "type": "number" }
       }
+    },
+    "FestivalBonus": {
+      "path": "users/{userId}/festival_bonuses/{yearMonth}",
+      "fields": {
+        "yearMonth": { "type": "string" },
+        "isEnabled": { "type": "boolean" },
+        "bonusType": { "type": "string" },
+        "baseType": { "type": "string" },
+        "percentage": { "type": "number" },
+        "serviceMonths": { "type": "number" },
+        "customAmount": { "type": "number" },
+        "note": { "type": "string" },
+        "updatedAt": { "type": "number" }
+      }
     }
   }
 }

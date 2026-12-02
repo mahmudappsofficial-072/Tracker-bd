@@ -6,6 +6,7 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.data.model.DeductionRecord
+import com.example.data.model.FestivalBonusRecord
 import com.example.data.model.MonthlySalarySettings
 import com.example.data.model.OvertimeRecord
 import com.example.data.model.PieceRateRecord
@@ -16,8 +17,16 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 @Database(
-    entities = [OvertimeRecord::class, PieceRateRecord::class, UserProfile::class, MonthlySalarySettings::class, TrashItem::class, DeductionRecord::class],
-    version = 11,
+    entities = [
+        OvertimeRecord::class,
+        PieceRateRecord::class,
+        UserProfile::class,
+        MonthlySalarySettings::class,
+        TrashItem::class,
+        DeductionRecord::class,
+        FestivalBonusRecord::class
+    ],
+    version = 12,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -27,10 +36,98 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun monthlySalaryDao(): MonthlySalaryDao
     abstract fun trashDao(): TrashDao
     abstract fun deductionDao(): DeductionDao
+    abstract fun festivalBonusDao(): FestivalBonusDao
 
     companion object {
         @Volatile
         private var INSTANCE: AppDatabase? = null
+
+        private fun getExistingColumns(db: SupportSQLiteDatabase, tableName: String): Set<String> {
+            val columns = HashSet<String>()
+            db.query("PRAGMA table_info(`$tableName`)").use { cursor ->
+                val nameIndex = cursor.getColumnIndex("name")
+                while (cursor.moveToNext()) {
+                    if (nameIndex >= 0) {
+                        columns.add(cursor.getString(nameIndex))
+                    }
+                }
+            }
+            return columns
+        }
+
+        private fun ensureColumn(
+            db: SupportSQLiteDatabase,
+            tableName: String,
+            columnName: String,
+            alterStatement: String,
+            cachedColumns: MutableSet<String>
+        ) {
+            if (columnName !in cachedColumns) {
+                db.execSQL(alterStatement)
+                cachedColumns.add(columnName)
+            }
+        }
+
+        val MIGRATION_1_2 = object : androidx.room.migration.Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `piece_rate_records` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `date` TEXT NOT NULL,
+                        `yearMonth` TEXT NOT NULL,
+                        `itemName` TEXT NOT NULL,
+                        `pieceCount` INTEGER NOT NULL,
+                        `ratePerPiece` REAL NOT NULL,
+                        `totalAmount` REAL NOT NULL,
+                        `note` TEXT NOT NULL DEFAULT '',
+                        `createdAt` INTEGER NOT NULL DEFAULT 0
+                    )
+                    """.trimIndent()
+                )
+
+                val otCols = getExistingColumns(db, "overtime_records").toMutableSet()
+                if (otCols.isNotEmpty()) {
+                    ensureColumn(db, "overtime_records", "hasNightBill", "ALTER TABLE overtime_records ADD COLUMN hasNightBill INTEGER NOT NULL DEFAULT 0", otCols)
+                    ensureColumn(db, "overtime_records", "hasTiffinBill", "ALTER TABLE overtime_records ADD COLUMN hasTiffinBill INTEGER NOT NULL DEFAULT 0", otCols)
+                    ensureColumn(db, "overtime_records", "isHoliday", "ALTER TABLE overtime_records ADD COLUMN isHoliday INTEGER NOT NULL DEFAULT 0", otCols)
+                    ensureColumn(db, "overtime_records", "shiftType", "ALTER TABLE overtime_records ADD COLUMN shiftType TEXT NOT NULL DEFAULT 'REGULAR'", otCols)
+                    ensureColumn(db, "overtime_records", "note", "ALTER TABLE overtime_records ADD COLUMN note TEXT NOT NULL DEFAULT ''", otCols)
+                    ensureColumn(db, "overtime_records", "hourlyRateSnapshot", "ALTER TABLE overtime_records ADD COLUMN hourlyRateSnapshot REAL NOT NULL DEFAULT 0.0", otCols)
+                    ensureColumn(db, "overtime_records", "calculatedAmount", "ALTER TABLE overtime_records ADD COLUMN calculatedAmount REAL NOT NULL DEFAULT 0.0", otCols)
+                    ensureColumn(db, "overtime_records", "createdAt", "ALTER TABLE overtime_records ADD COLUMN createdAt INTEGER NOT NULL DEFAULT 0", otCols)
+                }
+
+                val pieceCols = getExistingColumns(db, "piece_rate_records").toMutableSet()
+                if (pieceCols.isNotEmpty()) {
+                    ensureColumn(db, "piece_rate_records", "note", "ALTER TABLE piece_rate_records ADD COLUMN note TEXT NOT NULL DEFAULT ''", pieceCols)
+                    ensureColumn(db, "piece_rate_records", "createdAt", "ALTER TABLE piece_rate_records ADD COLUMN createdAt INTEGER NOT NULL DEFAULT 0", pieceCols)
+                }
+
+                val profileCols = getExistingColumns(db, "user_profile").toMutableSet()
+                if (profileCols.isNotEmpty()) {
+                    ensureColumn(db, "user_profile", "userName", "ALTER TABLE user_profile ADD COLUMN userName TEXT NOT NULL DEFAULT ''", profileCols)
+                    ensureColumn(db, "user_profile", "companyName", "ALTER TABLE user_profile ADD COLUMN companyName TEXT NOT NULL DEFAULT ''", profileCols)
+                    ensureColumn(db, "user_profile", "designation", "ALTER TABLE user_profile ADD COLUMN designation TEXT NOT NULL DEFAULT ''", profileCols)
+                    ensureColumn(db, "user_profile", "workerId", "ALTER TABLE user_profile ADD COLUMN workerId TEXT NOT NULL DEFAULT ''", profileCols)
+                    ensureColumn(db, "user_profile", "grade", "ALTER TABLE user_profile ADD COLUMN grade TEXT NOT NULL DEFAULT ''", profileCols)
+                    ensureColumn(db, "user_profile", "isCustomSalary", "ALTER TABLE user_profile ADD COLUMN isCustomSalary INTEGER NOT NULL DEFAULT 0", profileCols)
+                    ensureColumn(db, "user_profile", "basicSalary", "ALTER TABLE user_profile ADD COLUMN basicSalary REAL NOT NULL DEFAULT 0.0", profileCols)
+                    ensureColumn(db, "user_profile", "houseRent", "ALTER TABLE user_profile ADD COLUMN houseRent REAL NOT NULL DEFAULT 0.0", profileCols)
+                    ensureColumn(db, "user_profile", "medicalAllowance", "ALTER TABLE user_profile ADD COLUMN medicalAllowance REAL NOT NULL DEFAULT 750.0", profileCols)
+                    ensureColumn(db, "user_profile", "conveyanceAllowance", "ALTER TABLE user_profile ADD COLUMN conveyanceAllowance REAL NOT NULL DEFAULT 0.0", profileCols)
+                    ensureColumn(db, "user_profile", "foodAllowance", "ALTER TABLE user_profile ADD COLUMN foodAllowance REAL NOT NULL DEFAULT 0.0", profileCols)
+                    ensureColumn(db, "user_profile", "attendanceBonus", "ALTER TABLE user_profile ADD COLUMN attendanceBonus REAL NOT NULL DEFAULT 0.0", profileCols)
+                    ensureColumn(db, "user_profile", "nightBillRate", "ALTER TABLE user_profile ADD COLUMN nightBillRate REAL NOT NULL DEFAULT 0.0", profileCols)
+                    ensureColumn(db, "user_profile", "tiffinBillRate", "ALTER TABLE user_profile ADD COLUMN tiffinBillRate REAL NOT NULL DEFAULT 0.0", profileCols)
+                    ensureColumn(db, "user_profile", "customOtRate", "ALTER TABLE user_profile ADD COLUMN customOtRate REAL NOT NULL DEFAULT 0.0", profileCols)
+                    ensureColumn(db, "user_profile", "monthlyOtTargetHours", "ALTER TABLE user_profile ADD COLUMN monthlyOtTargetHours REAL NOT NULL DEFAULT 0.0", profileCols)
+                    ensureColumn(db, "user_profile", "language", "ALTER TABLE user_profile ADD COLUMN language TEXT NOT NULL DEFAULT 'bn'", profileCols)
+                    ensureColumn(db, "user_profile", "lastCloudSyncTime", "ALTER TABLE user_profile ADD COLUMN lastCloudSyncTime INTEGER NOT NULL DEFAULT 0", profileCols)
+                    ensureColumn(db, "user_profile", "cloudSyncStatus", "ALTER TABLE user_profile ADD COLUMN cloudSyncStatus TEXT NOT NULL DEFAULT ''", profileCols)
+                }
+            }
+        }
 
         val MIGRATION_2_3 = object : androidx.room.migration.Migration(2, 3) {
             override fun migrate(db: SupportSQLiteDatabase) {
@@ -193,6 +290,27 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_11_12 = object : androidx.room.migration.Migration(11, 12) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `festival_bonus_records` (
+                        `yearMonth` TEXT NOT NULL,
+                        `isEnabled` INTEGER NOT NULL DEFAULT 1,
+                        `bonusType` TEXT NOT NULL DEFAULT 'EID_UL_FITR',
+                        `baseType` TEXT NOT NULL DEFAULT 'BASIC',
+                        `percentage` INTEGER NOT NULL DEFAULT 100,
+                        `serviceMonths` INTEGER NOT NULL DEFAULT 12,
+                        `customAmount` REAL NOT NULL DEFAULT 0.0,
+                        `note` TEXT NOT NULL DEFAULT '',
+                        `updatedAt` INTEGER NOT NULL DEFAULT 0,
+                        PRIMARY KEY(`yearMonth`)
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
         fun getDatabase(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -200,8 +318,19 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "overtime_bd_database"
                 )
-                    .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
-                    .fallbackToDestructiveMigration(false)
+                    .addMigrations(
+                        MIGRATION_1_2,
+                        MIGRATION_2_3,
+                        MIGRATION_3_4,
+                        MIGRATION_4_5,
+                        MIGRATION_5_6,
+                        MIGRATION_6_7,
+                        MIGRATION_7_8,
+                        MIGRATION_8_9,
+                        MIGRATION_9_10,
+                        MIGRATION_10_11,
+                        MIGRATION_11_12
+                    )
                     .addCallback(object : Callback() {
                         override fun onCreate(db: SupportSQLiteDatabase) {
                             super.onCreate(db)

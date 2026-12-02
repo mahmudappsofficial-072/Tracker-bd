@@ -27,7 +27,8 @@ data class CollectionRestorePlan(
     val pieceSince: Long? = null,
     val monthlySince: Long? = null,
     val deductionSince: Long? = null,
-    val trashSince: Long? = null
+    val trashSince: Long? = null,
+    val festivalBonusSince: Long? = null
 ) {
     val shouldDownloadAny: Boolean get() = restoreMode != RestoreMode.NONE
 }
@@ -101,6 +102,7 @@ object CloudSyncPolicy {
         monthlyWatermark: Long,
         deductionWatermark: Long,
         trashWatermark: Long,
+        festivalBonusWatermark: Long = 0L,
         safetyOverlapMs: Long = DEFAULT_WATERMARK_SAFETY_OVERLAP_MS
     ): CollectionRestorePlan {
         if (forceFullSync || !hasCompletedInitialRestore) {
@@ -110,7 +112,8 @@ object CloudSyncPolicy {
                 pieceSince = null,
                 monthlySince = null,
                 deductionSince = null,
-                trashSince = null
+                trashSince = null,
+                festivalBonusSince = null
             )
         }
 
@@ -129,7 +132,8 @@ object CloudSyncPolicy {
             pieceSince = deltaSince(pieceWatermark),
             monthlySince = deltaSince(monthlyWatermark),
             deductionSince = deltaSince(deductionWatermark),
-            trashSince = deltaSince(trashWatermark)
+            trashSince = deltaSince(trashWatermark),
+            festivalBonusSince = deltaSince(festivalBonusWatermark)
         )
     }
 
