@@ -2104,6 +2104,77 @@ class ExampleUnitTest {
       ).canEnableSafely
     )
   }
+
+  @Test
+  fun testEarnedLeaveProgressVisual_nineColorStagesMilestoneAndReset() {
+    // 1. Theme palettes have exactly 9 distinct stages in Light, Light Text, and Dark
+    assertEquals(9, com.example.ui.theme.EarnedLeaveStageColorsLight.size)
+    assertEquals(9, com.example.ui.theme.EarnedLeaveStageTextColorsLight.size)
+    assertEquals(9, com.example.ui.theme.EarnedLeaveStageColorsDark.size)
+    assertEquals(9, com.example.ui.theme.EarnedLeaveStageColorsLight.distinct().size)
+    assertEquals(9, com.example.ui.theme.EarnedLeaveStageColorsDark.distinct().size)
+
+    // 2. Day 0 -> empty (stage 0, 0/18)
+    val zeroVisual = com.example.util.EarnedLeaveCalculator.resolveProgressVisualState(
+      com.example.util.EarnedLeaveSummary(year = "2026", presentDays = 0, earnedLeaveDays = 0)
+    )
+    assertEquals(0, zeroVisual.displayCycleDays)
+    assertEquals(0, zeroVisual.stageIndex)
+    assertFalse(zeroVisual.isCycleCompletedMilestone)
+    assertEquals(0f, zeroVisual.fillFraction, 0.0001f)
+
+    // 3. Days 1..17 advance 2 days per stage across stages 1..9
+    val expectedStages = mapOf(
+      1 to 1, 2 to 1,
+      3 to 2, 4 to 2,
+      5 to 3, 6 to 3,
+      7 to 4, 8 to 4,
+      9 to 5, 10 to 5,
+      11 to 6, 12 to 6,
+      13 to 7, 14 to 7,
+      15 to 8, 16 to 8,
+      17 to 9
+    )
+    expectedStages.forEach { (days, expectedStage) ->
+      val visual = com.example.util.EarnedLeaveCalculator.resolveProgressVisualState(
+        com.example.util.EarnedLeaveSummary(year = "2026", presentDays = days, earnedLeaveDays = 0)
+      )
+      assertEquals("Unexpected displayCycleDays for day=$days", days, visual.displayCycleDays)
+      assertEquals("Unexpected stage for day=$days", expectedStage, visual.stageIndex)
+      assertFalse(visual.isCycleCompletedMilestone)
+      assertEquals(days / 18f, visual.fillFraction, 0.0001f)
+    }
+
+    // 4. Day 18 & Day 36 -> full 18/18 Green Milestone (Stage 9)
+    listOf(18, 36, 54).forEach { milestoneDays ->
+      val milestoneVisual = com.example.util.EarnedLeaveCalculator.resolveProgressVisualState(
+        com.example.util.EarnedLeaveSummary(
+          year = "2026",
+          presentDays = milestoneDays,
+          earnedLeaveDays = milestoneDays / 18
+        )
+      )
+      assertEquals(18, milestoneVisual.displayCycleDays)
+      assertEquals(9, milestoneVisual.stageIndex)
+      assertTrue(milestoneVisual.isCycleCompletedMilestone)
+      assertEquals(1.0f, milestoneVisual.fillFraction, 0.0001f)
+    }
+
+    // 5. Day 19 & Day 37 -> cleanly resets back to 1/18 and Stage 1 (Red)
+    listOf(19, 37).forEach { resetDay ->
+      val resetVisual = com.example.util.EarnedLeaveCalculator.resolveProgressVisualState(
+        com.example.util.EarnedLeaveSummary(
+          year = "2026",
+          presentDays = resetDay,
+          earnedLeaveDays = resetDay / 18
+        )
+      )
+      assertEquals(1, resetVisual.displayCycleDays)
+      assertEquals(1, resetVisual.stageIndex)
+      assertFalse(resetVisual.isCycleCompletedMilestone)
+      assertEquals(1f / 18f, resetVisual.fillFraction, 0.0001f)
+    }
+  }
 }
 
 

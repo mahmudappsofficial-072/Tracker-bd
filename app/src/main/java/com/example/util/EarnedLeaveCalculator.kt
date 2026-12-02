@@ -20,6 +20,14 @@ data class EarnedLeaveSummary(
     val daysPerEarnedLeave: Int = EarnedLeaveCalculator.DAYS_PER_EARNED_LEAVE
 )
 
+data class EarnedLeaveProgressVisual(
+    val displayCycleDays: Int,
+    val cycleGoalDays: Int,
+    val stageIndex: Int, // 0 = empty, 1..9 = 9 progressive color stages
+    val isCycleCompletedMilestone: Boolean,
+    val fillFraction: Float
+)
+
 /**
  * Bangladesh Labour Act, 2006 (Section 117) factory/RMG annual earned leave calculator:
  * - 1 day of earned leave accrues per 18 actual working/present days within a calendar year (Jan 1 - Dec 31).
@@ -30,6 +38,39 @@ data class EarnedLeaveSummary(
 object EarnedLeaveCalculator {
 
     const val DAYS_PER_EARNED_LEAVE = 18
+    const val PROGRESS_STAGE_COUNT = 9
+
+    fun resolveProgressVisualState(summary: EarnedLeaveSummary): EarnedLeaveProgressVisual {
+        val goal = summary.daysPerEarnedLeave.coerceAtLeast(1)
+        if (summary.presentDays <= 0) {
+            return EarnedLeaveProgressVisual(
+                displayCycleDays = 0,
+                cycleGoalDays = goal,
+                stageIndex = 0,
+                isCycleCompletedMilestone = false,
+                fillFraction = 0f
+            )
+        }
+        val remainder = summary.presentDays % goal
+        if (remainder == 0) {
+            // Exact multiple of 18 (18, 36, 54...): show full 18/18 milestone in Stage 9 Green
+            return EarnedLeaveProgressVisual(
+                displayCycleDays = goal,
+                cycleGoalDays = goal,
+                stageIndex = PROGRESS_STAGE_COUNT,
+                isCycleCompletedMilestone = true,
+                fillFraction = 1.0f
+            )
+        }
+        val stage = (((remainder - 1) / 2) + 1).coerceIn(1, PROGRESS_STAGE_COUNT)
+        return EarnedLeaveProgressVisual(
+            displayCycleDays = remainder,
+            cycleGoalDays = goal,
+            stageIndex = stage,
+            isCycleCompletedMilestone = false,
+            fillFraction = (remainder.toFloat() / goal.toFloat()).coerceIn(0f, 1f)
+        )
+    }
 
     private val YEAR_REGEX = Regex("^\\d{4}")
 

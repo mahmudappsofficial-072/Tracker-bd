@@ -87,3 +87,40 @@ val StatusAlertRedDark = Color(0xFFF87171)
 val SearchMatchRoseLight = Color(0xFFBE185D)
 val SearchMatchRoseDark = Color(0xFFF472B6)
 
+// 9-Stage Earned Leave Cycle Colors (Red -> Orange -> Amber -> Gold -> Lime -> Teal -> Emerald Green)
+val EarnedLeaveStageColorsLight = listOf(
+    Color(0xFFDC2626), // Stage 1 (Days 1-2): Crimson Red
+    Color(0xFFEA580C), // Stage 2 (Days 3-4): Coral Orange
+    Color(0xFFD97706), // Stage 3 (Days 5-6): Deep Amber
+    Color(0xFFEAB308), // Stage 4 (Days 7-8): Warm Gold
+    Color(0xFF84CC16), // Stage 5 (Days 9-10): Olive Lime
+    Color(0xFF65A30D), // Stage 6 (Days 11-12): Lime Leaf
+    Color(0xFF0D9488), // Stage 7 (Days 13-14): Teal Mint
+    Color(0xFF059669), // Stage 8 (Days 15-16): Fresh Jade
+    Color(0xFF16A34A)  // Stage 9 (Days 17-18): Vibrant Emerald Green
+)
+
+val EarnedLeaveStageTextColorsLight = listOf(
+    Color(0xFFB91C1C),
+    Color(0xFFC2410C),
+    Color(0xFFB45309),
+    Color(0xFF9A6700),
+    Color(0xFF4D7C0F),
+    Color(0xFF3F6212),
+    Color(0xFF0F766E),
+    Color(0xFF047857),
+    Color(0xFF15803D)
+)
+
+val EarnedLeaveStageColorsDark = listOf(
+    Color(0xFFF87171), // Stage 1: Soft Red
+    Color(0xFFFB923C), // Stage 2: Soft Orange
+    Color(0xFFFBBF24), // Stage 3: Warm Amber
+    Color(0xFFFDE047), // Stage 4: Bright Gold
+    Color(0xFFBEF264), // Stage 5: Soft Lime
+    Color(0xFFA3E635), // Stage 6: Fresh Lime
+    Color(0xFF2DD4BF), // Stage 7: Bright Teal
+    Color(0xFF34D399), // Stage 8: Bright Jade
+    Color(0xFF4ADE80)  // Stage 9: Vibrant Emerald
+)
+
