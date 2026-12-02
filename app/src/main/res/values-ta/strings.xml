@@ -912,4 +912,97 @@
     <string name="ledger_empty_hint">செலவுகள் எதுவும் இல்லை. மேலே பதிவு செய்யவும்.</string>
     <string name="ledger_delete_cd">பதிவை நீக்கு</string>
     <string name="ledger_default_item_name">தினசரி செலவு</string>
+
+    <!-- Punch-Time Auto OT -->
+    <string name="ot_mode_quick_hours">விரைவு மணி</string>
+    <string name="ot_mode_punch_time">பஞ்ச் நேரம்</string>
+    <string name="punch_in_time_label">உள் நேரம் (In)</string>
+    <string name="punch_out_time_label">வெளி நேரம் (Out)</string>
+    <string name="punch_break_label">இடைவேளை</string>
+    <string name="punch_break_none">0 நிமி</string>
+    <string name="punch_break_30">30 நிமி</string>
+    <string name="punch_break_60">1 மணி</string>
+    <string name="punch_duty_hours_fmt">%1$d மணி வழக்கமான பணி</string>
+    <string name="punch_summary_fmt">மொத்தம் %1$s • இடைவேளை %2$s • OT %3$s மணி</string>
+    <string name="punch_midnight_cross_hint">நள்ளிரவு தாண்டிய இரவுப் பணி கண்டறியப்பட்டது</string>
+    <string name="punch_tiffin_suggested_hint">இரவு 9 மணிக்கு மேல் — டிபன் படி பரிந்துரை</string>
+    <string name="punch_zero_ot_hint">பணி நேரம் வழக்கமான நேரத்தை விட அதிகமில்லை</string>
+    <string name="punch_apply_btn">கணக்கிட்ட மணியைப் பயன்படுத்து</string>
+
+    <!-- OT Calendar Grid & Shift Filters -->
+    <string name="ot_view_list">பட்டியல்</string>
+    <string name="ot_view_calendar">நாள்காட்டி</string>
+    <string name="filter_all">அனைத்தும்</string>
+    <string name="filter_overtime">OT நாட்கள்</string>
+    <string name="filter_night">இரவு</string>
+    <string name="filter_holiday">விடுமுறைப் பணி</string>
+    <string name="filter_absent">வரவில்லை</string>
+    <string name="filter_leave">விடுப்பு</string>
+    <string name="filter_weekly_off">வார விடுமுறை</string>
+    <string name="filter_summary_fmt">%1$s நாட்கள் • %2$s மணி காட்டப்படுகிறது</string>
+    <string name="filter_empty_msg">இந்த வடிகட்டலுக்குப் பதிவுகள் இல்லை</string>
+    <string name="calendar_tap_hint">பதிவு செய்ய அல்லது திருத்தத் தேதியைத் தட்டவும்</string>
+    <string name="weekday_sun_short">ஞா</string>
+    <string name="weekday_mon_short">தி</string>
+    <string name="weekday_tue_short">செ</string>
+    <string name="weekday_wed_short">பு</string>
+    <string name="weekday_thu_short">வி</string>
+    <string name="weekday_fri_short">வெ</string>
+    <string name="weekday_sat_short">ச</string>
+
+    <!-- Home Screen Simplification -->
+    <string name="home_section_earnings_allowances">படிகள் &amp; கூடுதல் வருமானம்</string>
+    <string name="home_section_deductions_adj">பிடித்தம் &amp; முன்பணம்</string>
+    <string name="home_absent_deduction_short">வராத பிடித்தம்</string>
+    <string name="home_expand_more">விவரம்</string>
+    <string name="home_collapse_less">சுருக்கம்</string>
+
+    <!-- Annual Analytics & Eid Bonus Tracker -->
+    <string name="annual_chart_title">ஆண்டு வருமானம் &amp; OT ஒப்பீடு</string>
+    <string name="annual_chart_income_tab">வருமானம்</string>
+    <string name="annual_chart_ot_tab">OT மணி</string>
+    <string name="annual_chart_empty">%1$s ஆண்டிற்கு இன்னும் பதிவுகள் இல்லை</string>
+    <string name="annual_chart_tap_hint">விவரங்களுக்கு மாதப் பட்டையைத் தட்டவும்</string>
+    <string name="annual_chart_total_fmt">ஆண்டு மொத்தம்: %1$s</string>
+    <string name="annual_chart_month_detail_fmt">%1$s • %2$s • %3$s மணி OT</string>
+    <string name="annual_chart_jump_btn">மாதத்தைத் திற</string>
+    <string name="festival_bonus_title">ஈத் &amp; பண்டிகை போனஸ்</string>
+    <string name="festival_bonus_subtitle">இந்த மாத சம்பளத்துடன் பண்டிகை போனஸைக் கணக்கிட்டுச் சேர்க்கவும்</string>
+    <string name="festival_type_fitr">ஈத்-உல்-பித்ர்</string>
+    <string name="festival_type_adha">ஈத்-உல்-அதா</string>
+    <string name="festival_type_other">மற்ற பண்டிகை</string>
+    <string name="festival_base_basic">அடிப்படை (சட்டம்)</string>
+    <string name="festival_base_gross">மொத்த சம்பளம்</string>
+    <string name="festival_base_custom">தனிப்பயன் தொகை</string>
+    <string name="festival_service_months_fmt">பணிக்காலம்: %1$s மாதங்கள்</string>
+    <string name="festival_bonus_percent_fmt">போனஸ் விகிதம்: %1$s%%</string>
+    <string name="festival_custom_amount_label">தனிப்பயன் போனஸ் தொகை</string>
+    <string name="festival_calculated_bonus_fmt">போனஸ் தொகை: %1$s</string>
+    <string name="festival_add_edit_btn">போனஸ் அமை</string>
+    <string name="festival_active_badge">சிலிப்பில் சேர்க்கப்பட்டது</string>
+    <string name="festival_save_btn">மாதத்தில் சேர்</string>
+    <string name="festival_remove_btn">நீக்கு</string>
+    <string name="pdf_festival_bonus_row">ஈத் / பண்டிகை போனஸ்</string>
+
+    <!-- PDF Upgrade & Weekly/Monthly Share Card -->
+    <string name="share_summary_card_btn">பகிர் அட்டை</string>
+    <string name="share_sheet_title">பணிச் சுருக்கத்தைப் பகிரவும்</string>
+    <string name="share_period_monthly">மாதாந்திர</string>
+    <string name="share_period_weekly">கடந்த 7 நாட்கள்</string>
+    <string name="share_as_image_btn">படமாகப் பகிர்</string>
+    <string name="share_as_text_btn">உரையாகப் பகிர்</string>
+    <string name="share_card_subtitle_weekly">வாராந்திர பணி &amp; OT சுருக்கம்</string>
+    <string name="share_card_subtitle_monthly">மாதாந்திர சம்பளம் &amp; OT சுருக்கம்</string>
+    <string name="share_card_date_range_fmt">காலம்: %1$s</string>
+    <string name="share_card_no_entries">இந்தக் காலத்திற்கான பதிவுகள் இன்னும் இல்லை.</string>
+    <string name="pdf_kpi_total_earnings">மொத்த வருமானம்</string>
+    <string name="pdf_kpi_total_deductions">மொத்த பிடித்தம்</string>
+    <string name="pdf_kpi_net_payable">நிகர சம்பளம்</string>
+
+    <!-- Profile & Settings Clean Grouping -->
+    <string name="profile_group_identity">1. அடையாளம் &amp; கணக்கு</string>
+    <string name="profile_group_salary">2. சம்பளம் &amp; பணி விதிகள்</string>
+    <string name="settings_security_reminders_section">தனியுரிமை &amp; நினைவூட்டல்</string>
+    <string name="settings_reminders_row_title">OT பதிவு &amp; குப்பை எச்சரிக்கை</string>
+    <string name="settings_reminders_row_sub">இரவு 9 மணி OT நினைவூட்டல் &amp; 30-நாள் தானியங்கி நீக்கம் செயல்பாட்டில்</string>
 </resources>

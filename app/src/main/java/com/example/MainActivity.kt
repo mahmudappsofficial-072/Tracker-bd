@@ -137,6 +137,8 @@ import com.example.util.PrivacySecurityManager
 import com.example.util.ResponsiveUtils
 import com.example.util.SalaryOnboardingPolicy
 import com.example.util.ScreenDensityTier
+import com.example.ui.components.ShareSummaryCardBottomSheet
+import com.example.util.ShareCardPeriod
 import com.example.util.StartupPopupAction
 import com.example.util.StartupPopupGateState
 import kotlinx.coroutines.delay
@@ -221,6 +223,8 @@ fun OvertimeApp(
     val allOtRecords by viewModel.allOvertimeRecords.collectAsStateWithLifecycle()
     val previousMonthSettings by viewModel.previousMonthSettings.collectAsStateWithLifecycle()
     val currentMonthSettings by viewModel.currentMonthSettings.collectAsStateWithLifecycle()
+    val allMonthSettings by viewModel.allMonthlySalarySettings.collectAsStateWithLifecycle()
+    val festivalBonusesByMonth by viewModel.festivalBonusesByMonth.collectAsStateWithLifecycle()
     val effectiveMonthProfile = remember(profile, currentMonthSettings) {
         com.example.ui.viewmodel.resolveEffectiveMonthProfile(profile, currentMonthSettings)
     }
@@ -439,11 +443,13 @@ fun OvertimeApp(
     }
     var showPieceDialog by rememberSaveable { mutableStateOf(false) }
     var showTargetDialog by rememberSaveable { mutableStateOf(false) }
+    var showShareCardSheet by rememberSaveable { mutableStateOf(false) }
+    var shareCardInitialPeriod by rememberSaveable { mutableStateOf(ShareCardPeriod.MONTHLY) }
     var isHomeSheetOpen by remember { mutableStateOf(false) }
     var isProfileSheetOpen by remember { mutableStateOf(false) }
 
     // Back handling: Return to Home if on secondary tab when no in-screen sheet/panel is open
-    BackHandler(enabled = !isCoverActive && isAppReady && currentTab != 0 && !showGlobalSearch && !showQuickOtDialog && !showMissingOtDialog && !showMissingSalaryDialog && !showPieceDialog && !showTargetDialog && !showLanguagePicker) {
+    BackHandler(enabled = !isCoverActive && isAppReady && currentTab != 0 && !showGlobalSearch && !showQuickOtDialog && !showMissingOtDialog && !showMissingSalaryDialog && !showPieceDialog && !showTargetDialog && !showLanguagePicker && !showShareCardSheet) {
         currentTab = 0
     }
 
@@ -455,6 +461,7 @@ fun OvertimeApp(
         showPieceDialog ||
         showTargetDialog ||
         showLanguagePicker ||
+        showShareCardSheet ||
         isHomeSheetOpen ||
         isProfileSheetOpen
 
@@ -988,6 +995,15 @@ fun OvertimeApp(
                                     infoRequestedSlipSubTab = 1
                                     infoNavTriggerId += 1
                                     currentTab = 3
+                                },
+                                onAddForDate = { clickedDate ->
+                                    editingRecordId = null
+                                    editingRecordDate = clickedDate
+                                    showQuickOtDialog = true
+                                },
+                                onOpenShareCard = {
+                                    shareCardInitialPeriod = ShareCardPeriod.WEEKLY_7_DAYS
+                                    showShareCardSheet = true
                                 }
                             )
 
@@ -1008,7 +1024,19 @@ fun OvertimeApp(
                                 requestedSubTabTriggerId = pieceRequestedSubTabTriggerId,
                                 onConsumeRequestedSubTab = { pieceRequestedSubTab = null },
                                 otRecords = otRecords,
-                                deductions = deductions
+                                deductions = deductions,
+                                allOtRecords = allOtRecords,
+                                allPieceRecords = allPieceRecords,
+                                allDeductions = allDeductions,
+                                allMonthSettings = allMonthSettings,
+                                festivalBonusesByMonth = festivalBonusesByMonth,
+                                onSaveFestivalBonus = { viewModel.saveFestivalBonus(it) },
+                                onRemoveFestivalBonus = { viewModel.removeFestivalBonus(it) },
+                                onSelectMonth = { viewModel.setYearMonth(it) },
+                                onOpenShareCard = {
+                                    shareCardInitialPeriod = ShareCardPeriod.MONTHLY
+                                    showShareCardSheet = true
+                                }
                             )
 
                             3 -> InfoHubScreen(
@@ -1301,6 +1329,20 @@ fun OvertimeApp(
                 selectedSettingTag = selectedSettingTag,
                 onSelectLanguage = { tag -> viewModel.setLanguage(tag) },
                 onDismiss = { showLanguagePicker = false }
+            )
+        }
+
+        if (showShareCardSheet) {
+            ShareSummaryCardBottomSheet(
+                initialPeriod = shareCardInitialPeriod,
+                selectedMonth = selectedMonth,
+                profile = effectiveMonthProfile,
+                summary = summary,
+                otRecords = otRecords,
+                pieceRecords = pieceRecords,
+                deductions = deductions,
+                langTag = effectiveLangTag,
+                onDismiss = { showShareCardSheet = false }
             )
         }
 

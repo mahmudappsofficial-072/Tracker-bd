@@ -182,6 +182,19 @@ fun ProfileScreen(
                 }
             }
 
+            // Group 1: Identity & Account
+            item(key = "profile_section_identity") {
+                AutoFitSingleLineText(
+                    text = stringResource(R.string.profile_group_identity),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxFontSize = spacing.adaptiveSp(14.5f, 13f, 12f),
+                    minFontSize = 9.5.sp,
+                    modifier = Modifier.padding(horizontal = spacing.badgeH)
+                )
+            }
+
             // Card 1: Worker Identity Hero Card
             item {
                 Card(
@@ -307,6 +320,19 @@ fun ProfileScreen(
                         }
                     }
                 }
+            }
+
+            // Group 2: Salary & Duty Rules
+            item(key = "profile_section_salary") {
+                AutoFitSingleLineText(
+                    text = stringResource(R.string.profile_group_salary),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxFontSize = spacing.adaptiveSp(14.5f, 13f, 12f),
+                    minFontSize = 9.5.sp,
+                    modifier = Modifier.padding(horizontal = spacing.badgeH)
+                )
             }
 
             // Card 2: Salary & OT Summary / Guided Onboarding Card (Opens SalaryStructureSheet)

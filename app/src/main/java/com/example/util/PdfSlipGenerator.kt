@@ -8,6 +8,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import android.net.Uri
@@ -135,13 +136,16 @@ object PdfSlipGenerator {
                     )
                 }
 
-                // Background card
+                // Background canvas
                 paint.color = Color.rgb(248, 250, 252)
                 canvas.drawRect(24f, 24f, pageWidth - 24f, pageHeight - 24f, paint)
 
-                // Header Background
-                paint.color = Color.rgb(5, 150, 105) // Brand Primary
-                canvas.drawRect(24f, 24f, pageWidth - 24f, 110f, paint)
+                // Deep Emerald Executive Header Background
+                paint.color = Color.rgb(4, 92, 64)
+                canvas.drawRoundRect(RectF(24f, 24f, pageWidth - 24f, 112f), 10f, 10f, paint)
+                canvas.drawRect(24f, 94f, pageWidth - 24f, 112f, paint)
+                paint.color = Color.rgb(16, 185, 129)
+                canvas.drawRect(24f, 110f, pageWidth - 24f, 113f, paint)
 
                 val headerTextLeft = if (isRtl) 112f else 44f
                 val headerTextWidth = pageWidth - 156f
@@ -199,9 +203,16 @@ object PdfSlipGenerator {
                     }
                 }
 
-                // Employee Meta Box
-                paint.color = Color.rgb(255, 255, 255)
-                canvas.drawRect(44f, y - 16f, pageWidth - 44f, y + 60f, paint)
+                // Employee Meta Card (Rounded + subtle border)
+                val metaRect = RectF(44f, y - 16f, pageWidth - 44f, y + 54f)
+                paint.style = Paint.Style.FILL
+                paint.color = Color.WHITE
+                canvas.drawRoundRect(metaRect, 8f, 8f, paint)
+                paint.style = Paint.Style.STROKE
+                paint.strokeWidth = 1f
+                paint.color = Color.rgb(226, 232, 240)
+                canvas.drawRoundRect(metaRect, 8f, 8f, paint)
+                paint.style = Paint.Style.FILL
 
                 val displayUserName = summary.userName
                 val displayDesignation = summary.designation
@@ -223,7 +234,7 @@ object PdfSlipGenerator {
                 paint.textSize = 12f
                 paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
                 val workerNameText = lctx.getString(R.string.worker_name_colon_fmt, displayUserName)
-                drawBoxText(canvas, workerNameText, primaryColX, y + 8f, primaryColWidth, colAlign)
+                drawBoxText(canvas, workerNameText, primaryColX, y + 6f, primaryColWidth, colAlign)
 
                 val formattedGrade = LanguageManager.formatDisplayGrade(context, displayGrade, resolvedTag)
                 val designationLine = if (formattedGrade.isNotBlank()) {
@@ -231,17 +242,67 @@ object PdfSlipGenerator {
                 } else {
                     lctx.getString(R.string.designation_colon_fmt, displayDesignation)
                 }
-                drawBoxText(canvas, designationLine, secondaryColX, y + 8f, secondaryColWidth, colAlign)
+                drawBoxText(canvas, designationLine, secondaryColX, y + 6f, secondaryColWidth, colAlign)
 
                 paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
                 val workerIdText = lctx.getString(R.string.card_id_colon_fmt, displayWorkerId)
-                drawBoxText(canvas, workerIdText, primaryColX, y + 36f, primaryColWidth, colAlign)
+                drawBoxText(canvas, workerIdText, primaryColX, y + 32f, primaryColWidth, colAlign)
 
                 val totalDays = summary.regularDutyDays + summary.dayShiftDays + summary.nightShiftDays
                 val dutyLine = lctx.getString(R.string.pdf_total_duty_fmt, totalDays, summary.nightShiftDays)
-                drawBoxText(canvas, dutyLine, secondaryColX, y + 36f, secondaryColWidth, colAlign)
+                drawBoxText(canvas, dutyLine, secondaryColX, y + 32f, secondaryColWidth, colAlign)
 
-                y += 90f
+                y += 66f
+
+                // 3-KPI Highlight Strip (Total Earnings / Deductions / Net Payable)
+                val totalDeductionsKpi = summary.absentDeduction + summary.advanceDeduction + summary.aponBazarDeduction
+                val totalEarningsKpi = summary.totalEstimatedEarnings + totalDeductionsKpi
+                val kpiGap = 10f
+                val kpiW = ((pageWidth - 88f) - kpiGap * 2f) / 3f
+                val kpiH = 44f
+                val kpiItems = listOf(
+                    Triple(
+                        lctx.getString(R.string.pdf_kpi_total_earnings),
+                        String.format(Locale.US, "Tk %.0f", totalEarningsKpi),
+                        Color.rgb(4, 120, 87)
+                    ),
+                    Triple(
+                        lctx.getString(R.string.pdf_kpi_total_deductions),
+                        String.format(Locale.US, "- Tk %.0f", totalDeductionsKpi),
+                        Color.rgb(220, 38, 38)
+                    ),
+                    Triple(
+                        lctx.getString(R.string.pdf_kpi_net_payable),
+                        String.format(Locale.US, "Tk %.0f", summary.totalEstimatedEarnings),
+                        Color.rgb(6, 95, 70)
+                    )
+                )
+                val orderedKpis = if (isRtl) kpiItems.reversed() else kpiItems
+                orderedKpis.forEachIndexed { idx, (label, valStr, accentColor) ->
+                    val boxX = 44f + idx * (kpiW + kpiGap)
+                    val kpiRect = RectF(boxX, y, boxX + kpiW, y + kpiH)
+                    val isNetBox = (if (isRtl) idx == 0 else idx == 2)
+                    paint.style = Paint.Style.FILL
+                    paint.color = if (isNetBox) Color.rgb(236, 253, 245) else Color.WHITE
+                    canvas.drawRoundRect(kpiRect, 8f, 8f, paint)
+                    paint.style = Paint.Style.STROKE
+                    paint.strokeWidth = if (isNetBox) 1.4f else 1f
+                    paint.color = if (isNetBox) Color.rgb(16, 185, 129) else Color.rgb(226, 232, 240)
+                    canvas.drawRoundRect(kpiRect, 8f, 8f, paint)
+                    paint.style = Paint.Style.FILL
+
+                    paint.color = Color.rgb(100, 116, 139)
+                    paint.textSize = 9f
+                    paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
+                    drawBoxText(canvas, label, boxX + 8f, y + 16f, kpiW - 16f, BoxAlign.CENTER)
+
+                    paint.color = accentColor
+                    paint.textSize = 12f
+                    paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+                    drawBoxText(canvas, valStr, boxX + 8f, y + 34f, kpiW - 16f, BoxAlign.CENTER)
+                }
+
+                y += kpiH + 22f
 
                 // Section: Attendance Summary
                 ensureSpace(70f)
@@ -300,8 +361,18 @@ object PdfSlipGenerator {
                 drawBoxText(canvas, sectionTitle, 44f, y, pageWidth - 88f, colAlign)
                 y += 20f
 
+                var pdfRowCounter = 0
                 fun drawPdfRow(label: String, amount: Double, isBold: Boolean = false, isDeduction: Boolean = false) {
                     ensureSpace(22f)
+                    if (pdfRowCounter % 2 == 0) {
+                        paint.color = Color.WHITE
+                        canvas.drawRect(46f, y - 13f, pageWidth - 46f, y + 5f, paint)
+                    } else {
+                        paint.color = Color.rgb(241, 245, 249)
+                        canvas.drawRect(46f, y - 13f, pageWidth - 46f, y + 5f, paint)
+                    }
+                    pdfRowCounter++
+
                     paint.color = if (isDeduction) Color.rgb(220, 38, 38) else if (isBold) Color.rgb(15, 23, 42) else Color.rgb(71, 85, 105)
                     paint.textSize = 11f
                     paint.typeface = if (isBold || isDeduction) Typeface.create(Typeface.DEFAULT, Typeface.BOLD) else Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
@@ -401,6 +472,9 @@ object PdfSlipGenerator {
                     )
                 }
                 drawPdfRow(lctx.getString(R.string.pdf_piece_rate_row), summary.totalPieceAmount, isBold = summary.totalPieceAmount > 0)
+                if (summary.festivalBonus > 0.0) {
+                    drawPdfRow(lctx.getString(R.string.pdf_festival_bonus_row), summary.festivalBonus, isBold = true)
+                }
 
                 // Section: Deductions
                 val hasDeductions = summary.absentDeduction > 0 || summary.advanceDeduction > 0 || summary.aponBazarDeduction > 0
@@ -439,13 +513,14 @@ object PdfSlipGenerator {
                 y += 10f
                 ensureSpace(140f)
 
-                // Net Payable Box
+                // Net Payable Rounded Box
+                val netBoxRect = RectF(44f, y, pageWidth - 44f, y + 46f)
                 paint.color = Color.rgb(236, 253, 245)
-                canvas.drawRect(44f, y, pageWidth - 44f, y + 46f, paint)
+                canvas.drawRoundRect(netBoxRect, 8f, 8f, paint)
                 paint.color = Color.rgb(5, 150, 105)
                 paint.strokeWidth = 1.5f
                 paint.style = Paint.Style.STROKE
-                canvas.drawRect(44f, y, pageWidth - 44f, y + 46f, paint)
+                canvas.drawRoundRect(netBoxRect, 8f, 8f, paint)
                 paint.style = Paint.Style.FILL
 
                 paint.color = Color.rgb(5, 150, 105)

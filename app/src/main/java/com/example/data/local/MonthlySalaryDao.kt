@@ -18,6 +18,9 @@ interface MonthlySalaryDao {
     @Query("SELECT * FROM monthly_salary_settings ORDER BY yearMonth DESC")
     suspend fun getAllSettings(): List<MonthlySalarySettings>
 
+    @Query("SELECT * FROM monthly_salary_settings ORDER BY yearMonth DESC")
+    fun getAllSettingsFlow(): Flow<List<MonthlySalarySettings>>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertOrUpdate(settings: MonthlySalarySettings)
 

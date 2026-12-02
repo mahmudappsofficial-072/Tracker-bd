@@ -2,6 +2,8 @@ package com.example.ui.screens
 
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
@@ -197,34 +199,64 @@ fun SettingsSheet(
                     }
                 }
 
-                // 1B. Privacy Security Section
-                SettingsSectionHeader(title = stringResource(R.string.settings_privacy_security_section))
+                // 1B. Privacy & Reminders Section
+                SettingsSectionHeader(title = stringResource(R.string.settings_security_reminders_section))
                 Card(
                     shape = RoundedCornerShape(spacing.cardRadius),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    val coverLabel = when (privacyConfig.coverType) {
-                        StealthCoverType.CALCULATOR -> stringResource(R.string.app_name_calc)
-                        StealthCoverType.EXPENSE_LEDGER -> stringResource(R.string.app_name_ledger)
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        val coverLabel = when (privacyConfig.coverType) {
+                            StealthCoverType.CALCULATOR -> stringResource(R.string.app_name_calc)
+                            StealthCoverType.EXPENSE_LEDGER -> stringResource(R.string.app_name_ledger)
+                        }
+                        val statusSubtitle = if (privacyConfig.isEnabled) {
+                            stringResource(R.string.privacy_security_status_on_fmt, coverLabel)
+                        } else {
+                            stringResource(R.string.privacy_security_status_off)
+                        }
+                        SettingsActionRow(
+                            icon = Icons.Default.Shield,
+                            iconTint = if (privacyConfig.isEnabled) SuccessGreen else MaterialTheme.colorScheme.primary,
+                            title = stringResource(R.string.privacy_security_title),
+                            subtitle = statusSubtitle,
+                            badgeText = if (privacyConfig.isEnabled) "ON" else null,
+                            badgeContainerColor = SuccessGreen,
+                            badgeContentColor = Color.White,
+                            onClick = { showPrivacySecurityDialog = true },
+                            testTag = "settings_privacy_security_row"
+                        )
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+                        SettingsActionRow(
+                            icon = Icons.Default.NotificationsActive,
+                            iconTint = MaterialTheme.colorScheme.primary,
+                            title = stringResource(R.string.settings_reminders_row_title),
+                            subtitle = stringResource(R.string.settings_reminders_row_sub),
+                            onClick = {
+                                val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                                        putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                                    }
+                                } else {
+                                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                                        data = Uri.fromParts("package", context.packageName, null)
+                                    }
+                                }
+                                try {
+                                    context.startActivity(intent)
+                                } catch (_: Exception) {
+                                    Toast.makeText(
+                                        context,
+                                        localizedCtx.getString(R.string.settings_reminders_row_sub),
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                }
+                            },
+                            testTag = "settings_reminders_row"
+                        )
                     }
-                    val statusSubtitle = if (privacyConfig.isEnabled) {
-                        stringResource(R.string.privacy_security_status_on_fmt, coverLabel)
-                    } else {
-                        stringResource(R.string.privacy_security_status_off)
-                    }
-                    SettingsActionRow(
-                        icon = Icons.Default.Shield,
-                        iconTint = if (privacyConfig.isEnabled) SuccessGreen else MaterialTheme.colorScheme.primary,
-                        title = stringResource(R.string.privacy_security_title),
-                        subtitle = statusSubtitle,
-                        badgeText = if (privacyConfig.isEnabled) "ON" else null,
-                        badgeContainerColor = SuccessGreen,
-                        badgeContentColor = Color.White,
-                        onClick = { showPrivacySecurityDialog = true },
-                        testTag = "settings_privacy_security_row"
-                    )
                 }
 
                 // 2. Account & Cloud Backup Section

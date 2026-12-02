@@ -1045,426 +1045,617 @@ fun HomeScreen(
                 }
             }
 
-            // 3 Action Buttons: Today's OT, Advance, Apon Bazar
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(spacing.gridGap)
+            // Unified Quick Actions Dock: Today's OT, Advance, Apon Bazar
+            item(key = "home_quick_actions_dock") {
+                Surface(
+                    shape = RoundedCornerShape(spacing.cardRadius),
+                    color = MaterialTheme.colorScheme.surface,
+                    tonalElevation = 1.dp,
+                    shadowElevation = 2.dp,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("home_quick_actions_dock")
                 ) {
-                    // Button 1: Today's OT
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-                        shape = RoundedCornerShape(spacing.cardRadius),
+                    Row(
                         modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = spacing.minTouchTarget)
-                            .clickable {
-                                if (summary.isLocked) showLockedInfoDialog = true else onQuickAddOtClick()
-                            }
-                            .testTag("quick_add_ot_button"),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                            .fillMaxWidth()
+                            .padding(spacing.gridGap),
+                        horizontalArrangement = Arrangement.spacedBy(spacing.gridGap)
                     ) {
-                        Column(
+                        // Action 1: Today's OT
+                        Surface(
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f),
+                            shape = RoundedCornerShape(spacing.subCardRadius),
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = spacing.compactActionPadV, horizontal = spacing.gridGap),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Surface(
-                                shape = CircleShape,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(spacing.actionCircleSize)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        Icons.Default.AddAlarm,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onPrimary,
-                                        modifier = Modifier.size(spacing.actionIconSize)
-                                    )
+                                .weight(1f)
+                                .heightIn(min = spacing.minTouchTarget)
+                                .clip(RoundedCornerShape(spacing.subCardRadius))
+                                .clickable {
+                                    if (summary.isLocked) showLockedInfoDialog = true else onQuickAddOtClick()
                                 }
+                                .testTag("quick_add_ot_button")
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = spacing.compactActionPadV, horizontal = spacing.gridGap),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(spacing.actionCircleSize)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            Icons.Default.AddAlarm,
+                                            contentDescription = stringResource(R.string.action_todays_ot),
+                                            tint = MaterialTheme.colorScheme.onPrimary,
+                                            modifier = Modifier.size(spacing.actionIconSize)
+                                        )
+                                    }
+                                }
+                                Spacer(modifier = Modifier.height(spacing.rowGapSm))
+                                AutoFitSingleLineText(
+                                    text = stringResource(R.string.action_todays_ot),
+                                    fontWeight = FontWeight.Bold,
+                                    maxFontSize = spacing.adaptiveSp(13f, 11.5f, 10.5f),
+                                    minFontSize = 8.sp,
+                                    textAlign = TextAlign.Center,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                AutoFitSingleLineText(
+                                    text = stringResource(R.string.action_add_ot),
+                                    maxFontSize = spacing.adaptiveSp(11f, 9.5f, 9f),
+                                    minFontSize = 7.5.sp,
+                                    textAlign = TextAlign.Center,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f),
+                                    modifier = Modifier.fillMaxWidth()
+                                )
                             }
-                            Spacer(modifier = Modifier.height(spacing.rowGapSm))
-                            AutoFitSingleLineText(
-                                text = stringResource(R.string.action_todays_ot),
-                                fontWeight = FontWeight.Bold,
-                                maxFontSize = spacing.adaptiveSp(13f, 11.5f, 10.5f),
-                                minFontSize = 8.sp,
-                                textAlign = TextAlign.Center,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                            AutoFitSingleLineText(
-                                text = stringResource(R.string.action_add_ot),
-                                maxFontSize = spacing.adaptiveSp(11f, 9.5f, 9f),
-                                minFontSize = 7.5.sp,
-                                textAlign = TextAlign.Center,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f),
-                                modifier = Modifier.fillMaxWidth()
-                            )
                         }
-                    }
 
-                    // Button 2: Advance Deduction
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f)),
-                        shape = RoundedCornerShape(spacing.cardRadius),
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = spacing.minTouchTarget)
-                            .clickable {
-                                if (summary.isLocked) showLockedInfoDialog = true else showAdvanceDialog = true
-                            }
-                            .testTag("add_advance_button"),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-                    ) {
-                        Column(
+                        // Action 2: Advance Deduction
+                        Surface(
+                            color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.55f),
+                            shape = RoundedCornerShape(spacing.subCardRadius),
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = spacing.compactActionPadV, horizontal = spacing.gridGap),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Surface(
-                                shape = CircleShape,
-                                color = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.size(spacing.actionCircleSize)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        Icons.Default.Payments,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onError,
-                                        modifier = Modifier.size(spacing.actionIconSize)
-                                    )
+                                .weight(1f)
+                                .heightIn(min = spacing.minTouchTarget)
+                                .clip(RoundedCornerShape(spacing.subCardRadius))
+                                .clickable {
+                                    if (summary.isLocked) showLockedInfoDialog = true else showAdvanceDialog = true
                                 }
+                                .testTag("add_advance_button")
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = spacing.compactActionPadV, horizontal = spacing.gridGap),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.size(spacing.actionCircleSize)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            Icons.Default.Payments,
+                                            contentDescription = stringResource(R.string.action_advance),
+                                            tint = MaterialTheme.colorScheme.onError,
+                                            modifier = Modifier.size(spacing.actionIconSize)
+                                        )
+                                    }
+                                }
+                                Spacer(modifier = Modifier.height(spacing.rowGapSm))
+                                AutoFitSingleLineText(
+                                    text = stringResource(R.string.action_advance),
+                                    fontWeight = FontWeight.Bold,
+                                    maxFontSize = spacing.adaptiveSp(13f, 11.5f, 10.5f),
+                                    minFontSize = 8.sp,
+                                    textAlign = TextAlign.Center,
+                                    color = MaterialTheme.colorScheme.onErrorContainer,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                AutoFitSingleLineText(
+                                    text = stringResource(R.string.action_withdraw),
+                                    maxFontSize = spacing.adaptiveSp(11f, 9.5f, 9f),
+                                    minFontSize = 7.5.sp,
+                                    textAlign = TextAlign.Center,
+                                    color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.78f),
+                                    modifier = Modifier.fillMaxWidth()
+                                )
                             }
-                            Spacer(modifier = Modifier.height(spacing.rowGapSm))
-                            AutoFitSingleLineText(
-                                text = stringResource(R.string.action_advance),
-                                fontWeight = FontWeight.Bold,
-                                maxFontSize = spacing.adaptiveSp(13f, 11.5f, 10.5f),
-                                minFontSize = 8.sp,
-                                textAlign = TextAlign.Center,
-                                color = MaterialTheme.colorScheme.onErrorContainer,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                            AutoFitSingleLineText(
-                                text = stringResource(R.string.action_withdraw),
-                                maxFontSize = spacing.adaptiveSp(11f, 9.5f, 9f),
-                                minFontSize = 7.5.sp,
-                                textAlign = TextAlign.Center,
-                                color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.75f),
-                                modifier = Modifier.fillMaxWidth()
-                            )
                         }
-                    }
 
-                    // Button 3: Apon Bazar
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
-                        shape = RoundedCornerShape(spacing.cardRadius),
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = spacing.minTouchTarget)
-                            .clickable {
-                                if (summary.isLocked) showLockedInfoDialog = true else showAponBazarDialog = true
-                            }
-                            .testTag("add_apon_bazar_button"),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-                    ) {
-                        Column(
+                        // Action 3: Apon Bazar
+                        Surface(
+                            color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.85f),
+                            shape = RoundedCornerShape(spacing.subCardRadius),
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = spacing.compactActionPadV, horizontal = spacing.gridGap),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Surface(
-                                shape = CircleShape,
-                                color = MaterialTheme.colorScheme.secondary,
-                                modifier = Modifier.size(spacing.actionCircleSize)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        Icons.Default.ShoppingCart,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSecondary,
-                                        modifier = Modifier.size(spacing.actionIconSize)
-                                    )
+                                .weight(1f)
+                                .heightIn(min = spacing.minTouchTarget)
+                                .clip(RoundedCornerShape(spacing.subCardRadius))
+                                .clickable {
+                                    if (summary.isLocked) showLockedInfoDialog = true else showAponBazarDialog = true
                                 }
+                                .testTag("add_apon_bazar_button")
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = spacing.compactActionPadV, horizontal = spacing.gridGap),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = MaterialTheme.colorScheme.secondary,
+                                    modifier = Modifier.size(spacing.actionCircleSize)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            Icons.Default.ShoppingCart,
+                                            contentDescription = stringResource(R.string.action_apon_bazar),
+                                            tint = MaterialTheme.colorScheme.onSecondary,
+                                            modifier = Modifier.size(spacing.actionIconSize)
+                                        )
+                                    }
+                                }
+                                Spacer(modifier = Modifier.height(spacing.rowGapSm))
+                                AutoFitSingleLineText(
+                                    text = stringResource(R.string.action_apon_bazar),
+                                    fontWeight = FontWeight.Bold,
+                                    maxFontSize = spacing.adaptiveSp(13f, 11.5f, 10.5f),
+                                    minFontSize = 8.sp,
+                                    textAlign = TextAlign.Center,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                AutoFitSingleLineText(
+                                    text = stringResource(R.string.action_grocery),
+                                    maxFontSize = spacing.adaptiveSp(11f, 9.5f, 9f),
+                                    minFontSize = 7.5.sp,
+                                    textAlign = TextAlign.Center,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.78f),
+                                    modifier = Modifier.fillMaxWidth()
+                                )
                             }
-                            Spacer(modifier = Modifier.height(spacing.rowGapSm))
-                            AutoFitSingleLineText(
-                                text = stringResource(R.string.action_apon_bazar),
-                                fontWeight = FontWeight.Bold,
-                                maxFontSize = spacing.adaptiveSp(13f, 11.5f, 10.5f),
-                                minFontSize = 8.sp,
-                                textAlign = TextAlign.Center,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                            AutoFitSingleLineText(
-                                text = stringResource(R.string.action_grocery),
-                                maxFontSize = spacing.adaptiveSp(11f, 9.5f, 9f),
-                                minFontSize = 7.5.sp,
-                                textAlign = TextAlign.Center,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.75f),
-                                modifier = Modifier.fillMaxWidth()
-                            )
                         }
                     }
                 }
             }
 
-            // Summary Breakdown Grid (Attendance Bonus, Night Bill, Tiffin Bill, Piece Rate)
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(spacing.gridGap)) {
-                    // Row 1: Attendance Bonus & Night Bill
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(spacing.gridGap)
+            // Grouped Breakdown Cards: (1) Allowances & Extras, (2) Deductions & Advances
+            item(key = "home_grouped_breakdown") {
+                val allowancesTotal = summary.attendanceBonus + summary.nightBillTotal + summary.tiffinBillTotal + summary.totalPieceAmount + summary.festivalBonus
+                val deductionsTotal = summary.advanceDeduction + summary.aponBazarDeduction + summary.absentDeduction
+
+                Column(verticalArrangement = Arrangement.spacedBy(spacing.sectionGap)) {
+                    // Group 1: Allowances & Extras
+                    Card(
+                        shape = RoundedCornerShape(spacing.cardRadius),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("home_allowances_group_card")
                     ) {
-                        // Attendance Bonus Pill
-                        Card(
-                            modifier = Modifier.weight(1f),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            shape = RoundedCornerShape(spacing.subCardRadius)
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(spacing.cardPadding),
+                            verticalArrangement = Arrangement.spacedBy(spacing.gridGap)
                         ) {
-                            Column(modifier = Modifier.padding(pillCardPadding)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.AutoAwesome,
+                                        contentDescription = null,
+                                        tint = SuccessGreen,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    AutoFitSingleLineText(
+                                        text = stringResource(R.string.home_section_earnings_allowances),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        maxFontSize = spacing.adaptiveSp(14.5f, 13f, 12f),
+                                        minFontSize = 10.sp
+                                    )
+                                }
+                                AutoFitSingleLineText(
+                                    text = LaborLawCalculator.formatCurrency(allowancesTotal, isBnDigits),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = SuccessGreen,
+                                    maxFontSize = spacing.adaptiveSp(14.5f, 13f, 12f),
+                                    minFontSize = 10.sp
+                                )
+                            }
+
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(spacing.gridGap)
+                            ) {
+                                // Attendance Bonus Tile
                                 val isBonusEarned = summary.attendanceBonus > 0
                                 val isBonusLost = summary.isBonusCancelledDueToAbsent || summary.isBonusCancelledDueToLeave
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
+                                Surface(
+                                    modifier = Modifier.weight(1f),
+                                    shape = RoundedCornerShape(spacing.subCardRadius),
+                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
                                 ) {
-                                    AutoFitSingleLineText(
-                                        text = stringResource(R.string.attendance_bonus),
-                                        maxFontSize = pillTitleSize,
-                                        minFontSize = 7.5.sp,
+                                    Column(modifier = Modifier.padding(pillCardPadding)) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            AutoFitSingleLineText(
+                                                text = stringResource(R.string.attendance_bonus),
+                                                maxFontSize = pillTitleSize,
+                                                minFontSize = 7.5.sp,
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .padding(end = spacing.rowGapSm),
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                            AutoFitSingleLineText(
+                                                text = when {
+                                                    isBonusEarned -> stringResource(R.string.bonus_earned_short)
+                                                    isBonusLost -> stringResource(R.string.bonus_lost_short)
+                                                    else -> LaborLawCalculator.formatNumber(0.0, isBnDigits, 0)
+                                                },
+                                                maxFontSize = spacing.adaptiveSp(11f, 9.5f, 9f),
+                                                minFontSize = 7.5.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = if (isBonusEarned) SuccessGreen else if (isBonusLost) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                        Spacer(modifier = Modifier.height(spacing.rowGapSm))
+                                        AutoFitSingleLineText(
+                                            text = LaborLawCalculator.formatCurrency(summary.attendanceBonus, isBnDigits),
+                                            fontWeight = FontWeight.Bold,
+                                            maxFontSize = pillValueSize,
+                                            minFontSize = 9.sp,
+                                            color = if (isBonusEarned) SuccessGreen else if (isBonusLost) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+
+                                // Night Bill Tile
+                                Surface(
+                                    modifier = Modifier.weight(1f),
+                                    shape = RoundedCornerShape(spacing.subCardRadius),
+                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+                                ) {
+                                    Column(modifier = Modifier.padding(pillCardPadding)) {
+                                        AutoFitSingleLineText(
+                                            text = stringResource(
+                                                R.string.night_bill_count_fmt,
+                                                LaborLawCalculator.formatNumber(summary.nightBillCount.toDouble(), isBnDigits, 0)
+                                            ),
+                                            maxFontSize = pillTitleSize,
+                                            minFontSize = 7.5.sp,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        Spacer(modifier = Modifier.height(spacing.rowGapSm))
+                                        AutoFitSingleLineText(
+                                            text = LaborLawCalculator.formatCurrency(summary.nightBillTotal, isBnDigits),
+                                            fontWeight = FontWeight.Bold,
+                                            maxFontSize = pillValueSize,
+                                            minFontSize = 9.sp,
+                                            color = NightBlue
+                                        )
+                                    }
+                                }
+                            }
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(spacing.gridGap)
+                            ) {
+                                // Tiffin Bill Tile
+                                Surface(
+                                    modifier = Modifier.weight(1f),
+                                    shape = RoundedCornerShape(spacing.subCardRadius),
+                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+                                ) {
+                                    Column(modifier = Modifier.padding(pillCardPadding)) {
+                                        AutoFitSingleLineText(
+                                            text = stringResource(
+                                                R.string.tiffin_bill_count_fmt,
+                                                LaborLawCalculator.formatNumber(summary.tiffinBillCount.toDouble(), isBnDigits, 0)
+                                            ),
+                                            maxFontSize = pillTitleSize,
+                                            minFontSize = 7.5.sp,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        Spacer(modifier = Modifier.height(spacing.rowGapSm))
+                                        AutoFitSingleLineText(
+                                            text = LaborLawCalculator.formatCurrency(summary.tiffinBillTotal, isBnDigits),
+                                            fontWeight = FontWeight.Bold,
+                                            maxFontSize = pillValueSize,
+                                            minFontSize = 9.sp,
+                                            color = WarningOrange
+                                        )
+                                    }
+                                }
+
+                                // Piece Rate Tile
+                                Surface(
+                                    modifier = Modifier.weight(1f),
+                                    shape = RoundedCornerShape(spacing.subCardRadius),
+                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+                                ) {
+                                    Column(modifier = Modifier.padding(pillCardPadding)) {
+                                        AutoFitSingleLineText(
+                                            text = stringResource(R.string.piece_rate_earnings),
+                                            maxFontSize = pillTitleSize,
+                                            minFontSize = 7.5.sp,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        Spacer(modifier = Modifier.height(spacing.rowGapSm))
+                                        AutoFitSingleLineText(
+                                            text = LaborLawCalculator.formatCurrency(summary.totalPieceAmount, isBnDigits),
+                                            fontWeight = FontWeight.Bold,
+                                            maxFontSize = pillValueSize,
+                                            minFontSize = 9.sp,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                }
+                            }
+
+                            if (summary.festivalBonus > 0.0) {
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(spacing.subCardRadius),
+                                    color = SuccessGreen.copy(alpha = 0.10f)
+                                ) {
+                                    Row(
                                         modifier = Modifier
-                                            .weight(1f)
-                                            .padding(end = spacing.rowGapSm),
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            .fillMaxWidth()
+                                            .padding(horizontal = spacing.subCardPadding, vertical = 8.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        AutoFitSingleLineText(
+                                            text = stringResource(R.string.pdf_festival_bonus_row),
+                                            maxFontSize = pillTitleSize,
+                                            minFontSize = 8.5.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        AutoFitSingleLineText(
+                                            text = "+ ${LaborLawCalculator.formatCurrency(summary.festivalBonus, isBnDigits)}",
+                                            maxFontSize = pillValueSize,
+                                            minFontSize = 9.5.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = SuccessGreen
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Group 2: Deductions & Advances
+                    Card(
+                        shape = RoundedCornerShape(spacing.cardRadius),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("home_deductions_group_card")
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(spacing.cardPadding),
+                            verticalArrangement = Arrangement.spacedBy(spacing.gridGap)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Receipt,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.error,
+                                        modifier = Modifier.size(18.dp)
                                     )
                                     AutoFitSingleLineText(
-                                        text = when {
-                                            isBonusEarned -> stringResource(R.string.bonus_earned_short)
-                                            isBonusLost -> stringResource(R.string.bonus_lost_short)
-                                            else -> LaborLawCalculator.formatNumber(0.0, isBnDigits, 0)
-                                        },
-                                        maxFontSize = spacing.adaptiveSp(11f, 9.5f, 9f),
-                                        minFontSize = 7.5.sp,
+                                        text = stringResource(R.string.home_section_deductions_adj),
+                                        style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.Bold,
-                                        color = if (isBonusEarned) SuccessGreen else if (isBonusLost) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                                        maxFontSize = spacing.adaptiveSp(14.5f, 13f, 12f),
+                                        minFontSize = 10.sp
                                     )
                                 }
-                                Spacer(modifier = Modifier.height(spacing.rowGapSm))
                                 AutoFitSingleLineText(
-                                    text = LaborLawCalculator.formatCurrency(summary.attendanceBonus, isBnDigits),
+                                    text = if (deductionsTotal > 0.0) {
+                                        "- " + LaborLawCalculator.formatCurrency(deductionsTotal, isBnDigits)
+                                    } else {
+                                        LaborLawCalculator.formatCurrency(0.0, isBnDigits)
+                                    },
+                                    style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold,
-                                    maxFontSize = pillValueSize,
-                                    minFontSize = 9.sp,
-                                    color = if (isBonusEarned) SuccessGreen else if (isBonusLost) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = if (deductionsTotal > 0.0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxFontSize = spacing.adaptiveSp(14.5f, 13f, 12f),
+                                    minFontSize = 10.sp
                                 )
                             }
-                        }
 
-                        // Night Bill Pill
-                        Card(
-                            modifier = Modifier.weight(1f),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            shape = RoundedCornerShape(spacing.subCardRadius)
-                        ) {
-                            Column(modifier = Modifier.padding(pillCardPadding)) {
-                                AutoFitSingleLineText(
-                                    text = stringResource(
-                                        R.string.night_bill_count_fmt,
-                                        LaborLawCalculator.formatNumber(summary.nightBillCount.toDouble(), isBnDigits, 0)
-                                    ),
-                                    maxFontSize = pillTitleSize,
-                                    minFontSize = 7.5.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Spacer(modifier = Modifier.height(spacing.rowGapSm))
-                                AutoFitSingleLineText(
-                                    text = LaborLawCalculator.formatCurrency(summary.nightBillTotal, isBnDigits),
-                                    fontWeight = FontWeight.Bold,
-                                    maxFontSize = pillValueSize,
-                                    minFontSize = 9.sp,
-                                    color = NightBlue
-                                )
-                            }
-                        }
-                    }
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
 
-                    // Row 2: Tiffin Bill & Piece Rate
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(spacing.gridGap)
-                    ) {
-                        // Tiffin Bill Pill
-                        Card(
-                            modifier = Modifier.weight(1f),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            shape = RoundedCornerShape(spacing.subCardRadius)
-                        ) {
-                            Column(modifier = Modifier.padding(pillCardPadding)) {
-                                AutoFitSingleLineText(
-                                    text = stringResource(
-                                        R.string.tiffin_bill_count_fmt,
-                                        LaborLawCalculator.formatNumber(summary.tiffinBillCount.toDouble(), isBnDigits, 0)
-                                    ),
-                                    maxFontSize = pillTitleSize,
-                                    minFontSize = 7.5.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Spacer(modifier = Modifier.height(spacing.rowGapSm))
-                                AutoFitSingleLineText(
-                                    text = LaborLawCalculator.formatCurrency(summary.tiffinBillTotal, isBnDigits),
-                                    fontWeight = FontWeight.Bold,
-                                    maxFontSize = pillValueSize,
-                                    minFontSize = 9.sp,
-                                    color = WarningOrange
-                                )
-                            }
-                        }
-
-                        // Piece Rate Pill
-                        Card(
-                            modifier = Modifier.weight(1f),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            shape = RoundedCornerShape(spacing.subCardRadius)
-                        ) {
-                            Column(modifier = Modifier.padding(pillCardPadding)) {
-                                AutoFitSingleLineText(
-                                    text = stringResource(R.string.piece_rate_earnings),
-                                    maxFontSize = pillTitleSize,
-                                    minFontSize = 7.5.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Spacer(modifier = Modifier.height(spacing.rowGapSm))
-                                AutoFitSingleLineText(
-                                    text = LaborLawCalculator.formatCurrency(summary.totalPieceAmount, isBnDigits),
-                                    fontWeight = FontWeight.Bold,
-                                    maxFontSize = pillValueSize,
-                                    minFontSize = 9.sp,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                        }
-                    }
-
-                    // Row 3: Advance Deduction & Apon Bazar
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(spacing.gridGap)
-                    ) {
-                        // Advance Deduction Pill
-                        Card(
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = spacing.minTouchTarget)
-                                .clickable { selectedDeductionListType = "ADVANCE" },
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            shape = RoundedCornerShape(spacing.subCardRadius)
-                        ) {
-                            Column(modifier = Modifier.padding(pillCardPadding)) {
-                                val advanceCount = deductions.count { it.type == "ADVANCE" }
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(spacing.gridGap)
+                            ) {
+                                // Advance Deduction Tile (Tappable)
+                                Surface(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .heightIn(min = spacing.minTouchTarget)
+                                        .clip(RoundedCornerShape(spacing.subCardRadius))
+                                        .clickable { selectedDeductionListType = "ADVANCE" },
+                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                                    shape = RoundedCornerShape(spacing.subCardRadius)
                                 ) {
-                                    AutoFitSingleLineText(
-                                        text = stringResource(R.string.advance_deduction),
-                                        maxFontSize = pillTitleSize,
-                                        minFontSize = 7.5.sp,
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .padding(end = spacing.rowGapSm),
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    if (advanceCount > 0) {
+                                    Column(modifier = Modifier.padding(pillCardPadding)) {
+                                        val advanceCount = deductions.count { it.type == "ADVANCE" }
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            AutoFitSingleLineText(
+                                                text = stringResource(R.string.advance_deduction),
+                                                maxFontSize = pillTitleSize,
+                                                minFontSize = 7.5.sp,
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .padding(end = spacing.rowGapSm),
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                            if (advanceCount > 0) {
+                                                AutoFitSingleLineText(
+                                                    text = stringResource(
+                                                        R.string.count_times_fmt,
+                                                        LaborLawCalculator.formatNumber(advanceCount.toDouble(), isBnDigits, 0)
+                                                    ),
+                                                    maxFontSize = spacing.adaptiveSp(11f, 9.5f, 9f),
+                                                    minFontSize = 7.5.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = MaterialTheme.colorScheme.error
+                                                )
+                                            }
+                                        }
+                                        Spacer(modifier = Modifier.height(spacing.rowGapSm))
                                         AutoFitSingleLineText(
-                                            text = stringResource(
-                                                R.string.count_times_fmt,
-                                                LaborLawCalculator.formatNumber(advanceCount.toDouble(), isBnDigits, 0)
-                                            ),
-                                            maxFontSize = spacing.adaptiveSp(11f, 9.5f, 9f),
-                                            minFontSize = 7.5.sp,
+                                            text = if (summary.advanceDeduction > 0) {
+                                                "- " + LaborLawCalculator.formatCurrency(summary.advanceDeduction, isBnDigits)
+                                            } else {
+                                                LaborLawCalculator.formatCurrency(0.0, isBnDigits)
+                                            },
+                                            fontWeight = FontWeight.Bold,
+                                            maxFontSize = pillValueSize,
+                                            minFontSize = 9.sp,
+                                            color = if (summary.advanceDeduction > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+
+                                // Apon Bazar Tile (Tappable)
+                                Surface(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .heightIn(min = spacing.minTouchTarget)
+                                        .clip(RoundedCornerShape(spacing.subCardRadius))
+                                        .clickable { selectedDeductionListType = "APON_BAZAR" },
+                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                                    shape = RoundedCornerShape(spacing.subCardRadius)
+                                ) {
+                                    Column(modifier = Modifier.padding(pillCardPadding)) {
+                                        val aponCount = deductions.count { it.type == "APON_BAZAR" }
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            AutoFitSingleLineText(
+                                                text = stringResource(R.string.apon_bazar),
+                                                maxFontSize = pillTitleSize,
+                                                minFontSize = 7.5.sp,
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .padding(end = spacing.rowGapSm),
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                            if (aponCount > 0) {
+                                                AutoFitSingleLineText(
+                                                    text = stringResource(
+                                                        R.string.count_times_fmt,
+                                                        LaborLawCalculator.formatNumber(aponCount.toDouble(), isBnDigits, 0)
+                                                    ),
+                                                    maxFontSize = spacing.adaptiveSp(11f, 9.5f, 9f),
+                                                    minFontSize = 7.5.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = MaterialTheme.colorScheme.error
+                                                )
+                                            }
+                                        }
+                                        Spacer(modifier = Modifier.height(spacing.rowGapSm))
+                                        AutoFitSingleLineText(
+                                            text = if (summary.aponBazarDeduction > 0) {
+                                                "- " + LaborLawCalculator.formatCurrency(summary.aponBazarDeduction, isBnDigits)
+                                            } else {
+                                                LaborLawCalculator.formatCurrency(0.0, isBnDigits)
+                                            },
+                                            fontWeight = FontWeight.Bold,
+                                            maxFontSize = pillValueSize,
+                                            minFontSize = 9.sp,
+                                            color = if (summary.aponBazarDeduction > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            }
+
+                            if (summary.absentDeduction > 0.0 || summary.absentDays > 0) {
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(spacing.subCardRadius),
+                                    color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f)
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = spacing.subCardPadding, vertical = 8.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        AutoFitSingleLineText(
+                                            text = "${stringResource(R.string.home_absent_deduction_short)} (${LaborLawCalculator.formatNumber(summary.absentDays.toDouble(), isBnDigits, 0)} ${stringResource(R.string.days_unit)})",
+                                            maxFontSize = pillTitleSize,
+                                            minFontSize = 8.5.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        AutoFitSingleLineText(
+                                            text = "- ${LaborLawCalculator.formatCurrency(summary.absentDeduction, isBnDigits)}",
+                                            maxFontSize = pillValueSize,
+                                            minFontSize = 9.5.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.error
                                         )
                                     }
                                 }
-                                Spacer(modifier = Modifier.height(spacing.rowGapSm))
-                                AutoFitSingleLineText(
-                                    text = if (summary.advanceDeduction > 0) {
-                                        "- " + LaborLawCalculator.formatCurrency(summary.advanceDeduction, isBnDigits)
-                                    } else {
-                                        LaborLawCalculator.formatCurrency(0.0, isBnDigits)
-                                    },
-                                    fontWeight = FontWeight.Bold,
-                                    maxFontSize = pillValueSize,
-                                    minFontSize = 9.sp,
-                                    color = if (summary.advanceDeduction > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-
-                        // Apon Bazar Pill
-                        Card(
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = spacing.minTouchTarget)
-                                .clickable { selectedDeductionListType = "APON_BAZAR" },
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            shape = RoundedCornerShape(spacing.subCardRadius)
-                        ) {
-                            Column(modifier = Modifier.padding(pillCardPadding)) {
-                                val aponCount = deductions.count { it.type == "APON_BAZAR" }
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    AutoFitSingleLineText(
-                                        text = stringResource(R.string.apon_bazar),
-                                        maxFontSize = pillTitleSize,
-                                        minFontSize = 7.5.sp,
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .padding(end = spacing.rowGapSm),
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    if (aponCount > 0) {
-                                        AutoFitSingleLineText(
-                                            text = stringResource(
-                                                R.string.count_times_fmt,
-                                                LaborLawCalculator.formatNumber(aponCount.toDouble(), isBnDigits, 0)
-                                            ),
-                                            maxFontSize = spacing.adaptiveSp(11f, 9.5f, 9f),
-                                            minFontSize = 7.5.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.error
-                                        )
-                                    }
-                                }
-                                Spacer(modifier = Modifier.height(spacing.rowGapSm))
-                                AutoFitSingleLineText(
-                                    text = if (summary.aponBazarDeduction > 0) {
-                                        "- " + LaborLawCalculator.formatCurrency(summary.aponBazarDeduction, isBnDigits)
-                                    } else {
-                                        LaborLawCalculator.formatCurrency(0.0, isBnDigits)
-                                    },
-                                    fontWeight = FontWeight.Bold,
-                                    maxFontSize = pillValueSize,
-                                    minFontSize = 9.sp,
-                                    color = if (summary.aponBazarDeduction > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
                             }
                         }
                     }

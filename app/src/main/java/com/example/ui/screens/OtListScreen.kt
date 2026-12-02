@@ -11,6 +11,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -24,12 +25,18 @@ import com.example.R
 import com.example.data.model.OvertimeRecord
 import com.example.ui.components.AutoFitSingleLineText
 import com.example.ui.components.EarnedLeaveCompactCard
+import com.example.ui.components.OtCalendarGridCard
+import com.example.ui.components.OtDisplayModeSwitcher
+import com.example.ui.components.OtFilterChipsRow
 import com.example.ui.theme.NightBlue
 import com.example.ui.theme.SuccessGreen
 import com.example.ui.theme.WarningOrange
 import com.example.util.EarnedLeaveSummary
 import com.example.util.LaborLawCalculator
 import com.example.util.LanguageManager
+import com.example.util.OtCalendarHelper
+import com.example.util.OtFilterCategory
+import com.example.util.OtListDisplayMode
 import com.example.util.ResponsiveUtils
 
 @Composable
@@ -49,13 +56,20 @@ fun OtListScreen(
     onDeleteClick: (Long) -> Unit,
     onSetMonthLock: (Boolean) -> Unit = {},
     annualEarnedLeave: EarnedLeaveSummary = EarnedLeaveSummary(),
-    onOpenServiceBenefit: (() -> Unit)? = null
+    onOpenServiceBenefit: (() -> Unit)? = null,
+    onAddForDate: (String) -> Unit = { _ -> onAddClick() },
+    onOpenShareCard: (() -> Unit)? = null
 ) {
     val isBnDigits = LanguageManager.isBengaliDigits(lang)
     val spacing = ResponsiveUtils.rememberAppSpacing()
     var recordToDelete by remember { mutableStateOf<Long?>(null) }
     var showLockedInfoDialog by remember { mutableStateOf(false) }
     var showUnlockConfirmDialog by remember { mutableStateOf(false) }
+    var displayMode by rememberSaveable { mutableStateOf(OtListDisplayMode.LIST) }
+    var selectedFilter by rememberSaveable { mutableStateOf(OtFilterCategory.ALL) }
+    val filteredRecords = remember(records, selectedFilter) {
+        OtCalendarHelper.filterRecords(records, selectedFilter)
+    }
 
     val currentCalendarYm = remember {
         java.text.SimpleDateFormat("yyyy-MM", java.util.Locale.US).format(java.util.Date())
@@ -244,6 +258,34 @@ fun OtListScreen(
                                 )
                             }
                         }
+
+                        Spacer(modifier = Modifier.height(spacing.rowGapMd))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(spacing.gridGap),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            OtDisplayModeSwitcher(
+                                displayMode = displayMode,
+                                onSelectMode = { displayMode = it },
+                                modifier = Modifier.weight(1f)
+                            )
+                            if (onOpenShareCard != null) {
+                                FilledTonalIconButton(
+                                    onClick = onOpenShareCard,
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .testTag("ot_list_share_card_btn")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Share,
+                                        contentDescription = stringResource(R.string.share_summary_card_btn),
+                                        modifier = Modifier.size(spacing.iconMd)
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -259,7 +301,48 @@ fun OtListScreen(
                 }
             }
 
-            if (records.isEmpty()) {
+            item(key = "ot_list_filter_chips") {
+                Column(verticalArrangement = Arrangement.spacedBy(spacing.rowGapSm)) {
+                    OtFilterChipsRow(
+                        selectedFilter = selectedFilter,
+                        onSelectFilter = { selectedFilter = it }
+                    )
+                    if (selectedFilter != OtFilterCategory.ALL) {
+                        val filteredHours = filteredRecords.sumOf { it.otHours }
+                        Text(
+                            text = stringResource(
+                                R.string.filter_summary_fmt,
+                                LaborLawCalculator.formatNumber(filteredRecords.size.toDouble(), isBnDigits, 0),
+                                LaborLawCalculator.formatNumber(filteredHours, isBnDigits)
+                            ),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(horizontal = 4.dp)
+                        )
+                    }
+                }
+            }
+
+            if (displayMode == OtListDisplayMode.CALENDAR) {
+                item(key = "ot_list_calendar_grid") {
+                    OtCalendarGridCard(
+                        yearMonth = selectedMonth,
+                        records = records,
+                        selectedFilter = selectedFilter,
+                        isBnDigits = isBnDigits,
+                        onDayCellClick = { cell ->
+                            if (isLocked) {
+                                showLockedInfoDialog = true
+                            } else if (cell.record != null) {
+                                onEditClick(cell.record)
+                            } else {
+                                onAddForDate(cell.dateStr)
+                            }
+                        }
+                    )
+                }
+            } else if (records.isEmpty()) {
                 item {
                     Box(
                         modifier = Modifier
@@ -292,8 +375,42 @@ fun OtListScreen(
                         }
                     }
                 }
+            } else if (filteredRecords.isEmpty()) {
+                item {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = spacing.emptyStateVertical),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(spacing.rowGapSm)
+                        ) {
+                            Icon(
+                                Icons.Default.FilterListOff,
+                                contentDescription = null,
+                                modifier = Modifier.size(spacing.avatarSize),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+                            )
+                            AutoFitSingleLineText(
+                                text = stringResource(R.string.filter_empty_msg),
+                                style = MaterialTheme.typography.titleSmall,
+                                maxFontSize = spacing.adaptiveSp(15f, 13.5f, 12.5f),
+                                minFontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            TextButton(
+                                onClick = { selectedFilter = OtFilterCategory.ALL },
+                                modifier = Modifier.heightIn(min = 48.dp)
+                            ) {
+                                Text(stringResource(R.string.filter_all))
+                            }
+                        }
+                    }
+                }
             } else {
-                items(records, key = { it.id }) { record ->
+                items(filteredRecords, key = { it.id }) { record ->
                     Card(
                         shape = RoundedCornerShape(spacing.subCardRadius),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),

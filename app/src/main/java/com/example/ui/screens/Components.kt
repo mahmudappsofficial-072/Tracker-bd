@@ -45,6 +45,8 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.model.OvertimeRecord
 import com.example.ui.components.AutoFitSingleLineText
+import com.example.ui.theme.NightBlue
+import com.example.ui.theme.SuccessGreen
 import com.example.ui.theme.WarningOrange
 import com.example.util.LaborLawCalculator
 import com.example.util.LanguageManager
@@ -518,13 +520,21 @@ fun QuickOtEntryDialog(
     }
     var hoursText by remember {
         mutableStateOf(
-            if (initialRecord != null) LaborLawCalculator.formatEditableNumber(initialRecord.otHours) else ""
+            if (initialRecord != null && initialRecord.id != 0L) {
+                LaborLawCalculator.formatEditableNumber(initialRecord.otHours)
+            } else {
+                ""
+            }
         )
     }
     var hasNightBill by remember { mutableStateOf(initialRecord?.hasNightBill ?: false) }
     var hasTiffinBill by remember { mutableStateOf(initialRecord?.hasTiffinBill ?: false) }
     var isHoliday by remember { mutableStateOf(initialRecord?.isHoliday ?: false) }
     var note by remember { mutableStateOf(initialRecord?.note ?: "") }
+    var usePunchTimeMode by remember { mutableStateOf(false) }
+    var punchInMinutes by remember { mutableIntStateOf(com.example.util.PunchTimeOtCalculator.DEFAULT_IN_MINUTES) }
+    var punchOutMinutes by remember { mutableIntStateOf(com.example.util.PunchTimeOtCalculator.DEFAULT_OUT_MINUTES) }
+    var punchBreakMinutes by remember { mutableIntStateOf(com.example.util.PunchTimeOtCalculator.DEFAULT_BREAK_MINUTES) }
 
     // Warning dialog type: "SALARY", "NIGHT_BILL", "TIFFIN_BILL" or null
     var missingFieldWarning by remember { mutableStateOf<String?>(null) }
@@ -742,64 +752,336 @@ fun QuickOtEntryDialog(
                         )
                     }
                 } else {
-                    Text(
-                        text = stringResource(R.string.quick_ot_hours_label),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    val context = LocalContext.current
                     val hrsShort = stringResource(R.string.hours_short)
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(spacing.rowGapSm)
+
+                    // Mode Switcher: Quick Hours | Punch Time
+                    Surface(
+                        shape = RoundedCornerShape(spacing.cardRadius),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("ot_entry_mode_switcher")
                     ) {
-                        presetHours.take(4).forEach { h ->
-                            AssistChip(
-                                modifier = Modifier.weight(1f),
-                                onClick = {
-                                    hideKeyboard()
-                                    hoursText = h.toInt().toString()
-                                },
-                                label = {
-                                    AutoFitSingleLineText(
-                                        text = "${LaborLawCalculator.formatNumber(h, isBnDigits, 0)} $hrsShort",
-                                        maxFontSize = 11.sp,
-                                        minFontSize = 7.5.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        textAlign = TextAlign.Center,
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
-                                },
-                                colors = AssistChipDefaults.assistChipColors(
-                                    containerColor = if (parsedHours == h) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
-                                )
-                            )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            listOf(
+                                false to stringResource(R.string.ot_mode_quick_hours),
+                                true to stringResource(R.string.ot_mode_punch_time)
+                            ).forEach { (isPunch, label) ->
+                                val selected = usePunchTimeMode == isPunch
+                                Surface(
+                                    shape = RoundedCornerShape(spacing.subCardRadius),
+                                    color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .heightIn(min = 42.dp)
+                                        .clickable {
+                                            hideKeyboard()
+                                            usePunchTimeMode = isPunch
+                                        }
+                                        .testTag(if (isPunch) "ot_mode_punch_tab" else "ot_mode_quick_tab")
+                                ) {
+                                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) {
+                                        AutoFitSingleLineText(
+                                            text = label,
+                                            fontWeight = FontWeight.Bold,
+                                            maxFontSize = 13.sp,
+                                            minFontSize = 9.sp,
+                                            color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(spacing.rowGapSm)
-                    ) {
-                        presetHours.drop(4).forEach { h ->
-                            AssistChip(
-                                modifier = Modifier.weight(1f),
-                                onClick = {
-                                    hideKeyboard()
-                                    hoursText = h.toInt().toString()
-                                },
-                                label = {
-                                    AutoFitSingleLineText(
-                                        text = "${LaborLawCalculator.formatNumber(h, isBnDigits, 0)} $hrsShort",
-                                        maxFontSize = 11.sp,
-                                        minFontSize = 7.5.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        textAlign = TextAlign.Center,
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
-                                },
-                                colors = AssistChipDefaults.assistChipColors(
-                                    containerColor = if (parsedHours == h) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
-                                )
+
+                    if (usePunchTimeMode) {
+                        val isHolidayDuty = isHoliday || selectedShift == ShiftType.HOLIDAY.code || selectedShift == ShiftType.WEEKLY_OFF.code
+                        val punchResult = remember(punchInMinutes, punchOutMinutes, punchBreakMinutes, isHolidayDuty) {
+                            com.example.util.PunchTimeOtCalculator.calculateFromPunchTime(
+                                inMinutes = punchInMinutes,
+                                outMinutes = punchOutMinutes,
+                                breakMinutes = punchBreakMinutes,
+                                regularDutyMinutes = com.example.util.PunchTimeOtCalculator.DEFAULT_REGULAR_DUTY_MINUTES,
+                                isHolidayOrWeeklyOff = isHolidayDuty
                             )
+                        }
+
+                        Surface(
+                            shape = RoundedCornerShape(spacing.cardRadius),
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("punch_time_calculator_card")
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(spacing.subCardPadding),
+                                verticalArrangement = Arrangement.spacedBy(spacing.rowGapMd)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(spacing.gridGap)
+                                ) {
+                                    // Punch In Time Picker Card
+                                    Surface(
+                                        shape = RoundedCornerShape(spacing.subCardRadius),
+                                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .heightIn(min = spacing.minTouchTarget)
+                                            .clickable {
+                                                hideKeyboard()
+                                                android.app.TimePickerDialog(
+                                                    context,
+                                                    { _, hour, minute ->
+                                                        punchInMinutes = hour * 60 + minute
+                                                    },
+                                                    punchInMinutes / 60,
+                                                    punchInMinutes % 60,
+                                                    false
+                                                ).show()
+                                            }
+                                            .testTag("punch_in_time_btn")
+                                    ) {
+                                        Column(
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                                        ) {
+                                            AutoFitSingleLineText(
+                                                text = stringResource(R.string.punch_in_time_label),
+                                                maxFontSize = 11.sp,
+                                                minFontSize = 8.sp,
+                                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                                            )
+                                            AutoFitSingleLineText(
+                                                text = com.example.util.PunchTimeOtCalculator.formatTime12h(punchInMinutes, isBnDigits),
+                                                maxFontSize = 15.sp,
+                                                minFontSize = 11.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.primary
+                                            )
+                                        }
+                                    }
+
+                                    // Punch Out Time Picker Card
+                                    Surface(
+                                        shape = RoundedCornerShape(spacing.subCardRadius),
+                                        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .heightIn(min = spacing.minTouchTarget)
+                                            .clickable {
+                                                hideKeyboard()
+                                                android.app.TimePickerDialog(
+                                                    context,
+                                                    { _, hour, minute ->
+                                                        punchOutMinutes = hour * 60 + minute
+                                                    },
+                                                    punchOutMinutes / 60,
+                                                    punchOutMinutes % 60,
+                                                    false
+                                                ).show()
+                                            }
+                                            .testTag("punch_out_time_btn")
+                                    ) {
+                                        Column(
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                                        ) {
+                                            AutoFitSingleLineText(
+                                                text = stringResource(R.string.punch_out_time_label),
+                                                maxFontSize = 11.sp,
+                                                minFontSize = 8.sp,
+                                                color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f)
+                                            )
+                                            AutoFitSingleLineText(
+                                                text = com.example.util.PunchTimeOtCalculator.formatTime12h(punchOutMinutes, isBnDigits),
+                                                maxFontSize = 15.sp,
+                                                minFontSize = 11.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                                            )
+                                        }
+                                    }
+                                }
+
+                                // Break / Lunch Selector
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(
+                                        text = stringResource(R.string.punch_break_label),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(spacing.rowGapSm)
+                                    ) {
+                                        listOf(
+                                            0 to stringResource(R.string.punch_break_none),
+                                            30 to stringResource(R.string.punch_break_30),
+                                            60 to stringResource(R.string.punch_break_60)
+                                        ).forEach { (mins, breakLabel) ->
+                                            FilterChip(
+                                                selected = punchBreakMinutes == mins,
+                                                onClick = { punchBreakMinutes = mins },
+                                                label = {
+                                                    AutoFitSingleLineText(
+                                                        text = breakLabel,
+                                                        maxFontSize = 11.sp,
+                                                        minFontSize = 8.sp,
+                                                        textAlign = TextAlign.Center,
+                                                        modifier = Modifier.fillMaxWidth()
+                                                    )
+                                                },
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                        }
+                                    }
+                                }
+
+                                // Live Breakdown Summary Pill
+                                val spanText = com.example.util.PunchTimeOtCalculator.formatDurationCompact(punchResult.totalSpanMinutes, isBnDigits)
+                                val breakText = com.example.util.PunchTimeOtCalculator.formatDurationCompact(punchResult.breakMinutes, isBnDigits)
+                                val otHoursDisplay = LaborLawCalculator.formatNumber(punchResult.otHours, isBnDigits, 2)
+                                Surface(
+                                    shape = RoundedCornerShape(spacing.subCardRadius),
+                                    color = if (punchResult.otHours > 0.0) SuccessGreen.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(10.dp),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        AutoFitSingleLineText(
+                                            text = stringResource(R.string.punch_summary_fmt, spanText, breakText, otHoursDisplay),
+                                            fontWeight = FontWeight.Bold,
+                                            maxFontSize = 13.sp,
+                                            minFontSize = 9.sp,
+                                            color = if (punchResult.otHours > 0.0) SuccessGreen else MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        if (punchResult.isCrossMidnight) {
+                                            Text(
+                                                text = stringResource(R.string.punch_midnight_cross_hint),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = NightBlue
+                                            )
+                                        } else if (punchResult.suggestTiffinBill) {
+                                            Text(
+                                                text = stringResource(R.string.punch_tiffin_suggested_hint),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = WarningOrange
+                                            )
+                                        } else if (punchResult.hasValidSpan && punchResult.otHours <= 0.0) {
+                                            Text(
+                                                text = stringResource(R.string.punch_zero_ot_hint),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    }
+                                }
+
+                                Button(
+                                    onClick = {
+                                        hideKeyboard()
+                                        hoursText = LaborLawCalculator.formatEditableNumber(punchResult.otHours)
+                                        if (punchResult.suggestNightShift) {
+                                            selectedShift = ShiftType.NIGHT.code
+                                            if ((profile?.nightBillRate ?: 0.0) > 0.0) {
+                                                hasNightBill = true
+                                            }
+                                        }
+                                        if (punchResult.suggestTiffinBill && (profile?.tiffinBillRate ?: 0.0) > 0.0) {
+                                            hasTiffinBill = true
+                                        }
+                                        if (note.isBlank()) {
+                                            note = com.example.util.PunchTimeOtCalculator.formatPunchNoteSummary(punchInMinutes, punchOutMinutes)
+                                        }
+                                    },
+                                    enabled = punchResult.hasValidSpan,
+                                    shape = RoundedCornerShape(spacing.subCardRadius),
+                                    contentPadding = spacing.compactButtonContentPadding,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = spacing.minTouchTarget)
+                                        .testTag("apply_punch_ot_btn")
+                                ) {
+                                    Icon(Icons.Default.AutoFixHigh, contentDescription = null, modifier = Modifier.size(spacing.iconMd))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    AutoFitSingleLineText(
+                                        text = stringResource(R.string.punch_apply_btn),
+                                        fontWeight = FontWeight.Bold,
+                                        maxFontSize = 13.5.sp,
+                                        minFontSize = 9.5.sp
+                                    )
+                                }
+                            }
+                        }
+                    } else {
+                        Text(
+                            text = stringResource(R.string.quick_ot_hours_label),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(spacing.rowGapSm)
+                        ) {
+                            presetHours.take(4).forEach { h ->
+                                AssistChip(
+                                    modifier = Modifier.weight(1f),
+                                    onClick = {
+                                        hideKeyboard()
+                                        hoursText = h.toInt().toString()
+                                    },
+                                    label = {
+                                        AutoFitSingleLineText(
+                                            text = "${LaborLawCalculator.formatNumber(h, isBnDigits, 0)} $hrsShort",
+                                            maxFontSize = 11.sp,
+                                            minFontSize = 7.5.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            textAlign = TextAlign.Center,
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                    },
+                                    colors = AssistChipDefaults.assistChipColors(
+                                        containerColor = if (parsedHours == h) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
+                                    )
+                                )
+                            }
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(spacing.rowGapSm)
+                        ) {
+                            presetHours.drop(4).forEach { h ->
+                                AssistChip(
+                                    modifier = Modifier.weight(1f),
+                                    onClick = {
+                                        hideKeyboard()
+                                        hoursText = h.toInt().toString()
+                                    },
+                                    label = {
+                                        AutoFitSingleLineText(
+                                            text = "${LaborLawCalculator.formatNumber(h, isBnDigits, 0)} $hrsShort",
+                                            maxFontSize = 11.sp,
+                                            minFontSize = 7.5.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            textAlign = TextAlign.Center,
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                    },
+                                    colors = AssistChipDefaults.assistChipColors(
+                                        containerColor = if (parsedHours == h) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
+                                    )
+                                )
+                            }
                         }
                     }
 

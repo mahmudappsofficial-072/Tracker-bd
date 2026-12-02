@@ -374,6 +374,10 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
         return monthlySalaryDao.getSettingsForMonth(yearMonth)
     }
 
+    fun getAllMonthlySalarySettings(): Flow<List<com.example.data.model.MonthlySalarySettings>> {
+        return monthlySalaryDao.getAllSettingsFlow()
+    }
+
     suspend fun getMonthlySalarySettingsOnce(yearMonth: String): com.example.data.model.MonthlySalarySettings? {
         return monthlySalaryDao.getSettingsForMonthOnce(yearMonth)
     }
@@ -726,6 +730,9 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
             trashDao.clearAllTrash()
             clearAllTombstones()
             clearAllSyncPrefs()
+            resolveContext()?.let { ctx ->
+                com.example.util.FestivalBonusStore.clearAll(ctx)
+            }
             scheduleTrashAutoDelete()
             refreshSmartReminders()
 

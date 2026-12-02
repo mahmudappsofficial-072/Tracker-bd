@@ -912,4 +912,97 @@
     <string name="ledger_empty_hint">لا توجد مصاريف مسجلة بعد. أضف مصاريفك أعلاه.</string>
     <string name="ledger_delete_cd">حذف السجل</string>
     <string name="ledger_default_item_name">مصروف يومي</string>
+
+    <!-- Punch-Time Auto OT -->
+    <string name="ot_mode_quick_hours">ساعات سريعة</string>
+    <string name="ot_mode_punch_time">وقت الحضور</string>
+    <string name="punch_in_time_label">وقت الدخول</string>
+    <string name="punch_out_time_label">وقت الخروج</string>
+    <string name="punch_break_label">الاستراحة</string>
+    <string name="punch_break_none">0 د</string>
+    <string name="punch_break_30">30 د</string>
+    <string name="punch_break_60">1 س</string>
+    <string name="punch_duty_hours_fmt">%1$d س دوام أساسي</string>
+    <string name="punch_summary_fmt">الإجمالي %1$s • استراحة %2$s • إضافي %3$s س</string>
+    <string name="punch_midnight_cross_hint">تم اكتشاف وردية ليلية عبر منتصف الليل</string>
+    <string name="punch_tiffin_suggested_hint">عمل بعد 9 مساءً — يُقترح بدل وجبة</string>
+    <string name="punch_zero_ot_hint">ساعات العمل لم تتجاوز الدوام الأساسي</string>
+    <string name="punch_apply_btn">استخدام الساعات المحسوبة</string>
+
+    <!-- OT Calendar Grid & Shift Filters -->
+    <string name="ot_view_list">قائمة</string>
+    <string name="ot_view_calendar">تقويم</string>
+    <string name="filter_all">الكل</string>
+    <string name="filter_overtime">أيام الإضافي</string>
+    <string name="filter_night">ليلي</string>
+    <string name="filter_holiday">عطلة</string>
+    <string name="filter_absent">غائب</string>
+    <string name="filter_leave">إجازة</string>
+    <string name="filter_weekly_off">عطلة أسبوعية</string>
+    <string name="filter_summary_fmt">عرض %1$s يوم • %2$s ساعة</string>
+    <string name="filter_empty_msg">لا توجد سجلات تطابق هذا الفلتر</string>
+    <string name="calendar_tap_hint">اضغط على أي تاريخ للتسجيل أو التعديل</string>
+    <string name="weekday_sun_short">أحد</string>
+    <string name="weekday_mon_short">إثن</string>
+    <string name="weekday_tue_short">ثلا</string>
+    <string name="weekday_wed_short">أرب</string>
+    <string name="weekday_thu_short">خمي</string>
+    <string name="weekday_fri_short">جمع</string>
+    <string name="weekday_sat_short">سبت</string>
+
+    <!-- Home Screen Simplification -->
+    <string name="home_section_earnings_allowances">البدلات والإضافات</string>
+    <string name="home_section_deductions_adj">الخصومات والسلف</string>
+    <string name="home_absent_deduction_short">خصم الغياب</string>
+    <string name="home_expand_more">التفاصيل</string>
+    <string name="home_collapse_less">مختصر</string>
+
+    <!-- Annual Analytics & Eid Bonus Tracker -->
+    <string name="annual_chart_title">مقارنة الدخل والإضافي السنوية</string>
+    <string name="annual_chart_income_tab">الدخل</string>
+    <string name="annual_chart_ot_tab">ساعات الإضافي</string>
+    <string name="annual_chart_empty">لا توجد سجلات لعام %1$s بعد</string>
+    <string name="annual_chart_tap_hint">اضغط على عمود أي شهر لعرض التفاصيل</string>
+    <string name="annual_chart_total_fmt">إجمالي العام: %1$s</string>
+    <string name="annual_chart_month_detail_fmt">%1$s • %2$s • %3$s س إضافي</string>
+    <string name="annual_chart_jump_btn">فتح الشهر</string>
+    <string name="festival_bonus_title">مكافأة العيد والمناسبات</string>
+    <string name="festival_bonus_subtitle">احسب وأضف مكافأة العيد إلى راتب هذا الشهر</string>
+    <string name="festival_type_fitr">عيد الفطر</string>
+    <string name="festival_type_adha">عيد الأضحى</string>
+    <string name="festival_type_other">مناسبة أخرى</string>
+    <string name="festival_base_basic">الأساسي (قانون)</string>
+    <string name="festival_base_gross">الإجمالي</string>
+    <string name="festival_base_custom">مبلغ مخصص</string>
+    <string name="festival_service_months_fmt">مدة الخدمة: %1$s شهر</string>
+    <string name="festival_bonus_percent_fmt">نسبة المكافأة: %1$s%%</string>
+    <string name="festival_custom_amount_label">مبلغ المكافأة المخصص</string>
+    <string name="festival_calculated_bonus_fmt">قيمة المكافأة: %1$s</string>
+    <string name="festival_add_edit_btn">تعيين المكافأة</string>
+    <string name="festival_active_badge">مضافة للقسيمة</string>
+    <string name="festival_save_btn">تطبيق على الشهر</string>
+    <string name="festival_remove_btn">إزالة</string>
+    <string name="pdf_festival_bonus_row">مكافأة العيد / المناسبة</string>
+
+    <!-- PDF Upgrade & Weekly/Monthly Share Card -->
+    <string name="share_summary_card_btn">بطاقة مشاركة</string>
+    <string name="share_sheet_title">مشاركة ملخص العمل</string>
+    <string name="share_period_monthly">ملخص شهري</string>
+    <string name="share_period_weekly">آخر 7 أيام</string>
+    <string name="share_as_image_btn">مشاركة صورة</string>
+    <string name="share_as_text_btn">مشاركة نص</string>
+    <string name="share_card_subtitle_weekly">ملخص العمل والإضافي الأسبوعي</string>
+    <string name="share_card_subtitle_monthly">ملخص الراتب والإضافي الشهري</string>
+    <string name="share_card_date_range_fmt">الفترة: %1$s</string>
+    <string name="share_card_no_entries">لا توجد سجلات لهذه الفترة بعد.</string>
+    <string name="pdf_kpi_total_earnings">إجمالي الدخل</string>
+    <string name="pdf_kpi_total_deductions">الخصومات</string>
+    <string name="pdf_kpi_net_payable">صافي المستحق</string>
+
+    <!-- Profile & Settings Clean Grouping -->
+    <string name="profile_group_identity">١. الهوية والحساب</string>
+    <string name="profile_group_salary">٢. قواعد الراتب والعمل</string>
+    <string name="settings_security_reminders_section">الخصوصية والتنبيهات</string>
+    <string name="settings_reminders_row_title">تنبيهات الإضافي وسلة المحذوفات</string>
+    <string name="settings_reminders_row_sub">تنبيه يومي 9 مساءً وحذف تلقائي بعد 30 يوماً</string>
 </resources>

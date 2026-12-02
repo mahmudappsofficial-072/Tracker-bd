@@ -912,4 +912,97 @@
     <string name="ledger_empty_hint">अभी कोई खर्च दर्ज नहीं है। ऊपर दैनिक खर्च जोड़ें।</string>
     <string name="ledger_delete_cd">प्रविष्टि हटाएं</string>
     <string name="ledger_default_item_name">दैनिक खर्च</string>
+
+    <!-- Punch-Time Auto OT -->
+    <string name="ot_mode_quick_hours">त्वरित घंटे</string>
+    <string name="ot_mode_punch_time">पंच समय</string>
+    <string name="punch_in_time_label">इन समय</string>
+    <string name="punch_out_time_label">आउट समय</string>
+    <string name="punch_break_label">ब्रेक / लंच</string>
+    <string name="punch_break_none">0 मि.</string>
+    <string name="punch_break_30">30 मि.</string>
+    <string name="punch_break_60">1 घंटा</string>
+    <string name="punch_duty_hours_fmt">%1$d घं. नियमित ड्यूटी</string>
+    <string name="punch_summary_fmt">कुल %1$s • ब्रेक %2$s • ओटी %3$s घं.</string>
+    <string name="punch_midnight_cross_hint">मध्यरात्रि के बाद की नाइट शिफ्ट मिली</string>
+    <string name="punch_tiffin_suggested_hint">रात 9 बजे के बाद ड्यूटी — टिफिन बिल सुझाया गया</string>
+    <string name="punch_zero_ot_hint">काम का समय नियमित ड्यूटी से अधिक नहीं है</string>
+    <string name="punch_apply_btn">गणना किए गए घंटे भरें</string>
+
+    <!-- OT Calendar Grid & Shift Filters -->
+    <string name="ot_view_list">सूची</string>
+    <string name="ot_view_calendar">कैलेंडर</string>
+    <string name="filter_all">सभी</string>
+    <string name="filter_overtime">ओटी दिन</string>
+    <string name="filter_night">नाइट</string>
+    <string name="filter_holiday">छुट्टी कार्य</string>
+    <string name="filter_absent">अनुपस्थित</string>
+    <string name="filter_leave">अवकाश</string>
+    <string name="filter_weekly_off">साप्ताहिक छुट्टी</string>
+    <string name="filter_summary_fmt">%1$s दिन दिखाए जा रहे हैं • %2$s घंटे</string>
+    <string name="filter_empty_msg">इस फ़िल्टर से कोई प्रविष्टि नहीं मिली</string>
+    <string name="calendar_tap_hint">ओटी जोड़ने या संपादित करने के लिए तिथि पर टैप करें</string>
+    <string name="weekday_sun_short">रवि</string>
+    <string name="weekday_mon_short">सोम</string>
+    <string name="weekday_tue_short">मंगल</string>
+    <string name="weekday_wed_short">बुध</string>
+    <string name="weekday_thu_short">गुरु</string>
+    <string name="weekday_fri_short">शुक्र</string>
+    <string name="weekday_sat_short">शनि</string>
+
+    <!-- Home Screen Simplification -->
+    <string name="home_section_earnings_allowances">भत्ते और अतिरिक्त आय</string>
+    <string name="home_section_deductions_adj">कटौती और अग्रिम</string>
+    <string name="home_absent_deduction_short">अनुपस्थिति कटौती</string>
+    <string name="home_expand_more">विवरण</string>
+    <string name="home_collapse_less">संक्षिप्त</string>
+
+    <!-- Annual Analytics & Eid Bonus Tracker -->
+    <string name="annual_chart_title">वार्षिक आय और ओटी तुलना</string>
+    <string name="annual_chart_income_tab">आय</string>
+    <string name="annual_chart_ot_tab">ओटी घंटे</string>
+    <string name="annual_chart_empty">%1$s के लिए अभी कोई रिकॉर्ड नहीं है</string>
+    <string name="annual_chart_tap_hint">विवरण देखने के लिए किसी महीने के बार पर टैप करें</string>
+    <string name="annual_chart_total_fmt">वार्षिक कुल: %1$s</string>
+    <string name="annual_chart_month_detail_fmt">%1$s • %2$s • %3$s घं. ओटी</string>
+    <string name="annual_chart_jump_btn">महीना खोलें</string>
+    <string name="festival_bonus_title">ईद और त्योहार बोनस</string>
+    <string name="festival_bonus_subtitle">इस महीने के वेतन में ईद या त्योहार बोनस जोड़ें</string>
+    <string name="festival_type_fitr">ईद-उल-फितर</string>
+    <string name="festival_type_adha">ईद-उल-अजहा</string>
+    <string name="festival_type_other">अन्य त्योहार</string>
+    <string name="festival_base_basic">बेसिक (कानून)</string>
+    <string name="festival_base_gross">ग्रॉस</string>
+    <string name="festival_base_custom">कस्टम राशि</string>
+    <string name="festival_service_months_fmt">सेवा अवधि: %1$s माह</string>
+    <string name="festival_bonus_percent_fmt">बोनस दर: %1$s%%</string>
+    <string name="festival_custom_amount_label">कस्टम बोनस राशि</string>
+    <string name="festival_calculated_bonus_fmt">बोनस राशि: %1$s</string>
+    <string name="festival_add_edit_btn">बोनस सेट करें</string>
+    <string name="festival_active_badge">स्लिप में जोड़ा गया</string>
+    <string name="festival_save_btn">महीने में लागू करें</string>
+    <string name="festival_remove_btn">हटाएं</string>
+    <string name="pdf_festival_bonus_row">ईद / त्योहार बोनस</string>
+
+    <!-- PDF Upgrade & Weekly/Monthly Share Card -->
+    <string name="share_summary_card_btn">शेयर कार्ड</string>
+    <string name="share_sheet_title">कार्य सारांश साझा करें</string>
+    <string name="share_period_monthly">मासिक</string>
+    <string name="share_period_weekly">पिछले 7 दिन</string>
+    <string name="share_as_image_btn">इमेज शेयर करें</string>
+    <string name="share_as_text_btn">टेक्स्ट शेयर करें</string>
+    <string name="share_card_subtitle_weekly">साप्ताहिक कार्य और ओटी सारांश</string>
+    <string name="share_card_subtitle_monthly">मासिक वेतन और ओटी सारांश</string>
+    <string name="share_card_date_range_fmt">अवधि: %1$s</string>
+    <string name="share_card_no_entries">इस अवधि के लिए अभी कोई प्रविष्टि नहीं है।</string>
+    <string name="pdf_kpi_total_earnings">कुल आय</string>
+    <string name="pdf_kpi_total_deductions">कुल कटौती</string>
+    <string name="pdf_kpi_net_payable">शुद्ध देय वेतन</string>
+
+    <!-- Profile & Settings Clean Grouping -->
+    <string name="profile_group_identity">1. पहचान और खाता</string>
+    <string name="profile_group_salary">2. वेतन और ड्यूटी नियम</string>
+    <string name="settings_security_reminders_section">गोपनीयता और रिमाइंडर</string>
+    <string name="settings_reminders_row_title">ओटी प्रविष्टि और ट्रैश अलर्ट</string>
+    <string name="settings_reminders_row_sub">रात 9 बजे ओटी रिमाइंडर और 30-दिन ट्रैश सफाई सक्रिय</string>
 </resources>

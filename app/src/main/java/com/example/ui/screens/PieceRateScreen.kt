@@ -40,12 +40,16 @@ import androidx.compose.ui.unit.sp
 import com.example.BuildConfig
 import com.example.R
 import com.example.data.model.DeductionRecord
+import com.example.data.model.MonthlySalarySettings
 import com.example.data.model.OvertimeRecord
 import com.example.data.model.PieceRateRecord
 import com.example.data.model.UserProfile
+import com.example.ui.components.AnnualAnalyticsChartCard
 import com.example.ui.components.AutoFitSingleLineText
+import com.example.ui.components.FestivalBonusPaySlipCard
 import com.example.ui.theme.SuccessGreen
 import com.example.ui.viewmodel.MonthlySummaryState
+import com.example.util.FestivalBonusEntry
 import com.example.util.GeneralInterstitialAdManager
 import com.example.util.InterstitialAdGatePolicy
 import com.example.util.LaborLawCalculator
@@ -70,7 +74,16 @@ fun PieceRateScreen(
     requestedSubTabTriggerId: Int = 0,
     onConsumeRequestedSubTab: () -> Unit = {},
     otRecords: List<OvertimeRecord> = emptyList(),
-    deductions: List<DeductionRecord> = emptyList()
+    deductions: List<DeductionRecord> = emptyList(),
+    allOtRecords: List<OvertimeRecord> = emptyList(),
+    allPieceRecords: List<PieceRateRecord> = emptyList(),
+    allDeductions: List<DeductionRecord> = emptyList(),
+    allMonthSettings: List<MonthlySalarySettings> = emptyList(),
+    festivalBonusesByMonth: Map<String, FestivalBonusEntry> = emptyMap(),
+    onSaveFestivalBonus: (FestivalBonusEntry) -> Unit = {},
+    onRemoveFestivalBonus: (String) -> Unit = {},
+    onSelectMonth: (String) -> Unit = {},
+    onOpenShareCard: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val spacing = ResponsiveUtils.rememberAppSpacing()
@@ -86,6 +99,7 @@ fun PieceRateScreen(
             onConsumeRequestedSubTab()
         }
     }
+    var showLockedInfoDialog by remember { mutableStateOf(false) }
     var showUnlockConfirmDialog by remember { mutableStateOf(false) }
     val currentCalendarYm = remember {
         java.text.SimpleDateFormat("yyyy-MM", java.util.Locale.US).format(java.util.Date())
@@ -526,8 +540,53 @@ fun PieceRateScreen(
                                         )
                                     }
                                 }
+
+                                if (summary.festivalBonus > 0.0) {
+                                    Surface(
+                                        shape = RoundedCornerShape(spacing.subCardRadius),
+                                        color = SuccessGreen.copy(alpha = 0.08f),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = spacing.subCardPadding, vertical = 8.dp),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            AutoFitSingleLineText(
+                                                text = stringResource(R.string.pdf_festival_bonus_row),
+                                                fontWeight = FontWeight.SemiBold,
+                                                maxFontSize = 13.sp,
+                                                minFontSize = 9.5.sp,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            AutoFitSingleLineText(
+                                                text = "+ ${LaborLawCalculator.formatCurrency(summary.festivalBonus, isBnDigits)}",
+                                                fontWeight = FontWeight.Bold,
+                                                maxFontSize = 14.sp,
+                                                minFontSize = 10.sp,
+                                                color = SuccessGreen
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
+                    }
+
+                    item(key = "pay_slip_festival_bonus") {
+                        FestivalBonusPaySlipCard(
+                            yearMonth = selectedMonth,
+                            existingEntry = festivalBonusesByMonth[selectedMonth],
+                            basicSalary = summary.basicSalary,
+                            grossSalary = summary.grossSalary,
+                            isLocked = summary.isLocked,
+                            isBnDigits = isBnDigits,
+                            onLockedAttempt = { showLockedInfoDialog = true },
+                            onSaveBonus = onSaveFestivalBonus,
+                            onRemoveBonus = onRemoveFestivalBonus
+                        )
                     }
 
                     item {
@@ -666,124 +725,169 @@ fun PieceRateScreen(
                     }
 
                     item {
-                        OutlinedButton(
-                            onClick = {
-                                val lctx = LanguageManager.getLocalizedContext(context, lang)
-                                val gradePart = LanguageManager.formatDisplayGrade(context, displayGrade, lang)
-                                    .let { if (it.isNotBlank()) " ($it)" else "" }
-                                val metaIdDesignation = if (displayWorkerId.isNotBlank()) {
-                                    lctx.getString(R.string.slip_share_id_designation_fmt, displayWorkerId, displayDesignation, gradePart)
-                                } else {
-                                    lctx.getString(R.string.slip_share_designation_fmt, displayDesignation, gradePart)
-                                }
-                                val salarySection = if (summary.isCustomSalary) {
-                                    lctx.getString(
-                                        R.string.slip_share_total_salary_fmt,
-                                        LaborLawCalculator.formatCurrency(summary.basicSalary, isBnDigits)
-                                    )
-                                } else {
-                                    listOf(
-                                        lctx.getString(
-                                            R.string.slip_share_basic_salary_fmt,
-                                            LaborLawCalculator.formatCurrency(summary.basicSalary, isBnDigits)
-                                        ),
-                                        lctx.getString(
-                                            R.string.slip_share_house_rent_fmt,
-                                            LaborLawCalculator.formatCurrency(effHouseRent, isBnDigits)
-                                        ),
-                                        lctx.getString(
-                                            R.string.slip_share_medical_food_fmt,
-                                            LaborLawCalculator.formatCurrency(effMedical + effFood, isBnDigits)
-                                        )
-                                    ).joinToString("\n")
-                                }
-
-                                val lines = mutableListOf(
-                                    "📄 *$displayCompany*",
-                                    lctx.getString(R.string.slip_share_subtitle_fmt, selectedMonth),
-                                    "-------------------------------",
-                                    lctx.getString(R.string.slip_share_worker_fmt, displayUserName),
-                                    metaIdDesignation,
-                                    "-------------------------------",
-                                    salarySection,
-                                    lctx.getString(
-                                        R.string.slip_share_ot_fmt,
-                                        LaborLawCalculator.formatNumber(summary.totalOtHours, isBnDigits),
-                                        LaborLawCalculator.formatCurrency(summary.totalOtAmount, isBnDigits)
-                                    ),
-                                    lctx.getString(
-                                        R.string.slip_share_piece_fmt,
-                                        LaborLawCalculator.formatCurrency(summary.totalPieceAmount, isBnDigits)
-                                    ),
-                                    lctx.getString(
-                                        R.string.slip_share_night_tiffin_fmt,
-                                        LaborLawCalculator.formatCurrency(summary.nightBillTotal + summary.tiffinBillTotal, isBnDigits)
-                                    ),
-                                    lctx.getString(
-                                        R.string.slip_share_bonus_fmt,
-                                        LaborLawCalculator.formatCurrency(summary.attendanceBonus, isBnDigits)
-                                    )
-                                )
-                                if (summary.absentDeduction > 0) {
-                                    lines.add(
-                                        lctx.getString(
-                                            R.string.slip_share_absent_deduction_fmt,
-                                            summary.absentDays,
-                                            LaborLawCalculator.formatCurrency(summary.absentDeduction, isBnDigits)
-                                        )
-                                    )
-                                }
-                                if (summary.advanceDeduction > 0) {
-                                    lines.add(
-                                        lctx.getString(
-                                            R.string.slip_share_advance_deduction_fmt,
-                                            LaborLawCalculator.formatCurrency(summary.advanceDeduction, isBnDigits)
-                                        )
-                                    )
-                                }
-                                if (summary.aponBazarDeduction > 0) {
-                                    lines.add(
-                                        lctx.getString(
-                                            R.string.slip_share_apon_deduction_fmt,
-                                            LaborLawCalculator.formatCurrency(summary.aponBazarDeduction, isBnDigits)
-                                        )
-                                    )
-                                }
-                                lines.add("-------------------------------")
-                                lines.add(
-                                    lctx.getString(
-                                        R.string.slip_share_net_payable_fmt,
-                                        LaborLawCalculator.formatCurrency(summary.totalEstimatedEarnings, isBnDigits)
-                                    )
-                                )
-                                lines.add(lctx.getString(R.string.slip_share_footer))
-
-                                val sendIntent = Intent().apply {
-                                    action = Intent.ACTION_SEND
-                                    putExtra(Intent.EXTRA_TEXT, lines.joinToString("\n"))
-                                    type = "text/plain"
-                                }
-                                val shareIntent = Intent.createChooser(
-                                    sendIntent,
-                                    lctx.getString(R.string.share_slip_chooser)
-                                )
-                                context.startActivity(shareIntent)
-                            },
-                            shape = RoundedCornerShape(spacing.cardRadius),
-                            contentPadding = spacing.compactButtonContentPadding,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = spacing.minTouchTarget)
-                                .testTag("share_slip_button")
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(spacing.gridGap)
                         ) {
-                            Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(spacing.iconMd))
-                            Spacer(modifier = Modifier.width(spacing.rowGapSm))
-                            AutoFitSingleLineText(
-                                text = stringResource(R.string.share_pay_slip),
-                                maxFontSize = spacing.adaptiveSp(15f, 14f, 13f),
-                                minFontSize = 10.sp
-                            )
+                            OutlinedButton(
+                                onClick = {
+                                    val lctx = LanguageManager.getLocalizedContext(context, lang)
+                                    val gradePart = LanguageManager.formatDisplayGrade(context, displayGrade, lang)
+                                        .let { if (it.isNotBlank()) " ($it)" else "" }
+                                    val metaIdDesignation = if (displayWorkerId.isNotBlank()) {
+                                        lctx.getString(R.string.slip_share_id_designation_fmt, displayWorkerId, displayDesignation, gradePart)
+                                    } else {
+                                        lctx.getString(R.string.slip_share_designation_fmt, displayDesignation, gradePart)
+                                    }
+                                    val salarySection = if (summary.isCustomSalary) {
+                                        lctx.getString(
+                                            R.string.slip_share_total_salary_fmt,
+                                            LaborLawCalculator.formatCurrency(summary.basicSalary, isBnDigits)
+                                        )
+                                    } else {
+                                        listOf(
+                                            lctx.getString(
+                                                R.string.slip_share_basic_salary_fmt,
+                                                LaborLawCalculator.formatCurrency(summary.basicSalary, isBnDigits)
+                                            ),
+                                            lctx.getString(
+                                                R.string.slip_share_house_rent_fmt,
+                                                LaborLawCalculator.formatCurrency(effHouseRent, isBnDigits)
+                                            ),
+                                            lctx.getString(
+                                                R.string.slip_share_medical_food_fmt,
+                                                LaborLawCalculator.formatCurrency(effMedical + effFood, isBnDigits)
+                                            )
+                                        ).joinToString("\n")
+                                    }
+
+                                    val lines = mutableListOf(
+                                        "📄 *$displayCompany*",
+                                        lctx.getString(R.string.slip_share_subtitle_fmt, selectedMonth),
+                                        "-------------------------------",
+                                        lctx.getString(R.string.slip_share_worker_fmt, displayUserName),
+                                        metaIdDesignation,
+                                        "-------------------------------",
+                                        salarySection,
+                                        lctx.getString(
+                                            R.string.slip_share_ot_fmt,
+                                            LaborLawCalculator.formatNumber(summary.totalOtHours, isBnDigits),
+                                            LaborLawCalculator.formatCurrency(summary.totalOtAmount, isBnDigits)
+                                        ),
+                                        lctx.getString(
+                                            R.string.slip_share_piece_fmt,
+                                            LaborLawCalculator.formatCurrency(summary.totalPieceAmount, isBnDigits)
+                                        ),
+                                        lctx.getString(
+                                            R.string.slip_share_night_tiffin_fmt,
+                                            LaborLawCalculator.formatCurrency(summary.nightBillTotal + summary.tiffinBillTotal, isBnDigits)
+                                        ),
+                                        lctx.getString(
+                                            R.string.slip_share_bonus_fmt,
+                                            LaborLawCalculator.formatCurrency(summary.attendanceBonus, isBnDigits)
+                                        )
+                                    )
+                                    if (summary.festivalBonus > 0.0) {
+                                        lines.add(
+                                            "${lctx.getString(R.string.pdf_festival_bonus_row)}: ${LaborLawCalculator.formatCurrency(summary.festivalBonus, isBnDigits)}"
+                                        )
+                                    }
+                                    if (summary.absentDeduction > 0) {
+                                        lines.add(
+                                            lctx.getString(
+                                                R.string.slip_share_absent_deduction_fmt,
+                                                summary.absentDays,
+                                                LaborLawCalculator.formatCurrency(summary.absentDeduction, isBnDigits)
+                                            )
+                                        )
+                                    }
+                                    if (summary.advanceDeduction > 0) {
+                                        lines.add(
+                                            lctx.getString(
+                                                R.string.slip_share_advance_deduction_fmt,
+                                                LaborLawCalculator.formatCurrency(summary.advanceDeduction, isBnDigits)
+                                            )
+                                        )
+                                    }
+                                    if (summary.aponBazarDeduction > 0) {
+                                        lines.add(
+                                            lctx.getString(
+                                                R.string.slip_share_apon_deduction_fmt,
+                                                LaborLawCalculator.formatCurrency(summary.aponBazarDeduction, isBnDigits)
+                                            )
+                                        )
+                                    }
+                                    lines.add("-------------------------------")
+                                    lines.add(
+                                        lctx.getString(
+                                            R.string.slip_share_net_payable_fmt,
+                                            LaborLawCalculator.formatCurrency(summary.totalEstimatedEarnings, isBnDigits)
+                                        )
+                                    )
+                                    lines.add(lctx.getString(R.string.slip_share_footer))
+
+                                    val sendIntent = Intent().apply {
+                                        action = Intent.ACTION_SEND
+                                        putExtra(Intent.EXTRA_TEXT, lines.joinToString("\n"))
+                                        type = "text/plain"
+                                    }
+                                    val shareIntent = Intent.createChooser(
+                                        sendIntent,
+                                        lctx.getString(R.string.share_slip_chooser)
+                                    )
+                                    context.startActivity(shareIntent)
+                                },
+                                shape = RoundedCornerShape(spacing.cardRadius),
+                                contentPadding = spacing.compactButtonContentPadding,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = spacing.minTouchTarget)
+                                    .testTag("share_slip_button")
+                            ) {
+                                Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(spacing.iconMd))
+                                Spacer(modifier = Modifier.width(spacing.rowGapSm))
+                                AutoFitSingleLineText(
+                                    text = stringResource(R.string.share_pay_slip),
+                                    maxFontSize = spacing.adaptiveSp(14f, 13f, 11.5f),
+                                    minFontSize = 9.sp
+                                )
+                            }
+
+                            FilledTonalButton(
+                                onClick = onOpenShareCard,
+                                shape = RoundedCornerShape(spacing.cardRadius),
+                                contentPadding = spacing.compactButtonContentPadding,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = spacing.minTouchTarget)
+                                    .testTag("share_summary_card_button")
+                            ) {
+                                Icon(Icons.Default.Image, contentDescription = null, modifier = Modifier.size(spacing.iconMd))
+                                Spacer(modifier = Modifier.width(spacing.rowGapSm))
+                                AutoFitSingleLineText(
+                                    text = stringResource(R.string.share_summary_card_btn),
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxFontSize = spacing.adaptiveSp(14f, 13f, 11.5f),
+                                    minFontSize = 9.sp
+                                )
+                            }
                         }
+                    }
+
+                    item(key = "pay_slip_annual_analytics") {
+                        AnnualAnalyticsChartCard(
+                            selectedMonth = selectedMonth,
+                            currentCalendarYm = currentCalendarYm,
+                            profile = profile,
+                            allMonthSettings = allMonthSettings,
+                            allOtRecords = allOtRecords,
+                            allPieceRecords = allPieceRecords,
+                            allDeductions = allDeductions,
+                            festivalBonusesByMonth = festivalBonusesByMonth,
+                            lang = lang,
+                            isBnDigits = isBnDigits,
+                            onOpenMonth = onSelectMonth
+                        )
                     }
                 }
             }
@@ -881,10 +985,13 @@ fun PieceRateScreen(
     }
 
     MonthLockedInfoAndUnlockDialogs(
-        showLockedInfo = false,
+        showLockedInfo = showLockedInfoDialog,
         showUnlockConfirm = showUnlockConfirmDialog,
-        onDismissLockedInfo = {},
-        onRequestUnlock = {},
+        onDismissLockedInfo = { showLockedInfoDialog = false },
+        onRequestUnlock = {
+            showLockedInfoDialog = false
+            showUnlockConfirmDialog = true
+        },
         onDismissUnlockConfirm = { showUnlockConfirmDialog = false },
         onConfirmUnlock = {
             showUnlockConfirmDialog = false

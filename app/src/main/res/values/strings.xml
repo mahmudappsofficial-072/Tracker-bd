@@ -933,4 +933,97 @@
     <string name="ledger_empty_hint">No expenses recorded yet. Add your daily items above.</string>
     <string name="ledger_delete_cd">Delete entry</string>
     <string name="ledger_default_item_name">Daily Expense</string>
+
+    <!-- Punch-Time Auto OT -->
+    <string name="ot_mode_quick_hours">Quick Hours</string>
+    <string name="ot_mode_punch_time">Punch Time</string>
+    <string name="punch_in_time_label">Punch In</string>
+    <string name="punch_out_time_label">Punch Out</string>
+    <string name="punch_break_label">Break / Lunch</string>
+    <string name="punch_break_none">0 min</string>
+    <string name="punch_break_30">30 min</string>
+    <string name="punch_break_60">1 hr</string>
+    <string name="punch_duty_hours_fmt">%1$dh Regular Duty</string>
+    <string name="punch_summary_fmt">Total %1$s • Break %2$s • OT %3$s hrs</string>
+    <string name="punch_midnight_cross_hint">Cross-midnight night shift detected</string>
+    <string name="punch_tiffin_suggested_hint">Late duty after 9 PM — Tiffin bill suggested</string>
+    <string name="punch_zero_ot_hint">Worked hours did not exceed regular duty</string>
+    <string name="punch_apply_btn">Use Calculated Hours</string>
+
+    <!-- OT Calendar Grid & Shift Filters -->
+    <string name="ot_view_list">List</string>
+    <string name="ot_view_calendar">Calendar</string>
+    <string name="filter_all">All</string>
+    <string name="filter_overtime">OT Days</string>
+    <string name="filter_night">Night</string>
+    <string name="filter_holiday">Holiday</string>
+    <string name="filter_absent">Absent</string>
+    <string name="filter_leave">Leave</string>
+    <string name="filter_weekly_off">Weekly Off</string>
+    <string name="filter_summary_fmt">Showing %1$s days • %2$s hrs</string>
+    <string name="filter_empty_msg">No entries match this filter</string>
+    <string name="calendar_tap_hint">Tap any date to edit or log OT</string>
+    <string name="weekday_sun_short">Sun</string>
+    <string name="weekday_mon_short">Mon</string>
+    <string name="weekday_tue_short">Tue</string>
+    <string name="weekday_wed_short">Wed</string>
+    <string name="weekday_thu_short">Thu</string>
+    <string name="weekday_fri_short">Fri</string>
+    <string name="weekday_sat_short">Sat</string>
+
+    <!-- Home Screen Simplification -->
+    <string name="home_section_earnings_allowances">Allowances &amp; Extras</string>
+    <string name="home_section_deductions_adj">Deductions &amp; Advances</string>
+    <string name="home_absent_deduction_short">Absent Cut</string>
+    <string name="home_expand_more">Details</string>
+    <string name="home_collapse_less">Compact</string>
+
+    <!-- Annual Analytics & Eid Bonus Tracker -->
+    <string name="annual_chart_title">Annual Income &amp; OT</string>
+    <string name="annual_chart_income_tab">Income</string>
+    <string name="annual_chart_ot_tab">OT Hours</string>
+    <string name="annual_chart_empty">No records logged for %1$s yet</string>
+    <string name="annual_chart_tap_hint">Tap a month bar to inspect details</string>
+    <string name="annual_chart_total_fmt">Year Total: %1$s</string>
+    <string name="annual_chart_month_detail_fmt">%1$s • %2$s • %3$s hrs OT</string>
+    <string name="annual_chart_jump_btn">Open Month</string>
+    <string name="festival_bonus_title">Eid &amp; Festival Bonus</string>
+    <string name="festival_bonus_subtitle">Calculate &amp; add Eid or festival bonus to this month</string>
+    <string name="festival_type_fitr">Eid-ul-Fitr</string>
+    <string name="festival_type_adha">Eid-ul-Adha</string>
+    <string name="festival_type_other">Other Festival</string>
+    <string name="festival_base_basic">Basic (Law)</string>
+    <string name="festival_base_gross">Gross</string>
+    <string name="festival_base_custom">Custom Tk</string>
+    <string name="festival_service_months_fmt">Service Tenure: %1$s months</string>
+    <string name="festival_bonus_percent_fmt">Bonus Rate: %1$s%%</string>
+    <string name="festival_custom_amount_label">Custom Bonus Amount</string>
+    <string name="festival_calculated_bonus_fmt">Bonus Amount: %1$s</string>
+    <string name="festival_add_edit_btn">Set Bonus</string>
+    <string name="festival_active_badge">Added to Slip</string>
+    <string name="festival_save_btn">Apply to Month</string>
+    <string name="festival_remove_btn">Remove</string>
+    <string name="pdf_festival_bonus_row">Eid / Festival Bonus</string>
+
+    <!-- PDF Upgrade & Weekly/Monthly Share Card -->
+    <string name="share_summary_card_btn">Share Card</string>
+    <string name="share_sheet_title">Share Work Summary</string>
+    <string name="share_period_monthly">Monthly</string>
+    <string name="share_period_weekly">Last 7 Days</string>
+    <string name="share_as_image_btn">Share Image</string>
+    <string name="share_as_text_btn">Share Text</string>
+    <string name="share_card_subtitle_weekly">Weekly Work &amp; OT Summary</string>
+    <string name="share_card_subtitle_monthly">Monthly Salary &amp; OT Summary</string>
+    <string name="share_card_date_range_fmt">Period: %1$s</string>
+    <string name="share_card_no_entries">No entries recorded for this period yet.</string>
+    <string name="pdf_kpi_total_earnings">Total Earnings</string>
+    <string name="pdf_kpi_total_deductions">Deductions</string>
+    <string name="pdf_kpi_net_payable">Net Payable</string>
+
+    <!-- Profile & Settings Clean Grouping -->
+    <string name="profile_group_identity">1. Identity &amp; Account</string>
+    <string name="profile_group_salary">2. Salary &amp; Duty Rules</string>
+    <string name="settings_security_reminders_section">Privacy &amp; Reminders</string>
+    <string name="settings_reminders_row_title">OT Entry &amp; Trash Alerts</string>
+    <string name="settings_reminders_row_sub">Daily 9 PM missing OT check &amp; 30-day trash auto-clean active</string>
 </resources>

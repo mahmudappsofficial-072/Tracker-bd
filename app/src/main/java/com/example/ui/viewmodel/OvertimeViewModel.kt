@@ -75,6 +75,7 @@ class OvertimeViewModel(application: Application) : AndroidViewModel(application
     }
 
     init {
+        com.example.util.FestivalBonusStore.ensureLoaded(application)
         val db = AppDatabase.getDatabase(application)
         repository = OvertimeRepository(db, application)
         viewModelScope.launch {
@@ -284,15 +285,26 @@ class OvertimeViewModel(application: Application) : AndroidViewModel(application
             initialValue = emptyList()
         )
 
+    val allMonthlySalarySettings: StateFlow<List<MonthlySalarySettings>> = repository.getAllMonthlySalarySettings()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
+
+    val festivalBonusesByMonth: StateFlow<Map<String, com.example.util.FestivalBonusEntry>> =
+        com.example.util.FestivalBonusStore.entriesByMonth
+
     private data class MonthlyFlowBundle(
         val profile: UserProfile,
         val monthSnapshot: MonthlySalarySettings?,
         val otList: List<OvertimeRecord>,
         val pieceList: List<PieceRateRecord>,
-        val deductionList: List<DeductionRecord>
+        val deductionList: List<DeductionRecord>,
+        val bonusMap: Map<String, com.example.util.FestivalBonusEntry>
     )
 
-    // Summary calculation state - Reactively combines selectedYearMonth, userProfile, month snapshot settings, OT, piece, and deduction records
+    // Summary calculation state - Reactively combines selectedYearMonth, userProfile, month snapshot settings, OT, piece, deduction records, and festival bonuses
     val monthlySummary = combine(
         _selectedYearMonth,
         combine(
@@ -302,9 +314,10 @@ class OvertimeViewModel(application: Application) : AndroidViewModel(application
             monthlyPieceRecords,
             monthlyDeductions
         ) { profile, monthSnapshot, otList, pieceList, deductionList ->
-            MonthlyFlowBundle(profile, monthSnapshot, otList, pieceList, deductionList)
-        }
-    ) { yearMonth, bundle ->
+            MonthlyFlowBundle(profile, monthSnapshot, otList, pieceList, deductionList, emptyMap())
+        },
+        festivalBonusesByMonth
+    ) { yearMonth, bundle, bonusMap ->
         val currentCalendarYm = SimpleDateFormat("yyyy-MM", Locale.US).format(Date())
         computeMonthlySummary(
             selectedYearMonth = yearMonth,
@@ -313,13 +326,34 @@ class OvertimeViewModel(application: Application) : AndroidViewModel(application
             monthSnapshot = bundle.monthSnapshot,
             otList = bundle.otList,
             pieceList = bundle.pieceList,
-            deductionList = bundle.deductionList
+            deductionList = bundle.deductionList,
+            festivalBonusEntry = bonusMap[yearMonth]
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = MonthlySummaryState()
     )
+
+    fun saveFestivalBonus(entry: com.example.util.FestivalBonusEntry) {
+        viewModelScope.launch {
+            if (isYearMonthLocked(entry.yearMonth)) {
+                _uiMessage.tryEmit(lockedMonthMessage())
+                return@launch
+            }
+            com.example.util.FestivalBonusStore.saveForMonth(getApplication(), entry)
+        }
+    }
+
+    fun removeFestivalBonus(yearMonth: String) {
+        viewModelScope.launch {
+            if (isYearMonthLocked(yearMonth)) {
+                _uiMessage.tryEmit(lockedMonthMessage())
+                return@launch
+            }
+            com.example.util.FestivalBonusStore.removeForMonth(getApplication(), yearMonth)
+        }
+    }
 
     fun setYearMonth(yearMonth: String) {
         _selectedYearMonth.value = yearMonth
@@ -965,7 +999,8 @@ internal fun computeMonthlySummary(
     monthSnapshot: MonthlySalarySettings?,
     otList: List<OvertimeRecord>,
     pieceList: List<PieceRateRecord>,
-    deductionList: List<DeductionRecord>
+    deductionList: List<DeductionRecord>,
+    festivalBonusEntry: com.example.util.FestivalBonusEntry? = null
 ): MonthlySummaryState {
     val isRunningOrFutureMonth = selectedYearMonth >= currentCalendarYm
     val hasSnapshot = monthSnapshot != null
@@ -1092,9 +1127,17 @@ internal fun computeMonthlySummary(
 
     val advanceDeduction = deductionList.filter { it.type == "ADVANCE" }.sumOf { it.amount }
     val aponBazarDeduction = deductionList.filter { it.type == "APON_BAZAR" }.sumOf { it.amount }
+    val festivalBonus = com.example.util.FestivalBonusCalculator.calculateBonusAmount(
+        entry = festivalBonusEntry,
+        basicSalary = baseBasic,
+        grossSalary = grossSalary
+    )
+    val festivalBonusTypeCode = if (festivalBonus > 0.0 && festivalBonusEntry != null) {
+        festivalBonusEntry.bonusType.code
+    } else ""
 
     val totalEstimatedEarnings = (grossSalary - absentDeduction).coerceAtLeast(0.0) +
-        totalOtAmount + nightBillTotal + tiffinBillTotal + totalPieceAmount + attendanceBonus -
+        totalOtAmount + nightBillTotal + tiffinBillTotal + totalPieceAmount + attendanceBonus + festivalBonus -
         advanceDeduction - aponBazarDeduction
 
     val targetHours = if (hasSnapshot) monthSnapshot!!.monthlyOtTargetHours else profile.monthlyOtTargetHours
@@ -1127,6 +1170,8 @@ internal fun computeMonthlySummary(
         allowances = allowances,
         grossSalary = grossSalary,
         attendanceBonus = attendanceBonus,
+        festivalBonus = festivalBonus,
+        festivalBonusTypeCode = festivalBonusTypeCode,
         dailyAbsentRate = dailyAbsentRate,
         absentDeduction = absentDeduction,
         advanceDeduction = advanceDeduction,
@@ -1181,6 +1226,8 @@ data class MonthlySummaryState(
     val allowances: Double = 0.0,
     val grossSalary: Double = 0.0,
     val attendanceBonus: Double = 0.0,
+    val festivalBonus: Double = 0.0,
+    val festivalBonusTypeCode: String = "",
     val dailyAbsentRate: Double = 0.0,
     val absentDeduction: Double = 0.0,
     val advanceDeduction: Double = 0.0,
