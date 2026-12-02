@@ -1026,4 +1026,12 @@
     <string name="settings_reminders_row_title">ওটি এন্ট্রি ও ট্র্যাশ সতর্কতা</string>
     <string name="settings_reminders_row_sub">প্রতিদিন রাত ৯টায় ওটি রিমাইন্ডার ও ৩০ দিনে ট্র্যাশ অটো-ডিলিট সক্রিয়</string>
     <string name="settings_app_version_fmt">ভার্সন %1$s (%2$s)</string>
+    <string name="settings_app_customize_title">অ্যাপ কাস্টমাইজ</string>
+    <string name="settings_app_customize_sub_fmt">ওটি খাতার ধরন: %1$s</string>
+    <string name="app_customize_dialog_subtitle">ওটি খাতা তালিকা নাকি ক্যালেন্ডার আকারে দেখবে তা বেছে নিন। এটি আপনার ডিভাইসে স্থায়ীভাবে সেভ থাকবে।</string>
+    <string name="app_customize_ot_section">ওটি খাতার প্রদর্শন ধরন</string>
+    <string name="app_customize_list_desc">তারিখের ক্রমানুসারে প্রতিটি দিনের ওটি, শিফট ও বিলের কার্ড নিচে নিচে দেখাবে।</string>
+    <string name="app_customize_calendar_desc">পুরো মাসের উপস্থিতি ও ওটি রঙিন ক্যালেন্ডার গ্রিডে দেখাবে; যেকোনো তারিখে ট্যাপ করে ওটি যোগ বা সম্পাদনা করা যাবে।</string>
+    <string name="app_customize_default_badge">ডিফল্ট</string>
+    <string name="app_customize_saved_toast_fmt">ওটি খাতার ধরন ‘%1$s’ হিসেবে সেভ হয়েছে</string>
 </resources>

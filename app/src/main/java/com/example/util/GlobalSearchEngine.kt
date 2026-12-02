@@ -433,6 +433,21 @@ object GlobalSearchEngine {
         )
         items.add(
             GlobalSearchItem(
+                id = "setting_app_customize",
+                category = SearchCategory.SETTINGS,
+                icon = GlobalSearchIcon.OT_LIST,
+                title = lctx.getString(R.string.settings_app_customize_title),
+                subtitle = lctx.getString(R.string.app_customize_ot_section),
+                breadcrumb = settingsCrumb,
+                keywords = listOf(
+                    "customize", "app customize", "calendar", "list", "view mode", "ot ledger",
+                    "কাস্টমাইজ", "অ্যাপ কাস্টমাইজ", "ক্যালেন্ডার", "তালিকা", "ওটি খাতা"
+                ),
+                destination = GlobalSearchDestination.OpenSettingsHub
+            )
+        )
+        items.add(
+            GlobalSearchItem(
                 id = "setting_identity",
                 category = SearchCategory.SETTINGS,
                 icon = GlobalSearchIcon.PERSON,

@@ -43,8 +43,10 @@ import com.example.R
 import com.example.data.model.UserProfile
 import com.example.ui.components.AutoFitSingleLineText
 import com.example.ui.theme.SuccessGreen
+import com.example.util.AppCustomizeManager
 import com.example.util.LaborLawCalculator
 import com.example.util.LanguageManager
+import com.example.util.OtListDisplayMode
 import com.example.util.PrivacySecurityManager
 import com.example.util.ResponsiveUtils
 import com.example.util.StealthCoverType
@@ -76,9 +78,12 @@ fun SettingsSheet(
     val spacing = ResponsiveUtils.rememberAppSpacing()
     val initialPrivacyConfig = remember { PrivacySecurityManager.getConfig(context) }
     val privacyConfig by PrivacySecurityManager.configFlow.collectAsStateWithLifecycle(initialValue = initialPrivacyConfig)
+    val initialOtDisplayMode = remember { AppCustomizeManager.getOtDisplayMode(context) }
+    val otDisplayMode by AppCustomizeManager.otDisplayModeFlow.collectAsStateWithLifecycle(initialValue = initialOtDisplayMode)
     var showPrivacySecurityDialog by remember { mutableStateOf(false) }
+    var showAppCustomizeDialog by remember { mutableStateOf(false) }
 
-    BackHandler(enabled = !hasBlockingDialogOpen && !showPrivacySecurityDialog) {
+    BackHandler(enabled = !hasBlockingDialogOpen && !showPrivacySecurityDialog && !showAppCustomizeDialog) {
         onDismiss()
     }
 
@@ -200,6 +205,20 @@ fun SettingsSheet(
                             modifier = Modifier.size(spacing.iconLg)
                         )
                     }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+                    val otModeLabel = if (otDisplayMode == OtListDisplayMode.CALENDAR) {
+                        stringResource(R.string.ot_view_calendar)
+                    } else {
+                        stringResource(R.string.ot_view_list)
+                    }
+                    SettingsActionRow(
+                        icon = Icons.Default.Tune,
+                        iconTint = MaterialTheme.colorScheme.primary,
+                        title = stringResource(R.string.settings_app_customize_title),
+                        subtitle = stringResource(R.string.settings_app_customize_sub_fmt, otModeLabel),
+                        onClick = { showAppCustomizeDialog = true },
+                        testTag = "settings_app_customize_row"
+                    )
                 }
 
                 // 1B. Privacy & Reminders Section
@@ -630,6 +649,14 @@ fun SettingsSheet(
                 onTestStealthCover()
             },
             onDismiss = { showPrivacySecurityDialog = false }
+        )
+    }
+
+    if (showAppCustomizeDialog) {
+        AppCustomizeDialog(
+            currentMode = otDisplayMode,
+            effectiveLang = effectiveLang,
+            onDismiss = { showAppCustomizeDialog = false }
         )
     }
     }

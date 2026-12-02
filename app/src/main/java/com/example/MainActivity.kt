@@ -988,22 +988,10 @@ fun OvertimeApp(
                                     } ?: viewModel.deleteOvertime(id)
                                 },
                                 onSetMonthLock = { locked -> viewModel.setMonthLockStatus(selectedMonth, locked) },
-                                annualEarnedLeave = annualEarnedLeave,
-                                onOpenServiceBenefit = {
-                                    infoRequestedWorkspace = InfoHubWorkspace.SLIP_AND_SERVICE
-                                    infoRequestedLawTopicId = null
-                                    infoRequestedSlipSubTab = 1
-                                    infoNavTriggerId += 1
-                                    currentTab = 3
-                                },
                                 onAddForDate = { clickedDate ->
                                     editingRecordId = null
                                     editingRecordDate = clickedDate
                                     showQuickOtDialog = true
-                                },
-                                onOpenShareCard = {
-                                    shareCardInitialPeriod = ShareCardPeriod.WEEKLY_7_DAYS
-                                    showShareCardSheet = true
                                 }
                             )
 

@@ -1006,4 +1006,12 @@
     <string name="settings_reminders_row_title">OT பதிவு &amp; குப்பை எச்சரிக்கை</string>
     <string name="settings_reminders_row_sub">இரவு 9 மணி OT நினைவூட்டல் &amp; 30-நாள் தானியங்கி நீக்கம் செயல்பாட்டில்</string>
     <string name="settings_app_version_fmt">பதிப்பு %1$s (%2$s)</string>
+    <string name="settings_app_customize_title">செயலி தனிப்பயனாக்கம்</string>
+    <string name="settings_app_customize_sub_fmt">OT பதிவேடு பார்வை: %1$s</string>
+    <string name="app_customize_dialog_subtitle">உங்கள் OT பதிவேடு பதிவுகளை எவ்வாறு காட்ட வேண்டும் என்பதைத் தேர்ந்தெடுக்கவும். இது சாதனத்தில் சேமிக்கப்படும்.</string>
+    <string name="app_customize_ot_section">OT பதிவேடு காட்சி முறை</string>
+    <string name="app_customize_list_desc">தினசரி OT, ஷிப்ட் மற்றும் படி பதிவுகளை வரிசைப் பட்டியலாகக் காட்டும்.</string>
+    <string name="app_customize_calendar_desc">முழு மாதத்தையும் வண்ண நாட்காட்டி கட்டத்தில் காட்டும்; OT சேர்க்க அல்லது திருத்த எந்தத் தேதியையும் தட்டவும்.</string>
+    <string name="app_customize_default_badge">இயல்புநிலை</string>
+    <string name="app_customize_saved_toast_fmt">OT பதிவேடு பார்வை ‘%1$s’ ஆக சேமிக்கப்பட்டது</string>
 </resources>

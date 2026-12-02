@@ -75,6 +75,11 @@ class OvertimeApp : Application() {
             Log.w("OvertimeApp", "Default language initialization failed: ${e.message}")
         }
         try {
+            com.example.util.AppCustomizeManager.getOtDisplayMode(this)
+        } catch (e: Exception) {
+            Log.w("OvertimeApp", "App customize initialization failed: ${e.message}")
+        }
+        try {
             com.example.receiver.TrashAutoDeleteScheduler.scheduleNextAutoDelete(this)
         } catch (e: Exception) {
             Log.w("OvertimeApp", "Trash auto-delete scheduling failed: ${e.message}")

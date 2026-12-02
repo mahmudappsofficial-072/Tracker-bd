@@ -796,6 +796,7 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
             clearAllSyncPrefs()
             resolveContext()?.let { ctx ->
                 com.example.util.FestivalBonusStore.clearAll(ctx)
+                com.example.util.AppCustomizeManager.resetToDefault(ctx)
             }
             scheduleTrashAutoDelete()
             refreshSmartReminders()

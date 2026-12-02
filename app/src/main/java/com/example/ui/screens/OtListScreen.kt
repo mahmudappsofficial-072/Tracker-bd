@@ -14,6 +14,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -21,17 +22,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.data.model.OvertimeRecord
 import com.example.ui.components.AutoFitSingleLineText
-import com.example.ui.components.EarnedLeaveCompactCard
 import com.example.ui.components.OtCalendarGridCard
-import com.example.ui.components.OtDisplayModeSwitcher
 import com.example.ui.components.OtFilterChipsRow
 import com.example.ui.theme.NightBlue
 import com.example.ui.theme.SuccessGreen
 import com.example.ui.theme.WarningOrange
-import com.example.util.EarnedLeaveSummary
+import com.example.util.AppCustomizeManager
 import com.example.util.LaborLawCalculator
 import com.example.util.LanguageManager
 import com.example.util.OtCalendarHelper
@@ -55,17 +55,16 @@ fun OtListScreen(
     onEditClick: (OvertimeRecord) -> Unit,
     onDeleteClick: (Long) -> Unit,
     onSetMonthLock: (Boolean) -> Unit = {},
-    annualEarnedLeave: EarnedLeaveSummary = EarnedLeaveSummary(),
-    onOpenServiceBenefit: (() -> Unit)? = null,
-    onAddForDate: (String) -> Unit = { _ -> onAddClick() },
-    onOpenShareCard: (() -> Unit)? = null
+    onAddForDate: (String) -> Unit = { _ -> onAddClick() }
 ) {
+    val context = LocalContext.current
     val isBnDigits = LanguageManager.isBengaliDigits(lang)
     val spacing = ResponsiveUtils.rememberAppSpacing()
     var recordToDelete by remember { mutableStateOf<Long?>(null) }
     var showLockedInfoDialog by remember { mutableStateOf(false) }
     var showUnlockConfirmDialog by remember { mutableStateOf(false) }
-    var displayMode by rememberSaveable { mutableStateOf(OtListDisplayMode.LIST) }
+    val initialDisplayMode = remember { AppCustomizeManager.getOtDisplayMode(context) }
+    val displayMode by AppCustomizeManager.otDisplayModeFlow.collectAsStateWithLifecycle(initialValue = initialDisplayMode)
     var selectedFilter by rememberSaveable { mutableStateOf(OtFilterCategory.ALL) }
     val filteredRecords = remember(records, selectedFilter) {
         OtCalendarHelper.filterRecords(records, selectedFilter)
@@ -258,46 +257,7 @@ fun OtListScreen(
                                 )
                             }
                         }
-
-                        Spacer(modifier = Modifier.height(spacing.rowGapMd))
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(spacing.gridGap),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            OtDisplayModeSwitcher(
-                                displayMode = displayMode,
-                                onSelectMode = { displayMode = it },
-                                modifier = Modifier.weight(1f)
-                            )
-                            if (onOpenShareCard != null) {
-                                FilledTonalIconButton(
-                                    onClick = onOpenShareCard,
-                                    modifier = Modifier
-                                        .size(48.dp)
-                                        .testTag("ot_list_share_card_btn")
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Share,
-                                        contentDescription = stringResource(R.string.share_summary_card_btn),
-                                        modifier = Modifier.size(spacing.iconMd)
-                                    )
-                                }
-                            }
-                        }
                     }
-                }
-            }
-
-            if (annualEarnedLeave.year.isNotBlank()) {
-                item(key = "ot_list_earned_leave_card") {
-                    EarnedLeaveCompactCard(
-                        summary = annualEarnedLeave,
-                        isBnDigits = isBnDigits,
-                        cardTestTag = "earned_leave_compact_card_ot_list",
-                        onOpenServiceBenefit = onOpenServiceBenefit
-                    )
                 }
             }
 
