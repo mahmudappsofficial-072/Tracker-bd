@@ -204,6 +204,10 @@
     <string name="pdf_attendance_shift_title">ملخص الحضور والمناوبات:</string>
     <string name="pdf_bonus_cancelled_paren"> (تم إلغاء المكافأة)</string>
     <string name="pdf_weekly_holiday_fmt">العطلة الأسبوعية والرسمية: %1$d أيام</string>
+    <string name="pdf_weekly_off_days_fmt">العطلة الأسبوعية: %1$d أيام</string>
+    <string name="pdf_holiday_days_fmt">أيام العطلات: %1$d أيام</string>
+    <string name="pdf_holiday_duty_days_fmt">دوام إضافي بالعطلة: %1$d أيام</string>
+    <string name="pdf_shift_holiday_ot_duty">إضافي العطلة</string>
     <string name="pdf_leave_days_fmt">الإجازات: %1$d أيام%2$s</string>
     <string name="pdf_bonus_earned_paren">(مكافأة الحضور مكتسبة)</string>
     <string name="pdf_bonus_deducted_paren">(مكافأة الحضور مخصومة)</string>

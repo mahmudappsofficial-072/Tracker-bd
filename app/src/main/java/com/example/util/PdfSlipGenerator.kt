@@ -248,7 +248,7 @@ object PdfSlipGenerator {
                 val workerIdText = lctx.getString(R.string.card_id_colon_fmt, displayWorkerId)
                 drawBoxText(canvas, workerIdText, primaryColX, y + 32f, primaryColWidth, colAlign)
 
-                val totalDays = summary.regularDutyDays + summary.dayShiftDays + summary.nightShiftDays
+                val totalDays = summary.regularDutyDays + summary.dayShiftDays + summary.nightShiftDays + summary.holidayDutyDays
                 val dutyLine = lctx.getString(R.string.pdf_total_duty_fmt, totalDays, summary.nightShiftDays)
                 drawBoxText(canvas, dutyLine, secondaryColX, y + 32f, secondaryColWidth, colAlign)
 
@@ -305,7 +305,7 @@ object PdfSlipGenerator {
                 y += kpiH + 22f
 
                 // Section: Attendance Summary
-                ensureSpace(70f)
+                ensureSpace(if (summary.holidayDutyDays > 0) 90f else 72f)
                 paint.color = Color.rgb(5, 150, 105)
                 paint.textSize = 13f
                 paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
@@ -322,16 +322,19 @@ object PdfSlipGenerator {
                 paint.color = Color.rgb(71, 85, 105)
                 paint.textSize = 11f
                 paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
-                val weeklyAndHolidays = summary.weeklyOffDays + summary.holidayDutyDays
+
+                // Row 1: Weekly Off vs Holidays (0.0h only) strictly separated
+                val weeklyOffLine = lctx.getString(R.string.pdf_weekly_off_days_fmt, summary.weeklyOffDays)
+                val holidayLine = lctx.getString(R.string.pdf_holiday_days_fmt, summary.holidayOffDays)
+                drawBoxText(canvas, weeklyOffLine, primaryColX, y, primaryColWidth, colAlign)
+                drawBoxText(canvas, holidayLine, secondaryColX, y, secondaryColWidth, colAlign)
+                y += 18f
+
+                // Row 2: Leave vs Absent
                 val leaveStatusText = if (summary.isBonusCancelledDueToLeave) {
                     lctx.getString(R.string.pdf_bonus_cancelled_paren)
                 } else ""
-                val weeklyLine = lctx.getString(R.string.pdf_weekly_holiday_fmt, weeklyAndHolidays)
                 val leaveLine = lctx.getString(R.string.pdf_leave_days_fmt, summary.leaveDays, leaveStatusText)
-                drawBoxText(canvas, weeklyLine, primaryColX, y, primaryColWidth, colAlign)
-                drawBoxText(canvas, leaveLine, secondaryColX, y, secondaryColWidth, colAlign)
-                y += 18f
-
                 val bonusStatusText = if (summary.attendanceBonus > 0) {
                     lctx.getString(R.string.pdf_bonus_earned_paren)
                 } else if (summary.isBonusCancelledDueToAbsent) {
@@ -340,8 +343,17 @@ object PdfSlipGenerator {
                     ""
                 }
                 val absentLine = lctx.getString(R.string.pdf_absent_days_fmt, summary.absentDays, bonusStatusText)
-                drawBoxText(canvas, absentLine, 56f, y, pageWidth - 112f, colAlign)
-                y += 20f
+                drawBoxText(canvas, leaveLine, primaryColX, y, primaryColWidth, colAlign)
+                drawBoxText(canvas, absentLine, secondaryColX, y, secondaryColWidth, colAlign)
+                y += 18f
+
+                // Row 3 (only if worked on a Holiday > 0.0h): explicitly show as Holiday OT Duty, separate from off-holidays
+                if (summary.holidayDutyDays > 0) {
+                    val holidayDutyLine = lctx.getString(R.string.pdf_holiday_duty_days_fmt, summary.holidayDutyDays)
+                    drawBoxText(canvas, holidayDutyLine, primaryColX, y, pageWidth - 112f, colAlign)
+                    y += 18f
+                }
+                y += 2f
 
                 // Divider
                 paint.color = Color.rgb(226, 232, 240)

@@ -809,7 +809,7 @@ object GlobalSearchEngine {
                         record.yearMonth,
                         record.note,
                         record.shiftType,
-                        if (record.isHoliday) "holiday হলিডে সরকারি ছুটি" else null,
+                        if (OtCalendarHelper.isHolidayListOrFilterMatch(record)) "holiday হলিডে সরকারি ছুটি" else null,
                         if (record.hasNightBill) "night নাইট বিল" else null,
                         if (record.hasTiffinBill) "tiffin টিফিন বিল" else null,
                         "ot record ওটি"
@@ -891,6 +891,7 @@ object GlobalSearchEngine {
         return when (shiftType) {
             "DAY" -> if (isHoliday) lctx.getString(R.string.shift_holiday) else lctx.getString(R.string.shift_day)
             "NIGHT" -> if (isHoliday) "${lctx.getString(R.string.shift_holiday)} • ${lctx.getString(R.string.shift_night)}" else lctx.getString(R.string.shift_night)
+            "HOLIDAY" -> lctx.getString(R.string.shift_holiday)
             "WEEKLY_OFF" -> lctx.getString(R.string.shift_weekly_off)
             "LEAVE" -> lctx.getString(R.string.shift_leave)
             "ABSENT" -> lctx.getString(R.string.shift_absent)

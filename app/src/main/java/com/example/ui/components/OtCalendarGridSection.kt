@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -290,14 +292,16 @@ fun OtCalendarGridCard(
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
 
             // Compact Color Legend + Tap Hint
-            Row(
+            @OptIn(ExperimentalLayoutApi::class)
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 CalendarLegendDot(color = SuccessGreen, label = stringResource(R.string.filter_overtime))
                 CalendarLegendDot(color = NightBlue, label = stringResource(R.string.filter_night))
                 CalendarLegendDot(color = ShiftType.HOLIDAY.color, label = stringResource(R.string.filter_holiday))
+                CalendarLegendDot(color = ShiftType.WEEKLY_OFF.color, label = stringResource(R.string.filter_weekly_off))
                 CalendarLegendDot(color = MaterialTheme.colorScheme.error, label = stringResource(R.string.filter_absent))
             }
 
@@ -331,7 +335,7 @@ private fun OtCalendarDayBox(
         rec.shiftType == "ABSENT" -> MaterialTheme.colorScheme.error
         rec.shiftType == "LEAVE" -> ShiftType.LEAVE.color
         rec.shiftType == "WEEKLY_OFF" -> ShiftType.WEEKLY_OFF.color
-        rec.isHoliday || rec.shiftType == "HOLIDAY" -> ShiftType.HOLIDAY.color
+        OtCalendarHelper.isHolidayListOrFilterMatch(rec) -> ShiftType.HOLIDAY.color
         rec.shiftType == "NIGHT" || rec.hasNightBill -> NightBlue
         rec.otHours > 0.0 -> SuccessGreen
         else -> MaterialTheme.colorScheme.primary
@@ -357,7 +361,16 @@ private fun OtCalendarDayBox(
         else when (rec.shiftType) {
             "ABSENT" -> "A"
             "LEAVE" -> "L"
-            "WEEKLY_OFF" -> "W"
+            "WEEKLY_OFF" -> if (rec.otHours > 0.0) {
+                "+" + LaborLawCalculator.formatNumber(rec.otHours, isBnDigits, if (rec.otHours % 1.0 == 0.0) 0 else 1)
+            } else {
+                "W"
+            }
+            "HOLIDAY" -> if (rec.otHours > 0.0) {
+                "+" + LaborLawCalculator.formatNumber(rec.otHours, isBnDigits, if (rec.otHours % 1.0 == 0.0) 0 else 1)
+            } else {
+                "H"
+            }
             else -> if (rec.otHours > 0.0) {
                 "+" + LaborLawCalculator.formatNumber(rec.otHours, isBnDigits, if (rec.otHours % 1.0 == 0.0) 0 else 1)
             } else {

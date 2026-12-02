@@ -1767,17 +1767,18 @@ fun HomeScreen(
                                 val isAbsent = record.shiftType == "ABSENT"
                                 val isLeave = record.shiftType == "LEAVE"
                                 val isWeeklyOff = record.shiftType == "WEEKLY_OFF"
+                                val isEffectiveHoliday = com.example.util.OtCalendarHelper.isHolidayListOrFilterMatch(record)
 
                                 val circleBg = when {
                                     isAbsent -> MaterialTheme.colorScheme.errorContainer
                                     isLeave || isWeeklyOff -> MaterialTheme.colorScheme.secondaryContainer
-                                    record.isHoliday -> MaterialTheme.colorScheme.tertiaryContainer
+                                    isEffectiveHoliday -> MaterialTheme.colorScheme.tertiaryContainer
                                     else -> MaterialTheme.colorScheme.primaryContainer
                                 }
                                 val circleTextColor = when {
                                     isAbsent -> MaterialTheme.colorScheme.onErrorContainer
                                     isLeave || isWeeklyOff -> MaterialTheme.colorScheme.onSecondaryContainer
-                                    record.isHoliday -> MaterialTheme.colorScheme.onTertiaryContainer
+                                    isEffectiveHoliday -> MaterialTheme.colorScheme.onTertiaryContainer
                                     else -> MaterialTheme.colorScheme.onPrimaryContainer
                                 }
                                 val circleText = when {

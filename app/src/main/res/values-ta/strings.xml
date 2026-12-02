@@ -204,6 +204,10 @@
     <string name="pdf_attendance_shift_title">வருகை மற்றும் ஷிப்ட் சுருக்கம்:</string>
     <string name="pdf_bonus_cancelled_paren"> (போனஸ் ரத்து)</string>
     <string name="pdf_weekly_holiday_fmt">வார &amp; பொது விடுமுறை: %1$d நாட்கள்</string>
+    <string name="pdf_weekly_off_days_fmt">வார விடுமுறை: %1$d நாட்கள்</string>
+    <string name="pdf_holiday_days_fmt">விடுமுறை நாட்கள்: %1$d நாட்கள்</string>
+    <string name="pdf_holiday_duty_days_fmt">விடுமுறை நாள் OT பணி: %1$d நாட்கள்</string>
+    <string name="pdf_shift_holiday_ot_duty">விடுமுறை OT</string>
     <string name="pdf_leave_days_fmt">விடுப்பு: %1$d நாட்கள்%2$s</string>
     <string name="pdf_bonus_earned_paren">(வருகை போனஸ் கிடைத்தது)</string>
     <string name="pdf_bonus_deducted_paren">(வருகை போனஸ் பிடித்தம்)</string>
@@ -935,7 +939,7 @@
     <string name="filter_all">அனைத்தும்</string>
     <string name="filter_overtime">OT நாட்கள்</string>
     <string name="filter_night">இரவு</string>
-    <string name="filter_holiday">விடுமுறைப் பணி</string>
+    <string name="filter_holiday">விடுமுறை நாள்</string>
     <string name="filter_absent">வரவில்லை</string>
     <string name="filter_leave">விடுப்பு</string>
     <string name="filter_weekly_off">வார விடுமுறை</string>

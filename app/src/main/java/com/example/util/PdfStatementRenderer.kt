@@ -462,6 +462,115 @@ internal object PdfStatementRenderer {
         }
 
         // =========================================================================
+        // ATTENDANCE & OFF-DAY SUMMARY STRIP (Weekly Off strictly separate from Holidays)
+        // =========================================================================
+        val statementCounts = if (sortedOt.isNotEmpty()) {
+            OtCalendarHelper.computeShiftAttendanceCounts(sortedOt)
+        } else {
+            ShiftAttendanceCounts(
+                regularDutyDays = summary.regularDutyDays,
+                dayShiftDays = summary.dayShiftDays,
+                nightShiftDays = summary.nightShiftDays,
+                holidayDutyDays = summary.holidayDutyDays,
+                holidayOffDays = summary.holidayOffDays,
+                weeklyOffDays = summary.weeklyOffDays,
+                leaveDays = summary.leaveDays,
+                absentDays = summary.absentDays
+            )
+        }
+        val hasWorkedHolidays = statementCounts.holidayDutyDays > 0
+        val summaryCardH = if (hasWorkedHolidays) 60f else 43f
+        ensureSpace(summaryCardH + 22f)
+
+        drawSectionHeading(lctx.getString(R.string.pdf_attendance_shift_title))
+        val summaryRect = RectF(marginX, y, marginX + tableWidth, y + summaryCardH)
+        paint.style = Paint.Style.FILL
+        paint.color = Color.WHITE
+        canvas.drawRoundRect(summaryRect, 6f, 6f, paint)
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = 0.9f
+        paint.color = COLOR_ROW_BORDER
+        canvas.drawRoundRect(summaryRect, 6f, 6f, paint)
+        paint.style = Paint.Style.FILL
+
+        val halfColW = (tableWidth - 28f) / 2f
+        val leftSlotX = marginX + 10f
+        val rightSlotX = leftSlotX + halfColW + 8f
+        val primarySlotX = if (isRtl) rightSlotX else leftSlotX
+        val secondarySlotX = if (isRtl) leftSlotX else rightSlotX
+        val slotAlign = if (isRtl) PdfBoxAlign.RIGHT else PdfBoxAlign.LEFT
+
+        paint.textSize = 9.2f
+        paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        paint.color = Color.rgb(13, 148, 136)
+        drawBoxText(
+            c = canvas,
+            paint = paint,
+            textPaint = textPaint,
+            text = lctx.getString(R.string.pdf_weekly_off_days_fmt, statementCounts.weeklyOffDays),
+            boxLeftX = primarySlotX,
+            baselineY = y + 16f,
+            boxWidth = halfColW,
+            isRtl = isRtl,
+            visualAlign = slotAlign
+        )
+
+        paint.color = Color.rgb(126, 34, 206)
+        drawBoxText(
+            c = canvas,
+            paint = paint,
+            textPaint = textPaint,
+            text = lctx.getString(R.string.pdf_holiday_days_fmt, statementCounts.holidayOffDays),
+            boxLeftX = secondarySlotX,
+            baselineY = y + 16f,
+            boxWidth = halfColW,
+            isRtl = isRtl,
+            visualAlign = slotAlign
+        )
+
+        paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
+        paint.color = COLOR_TEXT_MUTED
+        drawBoxText(
+            c = canvas,
+            paint = paint,
+            textPaint = textPaint,
+            text = lctx.getString(R.string.pdf_leave_days_fmt, statementCounts.leaveDays, ""),
+            boxLeftX = primarySlotX,
+            baselineY = y + 33f,
+            boxWidth = halfColW,
+            isRtl = isRtl,
+            visualAlign = slotAlign
+        )
+        drawBoxText(
+            c = canvas,
+            paint = paint,
+            textPaint = textPaint,
+            text = lctx.getString(R.string.pdf_absent_days_fmt, statementCounts.absentDays, ""),
+            boxLeftX = secondarySlotX,
+            baselineY = y + 33f,
+            boxWidth = halfColW,
+            isRtl = isRtl,
+            visualAlign = slotAlign
+        )
+
+        if (hasWorkedHolidays) {
+            paint.color = COLOR_EMERALD_POSITIVE
+            paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            drawBoxText(
+                c = canvas,
+                paint = paint,
+                textPaint = textPaint,
+                text = lctx.getString(R.string.pdf_holiday_duty_days_fmt, statementCounts.holidayDutyDays),
+                boxLeftX = marginX + 10f,
+                baselineY = y + 50f,
+                boxWidth = tableWidth - 20f,
+                isRtl = isRtl,
+                visualAlign = slotAlign
+            )
+        }
+        y += summaryCardH + 14f
+
+        // =========================================================================
         // TABLE 1: DAILY OVERTIME & SHIFT STATEMENT (1st -> End of Month)
         // =========================================================================
         val otCols = listOf(
@@ -488,6 +597,7 @@ internal object PdfStatementRenderer {
             sortedOt.forEachIndexed { index, record ->
                 val isAbsent = record.shiftType == "ABSENT"
                 val isLeaveOrOff = record.shiftType == "LEAVE" || record.shiftType == "WEEKLY_OFF"
+                val isZeroOtHoliday = OtCalendarHelper.isPdfUnworkedHoliday(record)
                 val noteTrimmed = record.note.trim()
                 val noteLayout = if (noteTrimmed.isNotEmpty()) {
                     buildStaticLayout(
@@ -536,9 +646,10 @@ internal object PdfStatementRenderer {
                 )
 
                 // 2. Shift & Allowance Badges cell
-                val shiftText = resolveShiftLabel(lctx, record.shiftType)
+                val shiftText = resolveShiftLabel(lctx, record.shiftType, record.otHours)
                 paint.color = when {
                     isAbsent -> COLOR_DEDUCTION_TEXT
+                    record.shiftType == "WEEKLY_OFF" -> Color.rgb(13, 148, 136)
                     record.shiftType == "HOLIDAY" -> Color.rgb(126, 34, 206)
                     record.shiftType == "NIGHT" -> Color.rgb(29, 78, 216)
                     else -> COLOR_TEXT_PRIMARY
@@ -578,7 +689,7 @@ internal object PdfStatementRenderer {
                 } else {
                     if (record.hourlyRateSnapshot > 0.0) record.hourlyRateSnapshot else summary.hourlyOtRate
                 }
-                val rowOtAmount = if (isAbsent || (isLeaveOrOff && record.otHours <= 0.0)) {
+                val rowOtAmount = if (isAbsent || ((isLeaveOrOff || isZeroOtHoliday) && record.otHours <= 0.0)) {
                     0.0
                 } else if (rate > 0.0) {
                     record.otHours * rate
@@ -586,7 +697,7 @@ internal object PdfStatementRenderer {
                     record.calculatedAmount
                 }
 
-                if (!isAbsent && !isLeaveOrOff) {
+                if (!isAbsent && !isLeaveOrOff && !isZeroOtHoliday) {
                     computedOtHoursSum += record.otHours
                     computedOtAmountSum += rowOtAmount
                 } else if (isLeaveOrOff && record.otHours > 0.0) {
@@ -594,7 +705,7 @@ internal object PdfStatementRenderer {
                     computedOtAmountSum += rowOtAmount
                 }
 
-                val hoursStr = if (isAbsent || (isLeaveOrOff && record.otHours <= 0.0)) {
+                val hoursStr = if (isAbsent || ((isLeaveOrOff || isZeroOtHoliday) && record.otHours <= 0.0)) {
                     "-"
                 } else {
                     lctx.getString(
@@ -1013,11 +1124,11 @@ internal object PdfStatementRenderer {
         }
     }
 
-    private fun resolveShiftLabel(lctx: Context, shiftCode: String): String {
+    internal fun resolveShiftLabel(lctx: Context, shiftCode: String, otHours: Double = 0.0): String {
         val resId = when (shiftCode.uppercase(Locale.US)) {
             "DAY" -> R.string.shift_day
             "NIGHT" -> R.string.shift_night
-            "HOLIDAY" -> R.string.shift_holiday
+            "HOLIDAY" -> if (otHours > 0.0) R.string.pdf_shift_holiday_ot_duty else R.string.shift_holiday
             "WEEKLY_OFF" -> R.string.shift_weekly_off
             "LEAVE" -> R.string.shift_leave
             "ABSENT" -> R.string.shift_absent

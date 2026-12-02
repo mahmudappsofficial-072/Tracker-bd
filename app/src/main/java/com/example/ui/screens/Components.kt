@@ -529,7 +529,15 @@ fun QuickOtEntryDialog(
     }
     var hasNightBill by remember { mutableStateOf(initialRecord?.hasNightBill ?: false) }
     var hasTiffinBill by remember { mutableStateOf(initialRecord?.hasTiffinBill ?: false) }
-    var isHoliday by remember { mutableStateOf(initialRecord?.isHoliday ?: false) }
+    var isHoliday by remember {
+        mutableStateOf(
+            if (initialRecord == null) false
+            else com.example.util.OtCalendarHelper.normalizeIsHolidayForSave(
+                initialRecord.shiftType,
+                initialRecord.isHoliday
+            )
+        )
+    }
     var note by remember { mutableStateOf(initialRecord?.note ?: "") }
     var usePunchTimeMode by remember { mutableStateOf(false) }
     var punchInMinutes by remember { mutableIntStateOf(com.example.util.PunchTimeOtCalculator.DEFAULT_IN_MINUTES) }
@@ -660,9 +668,17 @@ fun QuickOtEntryDialog(
                             selected = isSelected,
                             onClick = {
                                 hideKeyboard()
+                                val previousShift = selectedShift
                                 selectedShift = shift.code
                                 when (shift) {
                                     ShiftType.NIGHT -> {
+                                        if (previousShift == ShiftType.HOLIDAY.code ||
+                                            previousShift == ShiftType.WEEKLY_OFF.code ||
+                                            previousShift == ShiftType.LEAVE.code ||
+                                            previousShift == ShiftType.ABSENT.code
+                                        ) {
+                                            isHoliday = false
+                                        }
                                         if ((profile?.nightBillRate ?: 0.0) <= 0.0) {
                                             hasNightBill = false
                                             missingFieldWarning = "NIGHT_BILL"
@@ -673,11 +689,12 @@ fun QuickOtEntryDialog(
                                     ShiftType.HOLIDAY -> isHoliday = true
                                     ShiftType.DAY -> isHoliday = false
                                     ShiftType.REGULAR -> isHoliday = false
-                                    ShiftType.WEEKLY_OFF -> isHoliday = true
+                                    ShiftType.WEEKLY_OFF -> isHoliday = false
                                     ShiftType.LEAVE, ShiftType.ABSENT -> {
                                         hoursText = "0.0"
                                         hasNightBill = false
                                         hasTiffinBill = false
+                                        isHoliday = false
                                     }
                                 }
                             },
@@ -1297,7 +1314,11 @@ fun QuickOtEntryDialog(
                                     return@Button
                                 }
 
-                                onSave(date, finalHours, hasNightBill, hasTiffinBill, isHoliday, selectedShift, note)
+                                val normalizedHoliday = com.example.util.OtCalendarHelper.normalizeIsHolidayForSave(
+                                    shiftType = selectedShift,
+                                    isHoliday = isHoliday
+                                )
+                                onSave(date, finalHours, hasNightBill, hasTiffinBill, normalizedHoliday, selectedShift, note)
                             }
                         },
                         shape = RoundedCornerShape(spacing.cardRadius),
@@ -1463,7 +1484,11 @@ fun QuickOtEntryDialog(
                 Button(
                     onClick = {
                         pendingOverwriteRecord = null
-                        onSave(date, finalHours, hasNightBill, hasTiffinBill, isHoliday, selectedShift, note)
+                        val normalizedHoliday = com.example.util.OtCalendarHelper.normalizeIsHolidayForSave(
+                            shiftType = selectedShift,
+                            isHoliday = isHoliday
+                        )
+                        onSave(date, finalHours, hasNightBill, hasTiffinBill, normalizedHoliday, selectedShift, note)
                     },
                     shape = RoundedCornerShape(spacing.subCardRadius),
                     contentPadding = spacing.compactButtonContentPadding,

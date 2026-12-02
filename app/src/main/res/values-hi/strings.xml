@@ -204,6 +204,10 @@
     <string name="pdf_attendance_shift_title">उपस्थिति और शिफ्ट सारांश:</string>
     <string name="pdf_bonus_cancelled_paren"> (बोनस रद्द)</string>
     <string name="pdf_weekly_holiday_fmt">साप्ताहिक और अन्य अवकाश: %1$d दिन</string>
+    <string name="pdf_weekly_off_days_fmt">साप्ताहिक अवकाश: %1$d दिन</string>
+    <string name="pdf_holiday_days_fmt">छुट्टी के दिन: %1$d दिन</string>
+    <string name="pdf_holiday_duty_days_fmt">छुट्टी के दिन OT ड्यूटी: %1$d दिन</string>
+    <string name="pdf_shift_holiday_ot_duty">छुट्टी OT</string>
     <string name="pdf_leave_days_fmt">छुट्टी: %1$d दिन%2$s</string>
     <string name="pdf_bonus_earned_paren">(उपस्थिति बोनस अर्जित)</string>
     <string name="pdf_bonus_deducted_paren">(उपस्थिति बोनस कटौती)</string>
@@ -935,7 +939,7 @@
     <string name="filter_all">सभी</string>
     <string name="filter_overtime">ओटी दिन</string>
     <string name="filter_night">नाइट</string>
-    <string name="filter_holiday">छुट्टी कार्य</string>
+    <string name="filter_holiday">छुट्टी का दिन</string>
     <string name="filter_absent">अनुपस्थित</string>
     <string name="filter_leave">अवकाश</string>
     <string name="filter_weekly_off">साप्ताहिक छुट्टी</string>

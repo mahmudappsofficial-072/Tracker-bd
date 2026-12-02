@@ -204,6 +204,10 @@
     <string name="pdf_attendance_shift_title">হাজিরা ও শিফট বিবরণ:</string>
     <string name="pdf_bonus_cancelled_paren"> (হাজিরা বোনাস বাতিল)</string>
     <string name="pdf_weekly_holiday_fmt">সাপ্তাহিক ও সরকারি ছুটি: %1$d দিন</string>
+    <string name="pdf_weekly_off_days_fmt">সাপ্তাহিক ছুটি: %1$d দিন</string>
+    <string name="pdf_holiday_days_fmt">ছুটির দিন: %1$d দিন</string>
+    <string name="pdf_holiday_duty_days_fmt">ছুটির দিনে ওটি ডিউটি: %1$d দিন</string>
+    <string name="pdf_shift_holiday_ot_duty">ছুটির দিনে ওটি</string>
     <string name="pdf_leave_days_fmt">সাময়িক ছুটি: %1$d দিন%2$s</string>
     <string name="pdf_bonus_earned_paren">(হাজিরা বোনাস অর্জিত)</string>
     <string name="pdf_bonus_deducted_paren">(হাজিরা বোনাস কর্তন)</string>
@@ -955,7 +959,7 @@
     <string name="filter_all">সবগুলো</string>
     <string name="filter_overtime">ওটি দিন</string>
     <string name="filter_night">নাইট</string>
-    <string name="filter_holiday">ছুটির কাজ</string>
+    <string name="filter_holiday">ছুটির দিন</string>
     <string name="filter_absent">অনুপস্থিত</string>
     <string name="filter_leave">ছুটি</string>
     <string name="filter_weekly_off">সাপ্তাহিক ছুটি</string>

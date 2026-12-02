@@ -542,7 +542,7 @@ fun OtListScreen(
                                                 )
                                             }
                                         }
-                                        if (record.isHoliday) {
+                                        if (com.example.util.OtCalendarHelper.shouldShowExtraHolidayBadge(record)) {
                                             Surface(
                                                 shape = RoundedCornerShape(spacing.badgeRadius),
                                                 color = MaterialTheme.colorScheme.tertiaryContainer

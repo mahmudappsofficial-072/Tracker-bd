@@ -204,6 +204,10 @@
     <string name="pdf_attendance_shift_title">Attendance &amp; Shift Summary:</string>
     <string name="pdf_bonus_cancelled_paren"> (Bonus Cancelled)</string>
     <string name="pdf_weekly_holiday_fmt">Weekly Off &amp; Holiday: %1$d days</string>
+    <string name="pdf_weekly_off_days_fmt">Weekly Off: %1$d days</string>
+    <string name="pdf_holiday_days_fmt">Holidays: %1$d days</string>
+    <string name="pdf_holiday_duty_days_fmt">Holiday OT Duty: %1$d days</string>
+    <string name="pdf_shift_holiday_ot_duty">Holiday OT</string>
     <string name="pdf_leave_days_fmt">Leave: %1$d days%2$s</string>
     <string name="pdf_bonus_earned_paren">(Attendance Bonus Earned)</string>
     <string name="pdf_bonus_deducted_paren">(Attendance Bonus Deducted)</string>

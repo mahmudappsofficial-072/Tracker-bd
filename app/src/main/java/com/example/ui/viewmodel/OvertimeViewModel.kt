@@ -555,6 +555,11 @@ class OvertimeViewModel(application: Application) : AndroidViewModel(application
             // Snapshot-first: whenever the month has its own snapshot (past, running, or future), use its rate
             val effectiveRate = resolveEffectiveHourlyOtRate(profile, existingMonthSettings)
 
+            val sanitizedIsHoliday = com.example.util.OtCalendarHelper.normalizeIsHolidayForSave(
+                shiftType = shiftType,
+                isHoliday = isHoliday
+            )
+
             val record = OvertimeRecord(
                 id = id,
                 date = date,
@@ -562,7 +567,7 @@ class OvertimeViewModel(application: Application) : AndroidViewModel(application
                 otHours = otHours,
                 hasNightBill = hasNightBill,
                 hasTiffinBill = hasTiffinBill,
-                isHoliday = isHoliday,
+                isHoliday = sanitizedIsHoliday,
                 shiftType = shiftType,
                 note = note,
                 hourlyRateSnapshot = effectiveRate,
@@ -1046,26 +1051,15 @@ internal fun computeMonthlySummary(
         totalPieceAmount += p.totalAmount
     }
 
-    var regularDutyDays = 0
-    var dayShiftDays = 0
-    var nightShiftDays = 0
-    var holidayDutyDays = 0
-    var weeklyOffDays = 0
-    var leaveDays = 0
-    var absentDays = 0
-
-    for (rec in otList) {
-        when (rec.shiftType) {
-            "REGULAR" -> regularDutyDays++
-            "DAY" -> dayShiftDays++
-            "NIGHT" -> nightShiftDays++
-            "HOLIDAY" -> holidayDutyDays++
-            "WEEKLY_OFF" -> weeklyOffDays++
-            "LEAVE" -> leaveDays++
-            "ABSENT" -> absentDays++
-            else -> regularDutyDays++
-        }
-    }
+    val attendanceCounts = com.example.util.OtCalendarHelper.computeShiftAttendanceCounts(otList)
+    val regularDutyDays = attendanceCounts.regularDutyDays
+    val dayShiftDays = attendanceCounts.dayShiftDays
+    val nightShiftDays = attendanceCounts.nightShiftDays
+    val holidayDutyDays = attendanceCounts.holidayDutyDays
+    val holidayOffDays = attendanceCounts.holidayOffDays
+    val weeklyOffDays = attendanceCounts.weeklyOffDays
+    val leaveDays = attendanceCounts.leaveDays
+    val absentDays = attendanceCounts.absentDays
 
     val effHouseRent: Double
     val effMedical: Double
@@ -1196,6 +1190,7 @@ internal fun computeMonthlySummary(
         dayShiftDays = dayShiftDays,
         nightShiftDays = nightShiftDays,
         holidayDutyDays = holidayDutyDays,
+        holidayOffDays = holidayOffDays,
         weeklyOffDays = weeklyOffDays,
         leaveDays = leaveDays,
         absentDays = absentDays,
@@ -1252,6 +1247,7 @@ data class MonthlySummaryState(
     val dayShiftDays: Int = 0,
     val nightShiftDays: Int = 0,
     val holidayDutyDays: Int = 0,
+    val holidayOffDays: Int = 0,
     val weeklyOffDays: Int = 0,
     val leaveDays: Int = 0,
     val absentDays: Int = 0,
