@@ -193,7 +193,7 @@ class ExampleRobolectricTest {
     assertFalse(arCtx.getString(R.string.leave_limit_inline_fmt, "2").isBlank())
 
     listOf(enCtx, bnCtx, hiCtx, taCtx, arCtx).forEach { ctx ->
-      assertFalse(ctx.getString(R.string.info_calc_allowances_breakdown, "1", "2", "3", "4").isBlank())
+      assertFalse(ctx.getString(R.string.info_calc_allowances_breakdown, "1", "2", "3", "4", "5").isBlank())
       assertFalse(ctx.getString(R.string.info_service_rate_per_year_fmt, 14).isBlank())
       assertFalse(ctx.getString(R.string.info_slip_status_underpaid_fmt, "100").isBlank())
       assertFalse(ctx.getString(R.string.info_hub_live_rate_fmt, "৳75").isBlank())

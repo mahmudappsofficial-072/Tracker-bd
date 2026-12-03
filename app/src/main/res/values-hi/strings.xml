@@ -615,7 +615,7 @@
     <string name="info_calc_ot_earnings_label">कुल OT आय</string>
     <string name="info_calc_gross_total_label">कुल ग्रॉस वेतन</string>
     <string name="info_calc_total_with_ot_label">ग्रॉस + OT कुल</string>
-    <string name="info_calc_allowances_breakdown">मकान किराया (50%%): %1$s • चिकित्सा: %2$s • यातायात: %3$s • भोजन: %4$s</string>
+    <string name="info_calc_allowances_breakdown">बेसिक: %1$s  •  मकान किराया (50%%): %2$s  •  चिकित्सा: %3$s  •  यातायात: %4$s  •  भोजन: %5$s</string>
     <string name="info_calc_no_profile_salary">वर्तमान माह के प्रोफ़ाइल में अभी वेतन सेट नहीं है।</string>
     <string name="info_helpline_section_title">श्रमिक अधिकार एवं कानूनी सहायता</string>
     <string name="info_helpline_section_subtitle">डायलर खोलने के लिए कॉल दबाएँ (कोई अतिरिक्त अनुमति नहीं)</string>

@@ -615,7 +615,7 @@
     <string name="info_calc_ot_earnings_label">إجمالي دخل الإضافي</string>
     <string name="info_calc_gross_total_label">الراتب الإجمالي</string>
     <string name="info_calc_total_with_ot_label">الإجمالي + الإضافي</string>
-    <string name="info_calc_allowances_breakdown">بدل السكن (50%%): %1$s • العلاج: %2$s • المواصلات: %3$s • الطعام: %4$s</string>
+    <string name="info_calc_allowances_breakdown">الأساسي: %1$s  •  بدل السكن (50%%): %2$s • العلاج: %3$s • المواصلات: %4$s • الطعام: %5$s</string>
     <string name="info_calc_no_profile_salary">لم يتم تعيين راتب في ملف الشهر الحالي بعد.</string>
     <string name="info_helpline_section_title">حقوق العمال والدعم القانوني</string>
     <string name="info_helpline_section_subtitle">اضغط اتصال لفتح لوحة الاتصال فوراً (لا يتطلب أذونات إضافية)</string>

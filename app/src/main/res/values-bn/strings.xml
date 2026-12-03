@@ -621,7 +621,7 @@
     <string name="info_calc_ot_earnings_label">মোট ওটি আয়</string>
     <string name="info_calc_gross_total_label">মোট গ্রস বেতন</string>
     <string name="info_calc_total_with_ot_label">গ্রস + ওটি মোট</string>
-    <string name="info_calc_allowances_breakdown">বাড়িভাড়া (৫০%%): %1$s  •  চিকিৎসা: %2$s  •  যাতায়াত: %3$s  •  খাদ্য: %4$s</string>
+    <string name="info_calc_allowances_breakdown">বেসিক: %1$s  •  বাড়িভাড়া (৫০%%): %2$s  •  চিকিৎসা: %3$s  •  যাতায়াত: %4$s  •  খাদ্য: %5$s</string>
     <string name="info_calc_no_profile_salary">আপনার বর্তমান মাসের প্রোফাইলে এখনো বেতন সেট করা হয়নি।</string>
 
     <!-- Section 2: RMG Labor Support Helplines (16357 & 16430) -->

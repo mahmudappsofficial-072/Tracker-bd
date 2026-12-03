@@ -622,7 +622,7 @@
     <string name="info_calc_ot_earnings_label">Total OT Earnings</string>
     <string name="info_calc_gross_total_label">Gross Salary</string>
     <string name="info_calc_total_with_ot_label">Gross + OT Total</string>
-    <string name="info_calc_allowances_breakdown">House Rent (50%%): %1$s  •  Medical: %2$s  •  Transport: %3$s  •  Food: %4$s</string>
+    <string name="info_calc_allowances_breakdown">Basic: %1$s  •  House Rent (50%%): %2$s  •  Medical: %3$s  •  Transport: %4$s  •  Food: %5$s</string>
     <string name="info_calc_no_profile_salary">No salary saved in your current month profile yet.</string>
 
     <!-- Section 2: RMG Labor Support Helplines (16357 & 16430) -->

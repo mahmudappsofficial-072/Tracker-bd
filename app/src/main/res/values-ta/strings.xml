@@ -615,7 +615,7 @@
     <string name="info_calc_ot_earnings_label">மொத்த OT வருமானம்</string>
     <string name="info_calc_gross_total_label">மொத்த சம்பளம்</string>
     <string name="info_calc_total_with_ot_label">மொத்தம் + OT</string>
-    <string name="info_calc_allowances_breakdown">வீட்டு வாடகை (50%%): %1$s • மருத்துவம்: %2$s • போக்குவரத்து: %3$s • உணவு: %4$s</string>
+    <string name="info_calc_allowances_breakdown">அடிப்படை: %1$s  •  வீட்டு வாடகை (50%%): %2$s • மருத்துவம்: %3$s • போக்குவரத்து: %4$s • உணவு: %5$s</string>
     <string name="info_calc_no_profile_salary">நடப்பு மாத சுயவிவரத்தில் சம்பளம் அமைக்கப்படவில்லை.</string>
     <string name="info_helpline_section_title">தொழிலாளர் உரிமை &amp; சட்ட உதவி</string>
     <string name="info_helpline_section_subtitle">டயலரைத் திறக்க அழை என்பதைத் தட்டவும் (கூடுதல் அனுமதி தேவையில்லை)</string>

@@ -135,7 +135,16 @@ fun QuickOtCalculatorSection(
             ) {
                 FilterChip(
                     selected = !isGrossMode,
-                    onClick = { onModeChange(false) },
+                    onClick = {
+                        if (isGrossMode) {
+                            if (parsedSalary > 0.0) {
+                                onSalaryInputChange(
+                                    LaborLawCalculator.formatEditableNumber(allowanceResult.basicSalary)
+                                )
+                            }
+                            onModeChange(false)
+                        }
+                    },
                     label = { Text(stringResource(R.string.info_calc_mode_basic)) },
                     modifier = Modifier.testTag("info_calc_mode_basic_chip"),
                     colors = FilterChipDefaults.filterChipColors(
@@ -145,7 +154,16 @@ fun QuickOtCalculatorSection(
                 )
                 FilterChip(
                     selected = isGrossMode,
-                    onClick = { onModeChange(true) },
+                    onClick = {
+                        if (!isGrossMode) {
+                            if (parsedSalary > 0.0) {
+                                onSalaryInputChange(
+                                    LaborLawCalculator.formatEditableNumber(allowanceResult.grossSalary)
+                                )
+                            }
+                            onModeChange(true)
+                        }
+                    },
                     label = { Text(stringResource(R.string.info_calc_mode_gross)) },
                     modifier = Modifier.testTag("info_calc_mode_gross_chip"),
                     colors = FilterChipDefaults.filterChipColors(
@@ -320,6 +338,7 @@ fun QuickOtCalculatorSection(
                             Text(
                                 text = stringResource(
                                     R.string.info_calc_allowances_breakdown,
+                                    LaborLawCalculator.formatCurrency(allowanceResult.basicSalary, isBengali),
                                     LaborLawCalculator.formatCurrency(allowanceResult.houseRent, isBengali),
                                     LaborLawCalculator.formatCurrency(allowanceResult.medicalAllowance, isBengali),
                                     LaborLawCalculator.formatCurrency(allowanceResult.conveyanceAllowance, isBengali),
@@ -327,7 +346,9 @@ fun QuickOtCalculatorSection(
                                 ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = palette.heroSubtext,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                modifier = Modifier
+                                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                                    .testTag("info_calc_allowances_breakdown_text")
                             )
                         }
                     }
