@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -47,9 +48,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -302,6 +306,12 @@ fun FestivalBonusEditorDialog(
     onRemove: (() -> Unit)? = null
 ) {
     val spacing = ResponsiveUtils.rememberAppSpacing()
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val hideKeyboard = {
+        focusManager.clearFocus()
+        keyboardController?.hide()
+    }
     var bonusType by remember(initialEntry) {
         mutableStateOf(initialEntry?.bonusType ?: FestivalBonusType.EID_UL_FITR)
     }
@@ -310,6 +320,11 @@ fun FestivalBonusEditorDialog(
     }
     var percentage by remember(initialEntry) {
         mutableIntStateOf(initialEntry?.percentage ?: 100)
+    }
+    var percentageText by remember(initialEntry) {
+        mutableStateOf(
+            LaborLawCalculator.formatNumber((initialEntry?.percentage ?: 100).toDouble(), isBnDigits, 0)
+        )
     }
     var serviceMonths by remember(initialEntry) {
         mutableIntStateOf(initialEntry?.serviceMonths ?: 12)
@@ -330,7 +345,7 @@ fun FestivalBonusEditorDialog(
             baseType = baseType,
             percentage = percentage,
             serviceMonths = serviceMonths,
-            customAmount = customAmountText.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
+            customAmount = LaborLawCalculator.parseLocalizedDouble(customAmountText).coerceAtLeast(0.0)
         )
     }
 
@@ -412,28 +427,35 @@ fun FestivalBonusEditorDialog(
                 if (baseType == FestivalBonusBaseType.CUSTOM) {
                     OutlinedTextField(
                         value = customAmountText,
-                        onValueChange = { customAmountText = it },
+                        onValueChange = {
+                            customAmountText = LaborLawCalculator.normalizeNumericInput(it, allowDecimal = true)
+                        },
                         label = { Text(stringResource(R.string.festival_custom_amount_label)) },
                         singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Decimal,
+                            imeAction = ImeAction.Done
+                        ),
+                        keyboardActions = KeyboardActions(onDone = { hideKeyboard() }),
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("festival_custom_amount_input")
                     )
                 } else {
-                    // Percentage Presets
+                    // Percentage Presets (50%, 80%, 100%) + Synchronized Manual % Input
                     val pctStr = LaborLawCalculator.formatNumber(percentage.toDouble(), isBnDigits, 0)
                     Text(
                         text = stringResource(R.string.festival_bonus_percent_fmt, pctStr),
                         style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.testTag("festival_bonus_percent_header")
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        listOf(50, 100, 125, 150).forEach { pct ->
-                            val selected = percentage == pct
+                        listOf(50, 80, 100).forEach { pct ->
+                            val selected = percentageText.isNotBlank() && percentage == pct
                             Surface(
                                 shape = RoundedCornerShape(10.dp),
                                 color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
@@ -441,7 +463,12 @@ fun FestivalBonusEditorDialog(
                                     .weight(1f)
                                     .heightIn(min = 48.dp)
                                     .clip(RoundedCornerShape(10.dp))
-                                    .clickable { percentage = pct }
+                                    .clickable {
+                                        hideKeyboard()
+                                        percentage = pct
+                                        percentageText = LaborLawCalculator.formatNumber(pct.toDouble(), isBnDigits, 0)
+                                    }
+                                    .testTag("festival_percent_preset_$pct")
                             ) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
@@ -452,15 +479,58 @@ fun FestivalBonusEditorDialog(
                                         text = "${LaborLawCalculator.formatNumber(pct.toDouble(), isBnDigits, 0)}%",
                                         color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                                         fontWeight = FontWeight.Bold,
-                                        maxFontSize = 12.5.sp,
-                                        minFontSize = 9.sp
+                                        maxFontSize = 13.sp,
+                                        minFontSize = 9.5.sp
                                     )
                                 }
                             }
                         }
                     }
 
-                    // Service Months Stepper (1..12 pro-rata)
+                    OutlinedTextField(
+                        value = percentageText,
+                        onValueChange = { raw ->
+                            val cleaned = LaborLawCalculator.normalizeNumericInput(raw, allowDecimal = false)
+                            if (cleaned.isEmpty()) {
+                                percentageText = ""
+                                percentage = 0
+                            } else {
+                                val parsed = LaborLawCalculator.parseLocalizedInt(cleaned, 0)
+                                if (parsed > 200) {
+                                    percentage = 200
+                                    percentageText = LaborLawCalculator.formatNumber(200.0, isBnDigits, 0)
+                                } else {
+                                    percentage = parsed.coerceIn(0, 200)
+                                    percentageText = cleaned
+                                }
+                            }
+                        },
+                        label = { Text(stringResource(R.string.festival_percent_input_label)) },
+                        supportingText = {
+                            Text(
+                                text = stringResource(R.string.festival_percent_input_hint),
+                                fontSize = 11.sp
+                            )
+                        },
+                        suffix = {
+                            Text(
+                                text = "%",
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Number,
+                            imeAction = ImeAction.Done
+                        ),
+                        keyboardActions = KeyboardActions(onDone = { hideKeyboard() }),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("festival_percent_input")
+                    )
+
+                    // Service Age Stepper (1..12 pro-rata)
                     val tenureStr = LaborLawCalculator.formatNumber(serviceMonths.toDouble(), isBnDigits, 0)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -471,15 +541,25 @@ fun FestivalBonusEditorDialog(
                             text = stringResource(R.string.festival_service_months_fmt, tenureStr),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("festival_service_age_label")
                         )
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             IconButton(
-                                onClick = { if (serviceMonths > 1) serviceMonths -= 1 },
+                                onClick = {
+                                    hideKeyboard()
+                                    if (serviceMonths > 1) serviceMonths -= 1
+                                },
                                 enabled = serviceMonths > 1,
-                                modifier = Modifier.size(48.dp)
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .testTag("festival_service_age_minus")
                             ) {
-                                Icon(Icons.Default.Remove, contentDescription = null)
+                                Icon(
+                                    imageVector = Icons.Default.Remove,
+                                    contentDescription = stringResource(R.string.cd_decrease_service_age)
+                                )
                             }
                             Text(
                                 text = "$tenureStr / ${LaborLawCalculator.formatNumber(12.0, isBnDigits, 0)}",
@@ -487,33 +567,86 @@ fun FestivalBonusEditorDialog(
                                 fontWeight = FontWeight.Bold
                             )
                             IconButton(
-                                onClick = { if (serviceMonths < 12) serviceMonths += 1 },
+                                onClick = {
+                                    hideKeyboard()
+                                    if (serviceMonths < 12) serviceMonths += 1
+                                },
                                 enabled = serviceMonths < 12,
-                                modifier = Modifier.size(48.dp)
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .testTag("festival_service_age_plus")
                             ) {
-                                Icon(Icons.Default.Add, contentDescription = null)
+                                Icon(
+                                    imageVector = Icons.Default.Add,
+                                    contentDescription = stringResource(R.string.cd_increase_service_age)
+                                )
                             }
                         }
                     }
                 }
 
-                // Live Preview Result Banner
+                // Live Preview Result & Step-by-Step Breakdown Banner
+                val selectedBaseAmount = when (baseType) {
+                    FestivalBonusBaseType.BASIC -> basicSalary.coerceAtLeast(0.0)
+                    FestivalBonusBaseType.GROSS -> grossSalary.coerceAtLeast(0.0)
+                    FestivalBonusBaseType.CUSTOM -> 0.0
+                }
                 Surface(
                     shape = RoundedCornerShape(spacing.subCardRadius),
                     color = SuccessGreen.copy(alpha = 0.14f),
                     border = BorderStroke(1.dp, SuccessGreen.copy(alpha = 0.45f)),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("festival_preview_banner")
                 ) {
-                    Text(
-                        text = stringResource(
-                            R.string.festival_calculated_bonus_fmt,
-                            LaborLawCalculator.formatCurrency(previewAmount, isBnDigits)
-                        ),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = SuccessGreen,
-                        modifier = Modifier.padding(12.dp)
-                    )
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = stringResource(
+                                R.string.festival_calculated_bonus_fmt,
+                                LaborLawCalculator.formatCurrency(previewAmount, isBnDigits)
+                            ),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = SuccessGreen,
+                            modifier = Modifier.testTag("festival_preview_total_text")
+                        )
+                        if (baseType != FestivalBonusBaseType.CUSTOM) {
+                            val baseLabel = festivalBaseLabel(baseType)
+                            val baseCurrencyStr = LaborLawCalculator.formatCurrency(selectedBaseAmount, isBnDigits)
+                            val rateNumStr = LaborLawCalculator.formatNumber(percentage.toDouble(), isBnDigits, 0)
+                            val ageNumStr = LaborLawCalculator.formatNumber(serviceMonths.toDouble(), isBnDigits, 0)
+                            val twelveStr = LaborLawCalculator.formatNumber(12.0, isBnDigits, 0)
+                            val resultCurrencyStr = LaborLawCalculator.formatCurrency(previewAmount, isBnDigits)
+                            Text(
+                                text = stringResource(
+                                    R.string.festival_formula_breakdown_fmt,
+                                    baseLabel,
+                                    baseCurrencyStr,
+                                    rateNumStr,
+                                    ageNumStr,
+                                    twelveStr,
+                                    resultCurrencyStr
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                fontSize = 11.5.sp,
+                                lineHeight = 15.5.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.testTag("festival_breakdown_text")
+                            )
+                            if (selectedBaseAmount <= 0.0) {
+                                Text(
+                                    text = stringResource(R.string.festival_zero_base_hint),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontSize = 11.sp,
+                                    color = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.testTag("festival_zero_base_hint")
+                                )
+                            }
+                        }
+                    }
                 }
 
                 if (onRemove != null) {

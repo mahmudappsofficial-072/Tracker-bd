@@ -978,8 +978,14 @@
     <string name="festival_base_basic">الأساسي (قانون)</string>
     <string name="festival_base_gross">الإجمالي</string>
     <string name="festival_base_custom">مبلغ مخصص</string>
-    <string name="festival_service_months_fmt">مدة الخدمة: %1$s شهر</string>
+    <string name="festival_service_months_fmt">عمر الخدمة: %1$s شهر</string>
     <string name="festival_bonus_percent_fmt">نسبة المكافأة: %1$s%%</string>
+    <string name="festival_percent_input_label">نسبة المكافأة (%)</string>
+    <string name="festival_percent_input_hint">أدخل 0–200% أو اختر نسبة سريعة أعلاه</string>
+    <string name="festival_formula_breakdown_fmt">%1$s: %2$s × %3$s%% × (%4$s/%5$s ش) = %6$s</string>
+    <string name="festival_zero_base_hint">عيّن الراتب الأساسي أو الإجمالي في الملف الشخصي للحساب التلقائي.</string>
+    <string name="cd_decrease_service_age">إنقاص عمر الخدمة</string>
+    <string name="cd_increase_service_age">زيادة عمر الخدمة</string>
     <string name="festival_custom_amount_label">مبلغ المكافأة المخصص</string>
     <string name="festival_calculated_bonus_fmt">قيمة المكافأة: %1$s</string>
     <string name="festival_add_edit_btn">تعيين المكافأة</string>

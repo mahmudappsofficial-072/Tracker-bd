@@ -978,8 +978,14 @@
     <string name="festival_base_basic">बेसिक (कानून)</string>
     <string name="festival_base_gross">ग्रॉस</string>
     <string name="festival_base_custom">कस्टम राशि</string>
-    <string name="festival_service_months_fmt">सेवा अवधि: %1$s माह</string>
+    <string name="festival_service_months_fmt">सेवा आयु: %1$s माह</string>
     <string name="festival_bonus_percent_fmt">बोनस दर: %1$s%%</string>
+    <string name="festival_percent_input_label">बोनस दर (%)</string>
+    <string name="festival_percent_input_hint">0–200% दर्ज करें या ऊपर प्रीसेट चुनें</string>
+    <string name="festival_formula_breakdown_fmt">%1$s: %2$s × %3$s%% × (%4$s/%5$s माह) = %6$s</string>
+    <string name="festival_zero_base_hint">स्वतः गणना के लिए प्रोफ़ाइल में बेसिक या ग्रॉस वेतन सेट करें।</string>
+    <string name="cd_decrease_service_age">सेवा आयु घटाएं</string>
+    <string name="cd_increase_service_age">सेवा आयु बढ़ाएं</string>
     <string name="festival_custom_amount_label">कस्टम बोनस राशि</string>
     <string name="festival_calculated_bonus_fmt">बोनस राशि: %1$s</string>
     <string name="festival_add_edit_btn">बोनस सेट करें</string>

@@ -999,8 +999,14 @@
     <string name="festival_base_basic">Basic (Law)</string>
     <string name="festival_base_gross">Gross</string>
     <string name="festival_base_custom">Custom Tk</string>
-    <string name="festival_service_months_fmt">Service Tenure: %1$s months</string>
+    <string name="festival_service_months_fmt">Service Age: %1$s months</string>
     <string name="festival_bonus_percent_fmt">Bonus Rate: %1$s%%</string>
+    <string name="festival_percent_input_label">Bonus Rate (%)</string>
+    <string name="festival_percent_input_hint">Enter 0–200% or tap a preset above</string>
+    <string name="festival_formula_breakdown_fmt">%1$s: %2$s × %3$s%% × (%4$s/%5$s mo) = %6$s</string>
+    <string name="festival_zero_base_hint">Set Basic or Gross salary in Profile to calculate automatically.</string>
+    <string name="cd_decrease_service_age">Decrease service age</string>
+    <string name="cd_increase_service_age">Increase service age</string>
     <string name="festival_custom_amount_label">Custom Bonus Amount</string>
     <string name="festival_calculated_bonus_fmt">Bonus Amount: %1$s</string>
     <string name="festival_add_edit_btn">Set Bonus</string>

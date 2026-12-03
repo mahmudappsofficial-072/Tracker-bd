@@ -998,8 +998,14 @@
     <string name="festival_base_basic">বেসিক (আইন)</string>
     <string name="festival_base_gross">গ্রস বেতন</string>
     <string name="festival_base_custom">কাস্টম টাকা</string>
-    <string name="festival_service_months_fmt">চাকরির মেয়াদ: %1$s মাস</string>
+    <string name="festival_service_months_fmt">চাকরির বয়স: %1$s মাস</string>
     <string name="festival_bonus_percent_fmt">বোনাস হার: %1$s%%</string>
+    <string name="festival_percent_input_label">বোনাস হার (%)</string>
+    <string name="festival_percent_input_hint">০–২০০% লিখুন অথবা উপরের প্রিসেট চাপুন</string>
+    <string name="festival_formula_breakdown_fmt">%1$s: %2$s × %3$s%% × (%4$s/%5$s মাস) = %6$s</string>
+    <string name="festival_zero_base_hint">স্বয়ংক্রিয় হিসাবের জন্য প্রোফাইলে বেসিক বা গ্রস বেতন সেট করুন।</string>
+    <string name="cd_decrease_service_age">চাকরির বয়স কমান</string>
+    <string name="cd_increase_service_age">চাকরির বয়স বাড়ান</string>
     <string name="festival_custom_amount_label">কাস্টম বোনাসের পরিমাণ</string>
     <string name="festival_calculated_bonus_fmt">হিসাবকৃত বোনাস: %1$s</string>
     <string name="festival_add_edit_btn">বোনাস সেট করুন</string>

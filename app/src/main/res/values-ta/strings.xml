@@ -978,8 +978,14 @@
     <string name="festival_base_basic">அடிப்படை (சட்டம்)</string>
     <string name="festival_base_gross">மொத்த சம்பளம்</string>
     <string name="festival_base_custom">தனிப்பயன் தொகை</string>
-    <string name="festival_service_months_fmt">பணிக்காலம்: %1$s மாதங்கள்</string>
+    <string name="festival_service_months_fmt">பணி வயது: %1$s மாதங்கள்</string>
     <string name="festival_bonus_percent_fmt">போனஸ் விகிதம்: %1$s%%</string>
+    <string name="festival_percent_input_label">போனஸ் விகிதம் (%)</string>
+    <string name="festival_percent_input_hint">0–200% உள்ளிடவும் அல்லது மேலே உள்ள முன்னமைப்பைத் தட்டவும்</string>
+    <string name="festival_formula_breakdown_fmt">%1$s: %2$s × %3$s%% × (%4$s/%5$s மா.) = %6$s</string>
+    <string name="festival_zero_base_hint">தானாகக் கணக்கிட சுயவிவரத்தில் அடிப்படை அல்லது மொத்த சம்பளத்தை அமைக்கவும்.</string>
+    <string name="cd_decrease_service_age">பணி வயதைக் குறை</string>
+    <string name="cd_increase_service_age">பணி வயதை அதிகரி</string>
     <string name="festival_custom_amount_label">தனிப்பயன் போனஸ் தொகை</string>
     <string name="festival_calculated_bonus_fmt">போனஸ் தொகை: %1$s</string>
     <string name="festival_add_edit_btn">போனஸ் அமை</string>
