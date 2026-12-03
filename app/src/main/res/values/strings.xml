@@ -1032,11 +1032,18 @@
     <string name="settings_reminders_row_sub">Daily 9 PM missing OT check &amp; 30-day trash auto-clean active</string>
     <string name="settings_app_version_fmt">Version %1$s (%2$s)</string>
     <string name="settings_app_customize_title">App Customize</string>
-    <string name="settings_app_customize_sub_fmt">OT Ledger view: %1$s</string>
+    <string name="settings_app_customize_sub_fmt">Ledger: %1$s • Entry: %2$s</string>
+    <string name="cd_back">Back</string>
+    <string name="app_customize_screen_subtitle">Display &amp; input preferences • Saved on device</string>
     <string name="app_customize_dialog_subtitle">Choose how your OT Ledger displays records. Saved locally on this device.</string>
     <string name="app_customize_ot_section">OT Ledger Display Mode</string>
-    <string name="app_customize_list_desc">Shows daily OT, shift, and allowance entries in a chronological card list.</string>
-    <string name="app_customize_calendar_desc">Shows the full month in a color-coded calendar grid; tap any date to view or log OT.</string>
+    <string name="app_customize_list_desc">Chronological cards for daily OT, shifts, and bills.</string>
+    <string name="app_customize_calendar_desc">Full-month color grid; tap any date to view or log OT.</string>
+    <string name="app_customize_ot_entry_section">OT Entry Input Method</string>
+    <string name="app_customize_quick_hours_desc">One-tap 1–8h preset chips with manual hours box.</string>
+    <string name="app_customize_punch_time_desc">Calculate OT from In/Out/Break time plus manual box.</string>
     <string name="app_customize_default_badge">Default</string>
     <string name="app_customize_saved_toast_fmt">OT Ledger view saved as %1$s</string>
+    <string name="app_customize_instant_saved_fmt">Saved: %1$s</string>
+    <string name="app_customize_future_note">More customization options will be added here step by step.</string>
 </resources>

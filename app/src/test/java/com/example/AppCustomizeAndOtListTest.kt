@@ -3,6 +3,7 @@ package com.example
 import android.content.Context
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -12,10 +13,12 @@ import androidx.test.core.app.ApplicationProvider
 import com.example.data.model.OvertimeRecord
 import com.example.data.model.UserProfile
 import com.example.ui.screens.OtListScreen
+import com.example.ui.screens.QuickOtEntryDialog
 import com.example.ui.screens.SettingsSheet
 import com.example.util.AppCustomizeManager
 import com.example.util.GlobalSearchEngine
 import com.example.util.LanguageManager
+import com.example.util.OtEntryInputMode
 import com.example.util.OtListDisplayMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -43,20 +46,29 @@ class AppCustomizeAndOtListTest {
     }
 
     @Test
-    fun appCustomizeManager_persistsLocallyWithoutCloudSyncAndResetsSafely() {
+    fun appCustomizeManager_persistsBothModesLocallyAndResetsSafely() {
         assertEquals(OtListDisplayMode.LIST, AppCustomizeManager.getOtDisplayMode(context))
+        assertEquals(OtEntryInputMode.QUICK_HOURS, AppCustomizeManager.getOtEntryInputMode(context))
 
         AppCustomizeManager.setOtDisplayMode(context, OtListDisplayMode.CALENDAR)
+        AppCustomizeManager.setOtEntryInputMode(context, OtEntryInputMode.PUNCH_TIME)
+
         assertEquals(OtListDisplayMode.CALENDAR, AppCustomizeManager.getOtDisplayMode(context))
         assertEquals(OtListDisplayMode.CALENDAR, AppCustomizeManager.otDisplayModeFlow.value)
+        assertEquals(OtEntryInputMode.PUNCH_TIME, AppCustomizeManager.getOtEntryInputMode(context))
+        assertEquals(OtEntryInputMode.PUNCH_TIME, AppCustomizeManager.otEntryInputModeFlow.value)
 
-        // Corrupt/unknown stored values safely fall back to LIST
+        // Corrupt/unknown stored values safely fall back to defaults
         assertEquals(OtListDisplayMode.LIST, AppCustomizeManager.parseOtDisplayMode("UNKNOWN_MODE"))
         assertEquals(OtListDisplayMode.CALENDAR, AppCustomizeManager.parseOtDisplayMode("calendar"))
+        assertEquals(OtEntryInputMode.QUICK_HOURS, AppCustomizeManager.parseOtEntryInputMode("UNKNOWN_ENTRY"))
+        assertEquals(OtEntryInputMode.PUNCH_TIME, AppCustomizeManager.parseOtEntryInputMode("punch_time"))
 
         AppCustomizeManager.resetToDefault(context)
         assertEquals(OtListDisplayMode.LIST, AppCustomizeManager.getOtDisplayMode(context))
         assertEquals(OtListDisplayMode.LIST, AppCustomizeManager.otDisplayModeFlow.value)
+        assertEquals(OtEntryInputMode.QUICK_HOURS, AppCustomizeManager.getOtEntryInputMode(context))
+        assertEquals(OtEntryInputMode.QUICK_HOURS, AppCustomizeManager.otEntryInputModeFlow.value)
     }
 
     @Test
@@ -65,14 +77,20 @@ class AppCustomizeAndOtListTest {
             val lctx = LanguageManager.getLocalizedContext(context, tag)
             val title = lctx.getString(R.string.settings_app_customize_title)
             val listLabel = lctx.getString(R.string.ot_view_list)
-            val calLabel = lctx.getString(R.string.ot_view_calendar)
+            val quickLabel = lctx.getString(R.string.ot_mode_quick_hours)
+            val punchLabel = lctx.getString(R.string.ot_mode_punch_time)
             assertTrue("Blank title for $tag", title.isNotBlank())
-            assertTrue("Blank sub for $tag", lctx.getString(R.string.settings_app_customize_sub_fmt, listLabel).isNotBlank())
-            assertTrue("Blank dialog sub for $tag", lctx.getString(R.string.app_customize_dialog_subtitle).isNotBlank())
-            assertTrue("Blank section for $tag", lctx.getString(R.string.app_customize_ot_section).isNotBlank())
+            assertTrue("Blank cd_back for $tag", lctx.getString(R.string.cd_back).isNotBlank())
+            assertTrue("Blank sub for $tag", lctx.getString(R.string.settings_app_customize_sub_fmt, listLabel, quickLabel).isNotBlank())
+            assertTrue("Blank screen sub for $tag", lctx.getString(R.string.app_customize_screen_subtitle).isNotBlank())
+            assertTrue("Blank ot section for $tag", lctx.getString(R.string.app_customize_ot_section).isNotBlank())
             assertTrue("Blank list desc for $tag", lctx.getString(R.string.app_customize_list_desc).isNotBlank())
             assertTrue("Blank cal desc for $tag", lctx.getString(R.string.app_customize_calendar_desc).isNotBlank())
-            assertTrue("Blank toast for $tag", lctx.getString(R.string.app_customize_saved_toast_fmt, calLabel).isNotBlank())
+            assertTrue("Blank entry section for $tag", lctx.getString(R.string.app_customize_ot_entry_section).isNotBlank())
+            assertTrue("Blank quick desc for $tag", lctx.getString(R.string.app_customize_quick_hours_desc).isNotBlank())
+            assertTrue("Blank punch desc for $tag", lctx.getString(R.string.app_customize_punch_time_desc).isNotBlank())
+            assertTrue("Blank instant toast for $tag", lctx.getString(R.string.app_customize_instant_saved_fmt, punchLabel).isNotBlank())
+            assertTrue("Blank future note for $tag", lctx.getString(R.string.app_customize_future_note).isNotBlank())
         }
 
         val catalog = GlobalSearchEngine.buildCatalog(
@@ -84,7 +102,9 @@ class AppCustomizeAndOtListTest {
             deductions = emptyList(),
             hourlyRateFallback = 100.0
         )
-        assertTrue(catalog.any { it.id == "setting_app_customize" })
+        val customizeItem = catalog.firstOrNull { it.id == "setting_app_customize" }
+        assertTrue(customizeItem != null)
+        assertTrue(customizeItem!!.keywords.contains("পাঞ্চ টাইম"))
     }
 
     @Test
@@ -142,7 +162,7 @@ class AppCustomizeAndOtListTest {
     }
 
     @Test
-    fun settingsSheet_appCustomizeRow_opensDialogAndPersistsSelection() {
+    fun settingsSheet_appCustomizeRow_opensFullScreen_savesInstantlyOnTap_andReturnsOnBack() {
         composeTestRule.setContent {
             MaterialTheme {
                 SettingsSheet(
@@ -170,16 +190,65 @@ class AppCustomizeAndOtListTest {
             .assertIsDisplayed()
             .performClick()
 
-        composeTestRule.onNodeWithTag("app_customize_dialog").assertIsDisplayed()
+        // Dedicated full screen opens (not popup dialog, no Save button)
+        composeTestRule.onNodeWithTag("app_customize_screen").assertIsDisplayed()
+        assertTrue(composeTestRule.onAllNodesWithTag("app_customize_dialog").fetchSemanticsNodes().isEmpty())
+        assertTrue(composeTestRule.onAllNodesWithTag("app_customize_save_btn").fetchSemanticsNodes().isEmpty())
+
+        // Tapping Calendar & Punch Time saves immediately
         composeTestRule.onNodeWithTag("app_customize_option_calendar")
             .performScrollTo()
             .performClick()
-        composeTestRule.onNodeWithTag("app_customize_save_btn")
+        assertEquals(OtListDisplayMode.CALENDAR, AppCustomizeManager.getOtDisplayMode(context))
+
+        composeTestRule.onNodeWithTag("app_customize_entry_punch_time")
             .performScrollTo()
             .performClick()
+        assertEquals(OtEntryInputMode.PUNCH_TIME, AppCustomizeManager.getOtEntryInputMode(context))
 
+        // Back button returns to SettingsSheet showing updated subtitle
+        composeTestRule.onNodeWithTag("app_customize_back_btn").performClick()
         composeTestRule.waitForIdle()
-        assertEquals(OtListDisplayMode.CALENDAR, AppCustomizeManager.getOtDisplayMode(context))
-        assertFalse(composeTestRule.onAllNodesWithTag("app_customize_dialog").fetchSemanticsNodes().isNotEmpty())
+
+        assertFalse(composeTestRule.onAllNodesWithTag("app_customize_screen").fetchSemanticsNodes().isNotEmpty())
+        composeTestRule.onNodeWithTag("settings_app_customize_row")
+            .assertTextContains(context.getString(R.string.ot_view_calendar), substring = true)
+        composeTestRule.onNodeWithTag("settings_app_customize_row")
+            .assertTextContains(context.getString(R.string.ot_mode_punch_time), substring = true)
+    }
+
+    @Test
+    fun quickOtEntryDialog_omitsModeSwitcher_andFollowsAppCustomizeEntryInputMode() {
+        composeTestRule.setContent {
+            MaterialTheme {
+                QuickOtEntryDialog(
+                    hourlyRate = 100.0,
+                    profile = UserProfile(),
+                    lang = "bn",
+                    onDismiss = {},
+                    onSave = { _, _, _, _, _, _, _ -> }
+                )
+            }
+        }
+
+        // In-form switcher must no longer exist inside OT entry dialog
+        assertTrue(composeTestRule.onAllNodesWithTag("ot_entry_mode_switcher", useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+        assertTrue(composeTestRule.onAllNodesWithTag("ot_mode_quick_tab", useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+        assertTrue(composeTestRule.onAllNodesWithTag("ot_mode_punch_tab", useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+
+        // Default is QUICK_HOURS -> preset chips + manual OT hours input visible, punch card absent
+        composeTestRule.onNodeWithTag("quick_ot_preset_grid", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("ot_hours_input").performScrollTo().assertIsDisplayed()
+        assertTrue(composeTestRule.onAllNodesWithTag("punch_time_calculator_card", useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+
+        // Switching AppCustomizeManager to PUNCH_TIME updates QuickOtEntryDialog reactively
+        composeTestRule.runOnIdle {
+            AppCustomizeManager.setOtEntryInputMode(context, OtEntryInputMode.PUNCH_TIME)
+        }
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithTag("punch_time_calculator_card", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("ot_hours_input").performScrollTo().assertIsDisplayed()
+        assertTrue(composeTestRule.onAllNodesWithTag("quick_ot_preset_grid", useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
     }
 }

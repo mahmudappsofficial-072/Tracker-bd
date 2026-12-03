@@ -46,6 +46,7 @@ import com.example.ui.theme.SuccessGreen
 import com.example.util.AppCustomizeManager
 import com.example.util.LaborLawCalculator
 import com.example.util.LanguageManager
+import com.example.util.OtEntryInputMode
 import com.example.util.OtListDisplayMode
 import com.example.util.PrivacySecurityManager
 import com.example.util.ResponsiveUtils
@@ -80,10 +81,12 @@ fun SettingsSheet(
     val privacyConfig by PrivacySecurityManager.configFlow.collectAsStateWithLifecycle(initialValue = initialPrivacyConfig)
     val initialOtDisplayMode = remember { AppCustomizeManager.getOtDisplayMode(context) }
     val otDisplayMode by AppCustomizeManager.otDisplayModeFlow.collectAsStateWithLifecycle(initialValue = initialOtDisplayMode)
+    val initialOtEntryInputMode = remember { AppCustomizeManager.getOtEntryInputMode(context) }
+    val otEntryInputMode by AppCustomizeManager.otEntryInputModeFlow.collectAsStateWithLifecycle(initialValue = initialOtEntryInputMode)
     var showPrivacySecurityDialog by remember { mutableStateOf(false) }
-    var showAppCustomizeDialog by remember { mutableStateOf(false) }
+    var showAppCustomizeScreen by remember { mutableStateOf(false) }
 
-    BackHandler(enabled = !hasBlockingDialogOpen && !showPrivacySecurityDialog && !showAppCustomizeDialog) {
+    BackHandler(enabled = !hasBlockingDialogOpen && !showPrivacySecurityDialog && !showAppCustomizeScreen) {
         onDismiss()
     }
 
@@ -211,12 +214,17 @@ fun SettingsSheet(
                     } else {
                         stringResource(R.string.ot_view_list)
                     }
+                    val entryModeLabel = if (otEntryInputMode == OtEntryInputMode.PUNCH_TIME) {
+                        stringResource(R.string.ot_mode_punch_time)
+                    } else {
+                        stringResource(R.string.ot_mode_quick_hours)
+                    }
                     SettingsActionRow(
                         icon = Icons.Default.Tune,
                         iconTint = MaterialTheme.colorScheme.primary,
                         title = stringResource(R.string.settings_app_customize_title),
-                        subtitle = stringResource(R.string.settings_app_customize_sub_fmt, otModeLabel),
-                        onClick = { showAppCustomizeDialog = true },
+                        subtitle = stringResource(R.string.settings_app_customize_sub_fmt, otModeLabel, entryModeLabel),
+                        onClick = { showAppCustomizeScreen = true },
                         testTag = "settings_app_customize_row"
                     )
                 }
@@ -652,11 +660,10 @@ fun SettingsSheet(
         )
     }
 
-    if (showAppCustomizeDialog) {
-        AppCustomizeDialog(
-            currentMode = otDisplayMode,
+    if (showAppCustomizeScreen) {
+        AppCustomizeScreen(
             effectiveLang = effectiveLang,
-            onDismiss = { showAppCustomizeDialog = false }
+            onBack = { showAppCustomizeScreen = false }
         )
     }
     }

@@ -42,14 +42,17 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.data.model.OvertimeRecord
 import com.example.ui.components.AutoFitSingleLineText
 import com.example.ui.theme.NightBlue
 import com.example.ui.theme.SuccessGreen
 import com.example.ui.theme.WarningOrange
+import com.example.util.AppCustomizeManager
 import com.example.util.LaborLawCalculator
 import com.example.util.LanguageManager
+import com.example.util.OtEntryInputMode
 import com.example.util.ResponsiveUtils
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -539,7 +542,11 @@ fun QuickOtEntryDialog(
         )
     }
     var note by remember { mutableStateOf(initialRecord?.note ?: "") }
-    var usePunchTimeMode by remember { mutableStateOf(false) }
+    val dialogContext = LocalContext.current
+    val initialEntryInputMode = remember { AppCustomizeManager.getOtEntryInputMode(dialogContext) }
+    val entryInputMode by AppCustomizeManager.otEntryInputModeFlow.collectAsStateWithLifecycle(
+        initialValue = initialEntryInputMode
+    )
     var punchInMinutes by remember { mutableIntStateOf(com.example.util.PunchTimeOtCalculator.DEFAULT_IN_MINUTES) }
     var punchOutMinutes by remember { mutableIntStateOf(com.example.util.PunchTimeOtCalculator.DEFAULT_OUT_MINUTES) }
     var punchBreakMinutes by remember { mutableIntStateOf(com.example.util.PunchTimeOtCalculator.DEFAULT_BREAK_MINUTES) }
@@ -772,52 +779,7 @@ fun QuickOtEntryDialog(
                     val context = LocalContext.current
                     val hrsShort = stringResource(R.string.hours_short)
 
-                    // Mode Switcher: Quick Hours | Punch Time
-                    Surface(
-                        shape = RoundedCornerShape(spacing.cardRadius),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("ot_entry_mode_switcher")
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(4.dp),
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            listOf(
-                                false to stringResource(R.string.ot_mode_quick_hours),
-                                true to stringResource(R.string.ot_mode_punch_time)
-                            ).forEach { (isPunch, label) ->
-                                val selected = usePunchTimeMode == isPunch
-                                Surface(
-                                    shape = RoundedCornerShape(spacing.subCardRadius),
-                                    color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .heightIn(min = 42.dp)
-                                        .clickable {
-                                            hideKeyboard()
-                                            usePunchTimeMode = isPunch
-                                        }
-                                        .testTag(if (isPunch) "ot_mode_punch_tab" else "ot_mode_quick_tab")
-                                ) {
-                                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) {
-                                        AutoFitSingleLineText(
-                                            text = label,
-                                            fontWeight = FontWeight.Bold,
-                                            maxFontSize = 13.sp,
-                                            minFontSize = 9.sp,
-                                            color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    if (usePunchTimeMode) {
+                    if (entryInputMode == OtEntryInputMode.PUNCH_TIME) {
                         val isHolidayDuty = isHoliday || selectedShift == ShiftType.HOLIDAY.code || selectedShift == ShiftType.WEEKLY_OFF.code
                         val punchResult = remember(punchInMinutes, punchOutMinutes, punchBreakMinutes, isHolidayDuty) {
                             com.example.util.PunchTimeOtCalculator.calculateFromPunchTime(
@@ -1041,15 +1003,21 @@ fun QuickOtEntryDialog(
                             }
                         }
                     } else {
-                        Text(
-                            text = stringResource(R.string.quick_ot_hours_label),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(spacing.rowGapSm)
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("quick_ot_preset_grid"),
+                            verticalArrangement = Arrangement.spacedBy(spacing.sheetBodyGap)
                         ) {
+                            Text(
+                                text = stringResource(R.string.quick_ot_hours_label),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(spacing.rowGapSm)
+                            ) {
                             presetHours.take(4).forEach { h ->
                                 AssistChip(
                                     modifier = Modifier.weight(1f),
@@ -1099,6 +1067,7 @@ fun QuickOtEntryDialog(
                                     )
                                 )
                             }
+                        }
                         }
                     }
 

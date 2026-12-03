@@ -1011,11 +1011,18 @@
     <string name="settings_reminders_row_sub">रात 9 बजे ओटी रिमाइंडर और 30-दिन ट्रैश सफाई सक्रिय</string>
     <string name="settings_app_version_fmt">संस्करण %1$s (%2$s)</string>
     <string name="settings_app_customize_title">ऐप कस्टमाइज़</string>
-    <string name="settings_app_customize_sub_fmt">ओटी खाता दृश्य: %1$s</string>
+    <string name="settings_app_customize_sub_fmt">खाता: %1$s • प्रविष्टि: %2$s</string>
+    <string name="cd_back">वापस जाएं</string>
+    <string name="app_customize_screen_subtitle">डिस्प्ले व एंट्री प्राथमिकताएं • डिवाइस में सहेजा गया</string>
     <string name="app_customize_dialog_subtitle">चुनें कि आपका ओटी खाता रिकॉर्ड कैसे दिखाए। यह आपके डिवाइस पर सहेजा जाएगा।</string>
     <string name="app_customize_ot_section">ओटी खाता प्रदर्शन मोड</string>
-    <string name="app_customize_list_desc">दैनिक ओटी, शिफ्ट और भत्ते की प्रविष्टियाँ क्रमबद्ध सूची में दिखाता है।</string>
-    <string name="app_customize_calendar_desc">पूरे महीने को रंगीन कैलेंडर ग्रिड में दिखाता है; ओटी जोड़ने या बदलने के लिए किसी भी तारीख पर टैप करें।</string>
+    <string name="app_customize_list_desc">दैनिक ओटी, शिफ्ट और भत्ते की क्रमबद्ध कार्ड सूची।</string>
+    <string name="app_customize_calendar_desc">पूरे महीने का रंगीन कैलेंडर ग्रिड; किसी भी तारीख पर टैप करें।</string>
+    <string name="app_customize_ot_entry_section">ओटी प्रविष्टि विधि</string>
+    <string name="app_customize_quick_hours_desc">एक टैप में 1–8 घंटे बटन और मैनुअल घंटे का बॉक्स।</string>
+    <string name="app_customize_punch_time_desc">इन/आउट और ब्रेक समय से ओटी गणना व मैनुअल बॉक्स।</string>
     <string name="app_customize_default_badge">डिफ़ॉल्ट</string>
     <string name="app_customize_saved_toast_fmt">ओटी खाता दृश्य ‘%1$s’ पर सहेजा गया</string>
+    <string name="app_customize_instant_saved_fmt">सहेजा गया: %1$s</string>
+    <string name="app_customize_future_note">आगे चलकर यहाँ और कस्टमाइज़ेशन विकल्प जोड़े जाएंगे।</string>
 </resources>

@@ -76,6 +76,7 @@ class OvertimeApp : Application() {
         }
         try {
             com.example.util.AppCustomizeManager.getOtDisplayMode(this)
+            com.example.util.AppCustomizeManager.getOtEntryInputMode(this)
         } catch (e: Exception) {
             Log.w("OvertimeApp", "App customize initialization failed: ${e.message}")
         }

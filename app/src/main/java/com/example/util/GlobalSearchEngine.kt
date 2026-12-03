@@ -437,11 +437,12 @@ object GlobalSearchEngine {
                 category = SearchCategory.SETTINGS,
                 icon = GlobalSearchIcon.OT_LIST,
                 title = lctx.getString(R.string.settings_app_customize_title),
-                subtitle = lctx.getString(R.string.app_customize_ot_section),
+                subtitle = "${lctx.getString(R.string.app_customize_ot_section)} • ${lctx.getString(R.string.app_customize_ot_entry_section)}",
                 breadcrumb = settingsCrumb,
                 keywords = listOf(
                     "customize", "app customize", "calendar", "list", "view mode", "ot ledger",
-                    "কাস্টমাইজ", "অ্যাপ কাস্টমাইজ", "ক্যালেন্ডার", "তালিকা", "ওটি খাতা"
+                    "quick hours", "punch time", "punch in", "punch out",
+                    "কাস্টমাইজ", "অ্যাপ কাস্টমাইজ", "ক্যালেন্ডার", "তালিকা", "ওটি খাতা", "দ্রুত ঘণ্টা", "পাঞ্চ টাইম"
                 ),
                 destination = GlobalSearchDestination.OpenSettingsHub
             )

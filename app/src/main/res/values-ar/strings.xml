@@ -1011,11 +1011,18 @@
     <string name="settings_reminders_row_sub">تنبيه يومي 9 مساءً وحذف تلقائي بعد 30 يوماً</string>
     <string name="settings_app_version_fmt">الإصدار %1$s (%2$s)</string>
     <string name="settings_app_customize_title">تخصيص التطبيق</string>
-    <string name="settings_app_customize_sub_fmt">عرض سجل الإضافي: %1$s</string>
+    <string name="settings_app_customize_sub_fmt">السجل: %1$s • الإدخال: %2$s</string>
+    <string name="cd_back">رجوع</string>
+    <string name="app_customize_screen_subtitle">تفضيلات العرض والإدخال • محفوظة على الجهاز</string>
     <string name="app_customize_dialog_subtitle">اختر طريقة عرض سجل العمل الإضافي. سيتم الحفظ محلياً على هذا الجهاز.</string>
     <string name="app_customize_ot_section">وضع عرض سجل الإضافي</string>
-    <string name="app_customize_list_desc">يعرض إدخالات العمل الإضافي والورديات والبدلات في قائمة بطاقات مرتبة.</string>
-    <string name="app_customize_calendar_desc">يعرض الشهر كاملاً في شبكة تقويم ملونة؛ اضغط على أي تاريخ لعرض أو تسجيل الإضافي.</string>
+    <string name="app_customize_list_desc">بطاقات مرتبة للعمل الإضافي والورديات والبدلات اليومية.</string>
+    <string name="app_customize_calendar_desc">شبكة تقويم شهرية ملونة؛ اضغط على أي تاريخ للعرض أو التسجيل.</string>
+    <string name="app_customize_ot_entry_section">طريقة إدخال الإضافي</string>
+    <string name="app_customize_quick_hours_desc">أزرار سريعة 1–8 ساعات مع حقل الإدخال اليدوي.</string>
+    <string name="app_customize_punch_time_desc">حساب الإضافي من وقت الدخول والخروج والاستراحة مع الحقل اليدوي.</string>
     <string name="app_customize_default_badge">افتراضي</string>
     <string name="app_customize_saved_toast_fmt">تم حفظ عرض سجل الإضافي كـ %1$s</string>
+    <string name="app_customize_instant_saved_fmt">تم الحفظ: %1$s</string>
+    <string name="app_customize_future_note">سيتم إضافة المزيد من خيارات التخصيص هنا تدريجياً.</string>
 </resources>
