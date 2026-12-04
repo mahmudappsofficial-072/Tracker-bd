@@ -248,6 +248,7 @@
     <string name="signed_out_label">تم تسجيل الخروج</string>
     <string name="signing_in_label">جارٍ تسجيل الدخول…</string>
     <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="google_sign_in_short">Google Sign In</string>
     <string name="google_user_fallback">مستخدم Google</string>
     <string name="active_account_badge">حساب نشط</string>
     <string name="sign_out_btn">تسجيل الخروج</string>
@@ -494,7 +495,7 @@
     <string name="setup_edit_salary_btn">إعداد / تعديل هيكل الراتب</string>
     <string name="salary_not_configured_hint">انقر أدناه لإعداد الراتب ومعدل الإضافي والبدلات</string>
     <string name="settings_general_section">عام</string>
-    <string name="settings_account_backup_section">الحساب والنسخ الاحتياطي السحابي</string>
+    <string name="settings_account_backup_section">الحساب</string>
     <string name="settings_data_support_section">البيانات والدعم والسياسات</string>
     <string name="settings_danger_zone_section">منطقة الخطر</string>
     <string name="sign_in_sync_subtitle">سجل الدخول لحفظ ومزامنة سجلاتك بأمان</string>

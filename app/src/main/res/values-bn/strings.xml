@@ -248,6 +248,7 @@
     <string name="signed_out_label">লগইন করা নেই</string>
     <string name="signing_in_label">সাইন-ইন হচ্ছে…</string>
     <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="google_sign_in_short">Google Sign In</string>
     <string name="google_user_fallback">গুগল ইউজার</string>
     <string name="active_account_badge">সক্রিয় অ্যাকাউন্ট</string>
     <string name="sign_out_btn">লগআউট</string>
@@ -494,7 +495,7 @@
     <string name="setup_edit_salary_btn">বেতন কাঠামো সেটআপ / পরিবর্তন</string>
     <string name="salary_not_configured_hint">আপনার বেতন, ওটি রেট ও ভাতা সেট করতে নিচে ট্যাপ করুন</string>
     <string name="settings_general_section">সাধারণ (General)</string>
-    <string name="settings_account_backup_section">অ্যাকাউন্ট ও ক্লাউড ব্যাকআপ</string>
+    <string name="settings_account_backup_section">অ্যাকাউন্ট</string>
     <string name="settings_data_support_section">ডাটা, সহায়তা ও নীতিমালা</string>
     <string name="settings_danger_zone_section">ডেঞ্জার জোন (Danger Zone)</string>
     <string name="sign_in_sync_subtitle">সব হিসাব নিরাপদে ব্যাকআপ রাখতে সাইন-ইন করুন</string>

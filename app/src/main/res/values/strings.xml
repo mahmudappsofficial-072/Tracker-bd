@@ -248,6 +248,7 @@
     <string name="signed_out_label">Signed out</string>
     <string name="signing_in_label">Signing in…</string>
     <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="google_sign_in_short">Google Sign In</string>
     <string name="google_user_fallback">Google User</string>
     <string name="active_account_badge">Active Account</string>
     <string name="sign_out_btn">Sign out</string>
@@ -494,7 +495,7 @@
     <string name="setup_edit_salary_btn">Setup / Edit Salary Structure</string>
     <string name="salary_not_configured_hint">Tap below to set up your salary, OT rate &amp; allowances</string>
     <string name="settings_general_section">General</string>
-    <string name="settings_account_backup_section">Account &amp; Cloud Backup</string>
+    <string name="settings_account_backup_section">Account</string>
     <string name="settings_data_support_section">Data, Support &amp; Legal</string>
     <string name="settings_danger_zone_section">Danger Zone</string>
     <string name="sign_in_sync_subtitle">Sign in to back up &amp; sync your records across devices</string>

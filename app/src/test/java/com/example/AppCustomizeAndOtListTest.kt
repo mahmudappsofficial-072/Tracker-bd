@@ -2,17 +2,25 @@ package com.example
 
 import android.content.Context
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToKey
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.model.OvertimeRecord
 import com.example.data.model.UserProfile
 import com.example.ui.screens.OtListScreen
+import com.example.ui.screens.ProfileGoogleAccountSection
+import com.example.ui.screens.ProfileScreen
 import com.example.ui.screens.QuickOtEntryDialog
 import com.example.ui.screens.SettingsSheet
 import com.example.util.AppCustomizeManager
@@ -314,6 +322,102 @@ class AppCustomizeAndOtListTest {
         // Top close button triggers dismiss cleanly
         composeTestRule.onNodeWithTag("settings_close_button").assertIsDisplayed().performClick()
         assertTrue(dismissed)
+
+        // Account section is placed below Danger Zone and right above App Version
+        composeTestRule.onNodeWithTag("settings_account_section", useUnmergedTree = true)
+            .performScrollTo()
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithTag("settings_google_signin_button")
+            .performScrollTo()
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithTag("settings_app_version_text", useUnmergedTree = true)
+            .performScrollTo()
+            .assertIsDisplayed()
+        val dangerTop = composeTestRule.onNodeWithTag("delete_all_data_button")
+            .fetchSemanticsNode().boundsInRoot.top
+        val accountBounds = composeTestRule.onNodeWithTag("settings_account_section", useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+        val versionTop = composeTestRule.onNodeWithTag("settings_app_version_text", useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot.top
+        assertTrue("Account section should sit below Danger Zone", accountBounds.top > dangerTop)
+        assertTrue("Account section should sit above Version text", accountBounds.bottom <= versionTop)
+
+        // Section renamed to "Account" / "অ্যাকাউন্ট" across all 5 locales
+        assertEquals("Account", LanguageManager.getLocalizedContext(context, "en").getString(R.string.settings_account_backup_section))
+        assertEquals("অ্যাকাউন্ট", LanguageManager.getLocalizedContext(context, "bn").getString(R.string.settings_account_backup_section))
+        assertEquals("खाता", LanguageManager.getLocalizedContext(context, "hi").getString(R.string.settings_account_backup_section))
+        assertEquals("கணக்கு", LanguageManager.getLocalizedContext(context, "ta").getString(R.string.settings_account_backup_section))
+        assertEquals("الحساب", LanguageManager.getLocalizedContext(context, "ar").getString(R.string.settings_account_backup_section))
+    }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "w411dp-h1200dp")
+    fun profileScreen_showsGoogleSignInBelowSalarySetup_withoutSyncText() {
+        var signInClicked = false
+        composeTestRule.setContent {
+            MaterialTheme {
+                ProfileScreen(
+                    profile = UserProfile(),
+                    effectiveLang = "bn",
+                    selectedSettingTag = "bn",
+                    currentUser = null,
+                    onSignInWithGoogle = { signInClicked = true },
+                    onSaveProfile = {}
+                )
+            }
+        }
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithTag("profile_screen").performScrollToKey("profile_google_sign_in_item")
+        composeTestRule.waitForIdle()
+
+        val salaryBtnBottom = composeTestRule.onNodeWithTag("edit_profile_button")
+            .assertIsDisplayed()
+            .fetchSemanticsNode().boundsInRoot.bottom
+
+        val googleBtnNode = composeTestRule.onNodeWithTag("profile_google_signin_button")
+            .assertIsDisplayed()
+        googleBtnNode.assertTextContains("Google Sign In")
+        assertTrue(
+            "Google Sign In must appear below Salary Setup button",
+            googleBtnNode.fetchSemanticsNode().boundsInRoot.top > salaryBtnBottom
+        )
+
+        // Must NOT show any sync status/badge on ProfileScreen
+        assertTrue(composeTestRule.onAllNodesWithText("সিঙ্ক", substring = true, useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+        assertTrue(composeTestRule.onAllNodesWithText("Sync", substring = true, useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+
+        googleBtnNode.performClick()
+        assertTrue(signInClicked)
+    }
+
+    @Test
+    fun profileGoogleAccountSection_collapsesToCalmEmailOnlyStripAfterSignIn() {
+        var signedInEmail by mutableStateOf<String?>(null)
+        composeTestRule.setContent {
+            MaterialTheme {
+                ProfileGoogleAccountSection(
+                    signedInLabel = signedInEmail,
+                    isAuthLoading = false,
+                    cardRadius = 14.dp,
+                    onSignInWithGoogle = { signedInEmail = "worker@example.com" }
+                )
+            }
+        }
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithTag("profile_google_signin_button")
+            .assertIsDisplayed()
+            .assertTextContains("Google Sign In")
+            .performClick()
+        composeTestRule.waitForIdle()
+
+        assertTrue(composeTestRule.onAllNodesWithTag("profile_google_signin_button").fetchSemanticsNodes().isEmpty())
+        composeTestRule.onNodeWithTag("profile_google_signed_in_strip")
+            .assertIsDisplayed()
+            .assertTextContains("worker@example.com")
+        assertTrue(composeTestRule.onAllNodesWithText("সিঙ্ক", substring = true, useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+        assertTrue(composeTestRule.onAllNodesWithText("Sync", substring = true, useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
     }
 }
 

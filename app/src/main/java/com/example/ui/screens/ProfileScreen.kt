@@ -1,6 +1,10 @@
 package com.example.ui.screens
 
 import android.widget.Toast
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
@@ -18,9 +22,11 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -28,6 +34,7 @@ import com.example.R
 import com.example.data.model.TrashItem
 import com.example.data.model.UserProfile
 import com.example.ui.components.AutoFitSingleLineText
+import com.example.ui.theme.SuccessGreen
 import com.example.util.LaborLawCalculator
 import com.example.util.LanguageManager
 import com.example.util.NetworkMonitor
@@ -617,6 +624,21 @@ fun ProfileScreen(
                     }
                 }
             }
+
+            // Card 3: Direct Google Sign In (Signed-out) -> Calm Compact Email Strip (Signed-in, no sync text)
+            item(key = "profile_google_sign_in_item") {
+                val signedInLabel = currentUser?.let { user ->
+                    user.email?.takeIf { it.isNotBlank() }
+                        ?: user.displayName?.takeIf { it.isNotBlank() }
+                        ?: stringResource(R.string.google_user_fallback)
+                }
+                ProfileGoogleAccountSection(
+                    signedInLabel = signedInLabel,
+                    isAuthLoading = isAuthLoading,
+                    cardRadius = spacing.cardRadius,
+                    onSignInWithGoogle = onSignInWithGoogle
+                )
+            }
         }
 
         // Sub-Sheet 1: Edit Personal Identity
@@ -885,3 +907,111 @@ private fun OnboardingStepRow(
         }
     }
 }
+
+@Composable
+internal fun ProfileGoogleAccountSection(
+    signedInLabel: String?,
+    isAuthLoading: Boolean,
+    cardRadius: Dp,
+    onSignInWithGoogle: () -> Unit
+) {
+    AnimatedContent(
+        targetState = signedInLabel,
+        label = "profile_google_auth_transition"
+    ) { accountLabel ->
+        if (accountLabel == null) {
+            Surface(
+                shape = RoundedCornerShape(cardRadius),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(0.9.dp, MaterialTheme.colorScheme.outlineVariant),
+                tonalElevation = 1.dp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .clip(RoundedCornerShape(cardRadius))
+                    .testTag("profile_google_signin_button")
+                    .clickable(enabled = !isAuthLoading) { onSignInWithGoogle() }
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    if (isAuthLoading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        AutoFitSingleLineText(
+                            text = stringResource(R.string.signing_in_label),
+                            maxFontSize = 14.sp,
+                            minFontSize = 11.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .size(22.dp)
+                                .background(MaterialTheme.colorScheme.primary, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "G",
+                                color = MaterialTheme.colorScheme.onPrimary,
+                                fontWeight = FontWeight.Black,
+                                fontSize = 12.sp
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(10.dp))
+                        AutoFitSingleLineText(
+                            text = stringResource(R.string.google_sign_in_short),
+                            maxFontSize = 14.5.sp,
+                            minFontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+            }
+        } else {
+            Surface(
+                shape = RoundedCornerShape(cardRadius),
+                color = SuccessGreen.copy(alpha = 0.08f),
+                border = BorderStroke(0.8.dp, SuccessGreen.copy(alpha = 0.28f)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics(mergeDescendants = true) {}
+                    .testTag("profile_google_signed_in_strip")
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.CheckCircle,
+                        contentDescription = null,
+                        tint = SuccessGreen,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    AutoFitSingleLineText(
+                        text = accountLabel,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
+                        maxFontSize = 12.5.sp,
+                        minFontSize = 9.5.sp
+                    )
+                }
+            }
+        }
+    }
+}
+

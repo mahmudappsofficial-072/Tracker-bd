@@ -268,8 +268,104 @@ fun SettingsSheet(
                         )
                     }
 
-                    // 3. Account & Cloud Backup Section
-                    SettingsSectionBlock(title = stringResource(R.string.settings_account_backup_section)) {
+                    // 3. Data, Support & Legal Section
+                    SettingsSectionBlock(title = stringResource(R.string.settings_data_support_section)) {
+                        SettingsActionRow(
+                            icon = Icons.Default.DeleteSweep,
+                            iconTint = MaterialTheme.colorScheme.error,
+                            title = stringResource(R.string.trash_bin_title),
+                            subtitle = stringResource(R.string.trash_bin_subtitle),
+                            badgeText = if (trashCount > 0) stringResource(R.string.items_count_fmt, trashCount) else null,
+                            onClick = onOpenTrash
+                        )
+                        SettingsRowDivider()
+                        SettingsActionRow(
+                            icon = Icons.Default.SupportAgent,
+                            iconTint = SuccessGreen,
+                            title = stringResource(R.string.whatsapp_support_btn),
+                            onClick = {
+                                val whatsappUrl = "https://wa.me/8801988697470"
+                                try {
+                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(whatsappUrl)))
+                                } catch (_: Exception) {
+                                    Toast.makeText(
+                                        context,
+                                        localizedCtx.getString(R.string.whatsapp_error_fmt, whatsappUrl),
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                }
+                            },
+                            testTag = "whatsapp_help_button"
+                        )
+                        SettingsRowDivider()
+                        SettingsActionRow(
+                            icon = Icons.Default.Security,
+                            iconTint = MaterialTheme.colorScheme.primary,
+                            title = stringResource(R.string.view_privacy_policy),
+                            onClick = {
+                                val privacyUrl = "https://mahmudappsofficial-072.github.io/overtime-tracker-privacy-policy/"
+                                try {
+                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(privacyUrl)))
+                                } catch (_: Exception) {
+                                    Toast.makeText(
+                                        context,
+                                        localizedCtx.getString(R.string.browser_open_error),
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                }
+                            },
+                            testTag = "privacy_policy_button"
+                        )
+                    }
+
+                    // 4. Danger Zone (Isolated cleanly from Account)
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        SettingsSectionHeader(
+                            title = stringResource(R.string.settings_danger_zone_section),
+                            color = MaterialTheme.colorScheme.error
+                        )
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.2f),
+                            border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.35f)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Box(modifier = Modifier.padding(10.dp)) {
+                                OutlinedButton(
+                                    onClick = onRequestDeleteAll,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 48.dp)
+                                        .testTag("delete_all_data_button"),
+                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                                    border = BorderStroke(0.9.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.55f)),
+                                    shape = RoundedCornerShape(10.dp),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.DeleteForever,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.error,
+                                        modifier = Modifier.size(17.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    AutoFitSingleLineText(
+                                        text = stringResource(R.string.delete_all_data_btn),
+                                        color = MaterialTheme.colorScheme.error,
+                                        fontWeight = FontWeight.Bold,
+                                        maxFontSize = 13.sp,
+                                        minFontSize = 9.5.sp
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    // 5. Account Section (Positioned right above Version Name & Code)
+                    SettingsSectionBlock(
+                        title = stringResource(R.string.settings_account_backup_section),
+                        modifier = Modifier.testTag("settings_account_section")
+                    ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -323,6 +419,7 @@ fun SettingsSheet(
                                         .fillMaxWidth()
                                         .heightIn(min = 48.dp)
                                         .clip(RoundedCornerShape(10.dp))
+                                        .testTag("settings_google_signin_button")
                                         .clickable(enabled = !isAuthLoading) { onSignInWithGoogle() }
                                 ) {
                                     Row(
@@ -499,99 +596,6 @@ fun SettingsSheet(
                         }
                     }
 
-                    // 4. Data, Support & Legal Section
-                    SettingsSectionBlock(title = stringResource(R.string.settings_data_support_section)) {
-                        SettingsActionRow(
-                            icon = Icons.Default.DeleteSweep,
-                            iconTint = MaterialTheme.colorScheme.error,
-                            title = stringResource(R.string.trash_bin_title),
-                            subtitle = stringResource(R.string.trash_bin_subtitle),
-                            badgeText = if (trashCount > 0) stringResource(R.string.items_count_fmt, trashCount) else null,
-                            onClick = onOpenTrash
-                        )
-                        SettingsRowDivider()
-                        SettingsActionRow(
-                            icon = Icons.Default.SupportAgent,
-                            iconTint = SuccessGreen,
-                            title = stringResource(R.string.whatsapp_support_btn),
-                            onClick = {
-                                val whatsappUrl = "https://wa.me/8801988697470"
-                                try {
-                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(whatsappUrl)))
-                                } catch (_: Exception) {
-                                    Toast.makeText(
-                                        context,
-                                        localizedCtx.getString(R.string.whatsapp_error_fmt, whatsappUrl),
-                                        Toast.LENGTH_LONG
-                                    ).show()
-                                }
-                            },
-                            testTag = "whatsapp_help_button"
-                        )
-                        SettingsRowDivider()
-                        SettingsActionRow(
-                            icon = Icons.Default.Security,
-                            iconTint = MaterialTheme.colorScheme.primary,
-                            title = stringResource(R.string.view_privacy_policy),
-                            onClick = {
-                                val privacyUrl = "https://mahmudappsofficial-072.github.io/overtime-tracker-privacy-policy/"
-                                try {
-                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(privacyUrl)))
-                                } catch (_: Exception) {
-                                    Toast.makeText(
-                                        context,
-                                        localizedCtx.getString(R.string.browser_open_error),
-                                        Toast.LENGTH_SHORT
-                                    ).show()
-                                }
-                            },
-                            testTag = "privacy_policy_button"
-                        )
-                    }
-
-                    // 5. Danger Zone (Isolated cleanly from Cloud Sync)
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        SettingsSectionHeader(
-                            title = stringResource(R.string.settings_danger_zone_section),
-                            color = MaterialTheme.colorScheme.error
-                        )
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.2f),
-                            border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.35f)),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Box(modifier = Modifier.padding(10.dp)) {
-                                OutlinedButton(
-                                    onClick = onRequestDeleteAll,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .heightIn(min = 48.dp)
-                                        .testTag("delete_all_data_button"),
-                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                                    border = BorderStroke(0.9.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.55f)),
-                                    shape = RoundedCornerShape(10.dp),
-                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.DeleteForever,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.error,
-                                        modifier = Modifier.size(17.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    AutoFitSingleLineText(
-                                        text = stringResource(R.string.delete_all_data_btn),
-                                        color = MaterialTheme.colorScheme.error,
-                                        fontWeight = FontWeight.Bold,
-                                        maxFontSize = 13.sp,
-                                        minFontSize = 9.5.sp
-                                    )
-                                }
-                            }
-                        }
-                    }
-
                     val isBnDigits = LanguageManager.isBengaliDigits(effectiveLang)
                     val versionNameText = if (isBnDigits) {
                         LaborLawCalculator.toBengaliDigits(BuildConfig.VERSION_NAME)
@@ -664,9 +668,10 @@ private fun SettingsSectionHeader(
 @Composable
 private fun SettingsSectionBlock(
     title: String,
+    modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         SettingsSectionHeader(title = title)
         Surface(
             shape = RoundedCornerShape(14.dp),

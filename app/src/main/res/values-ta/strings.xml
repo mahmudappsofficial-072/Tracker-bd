@@ -248,6 +248,7 @@
     <string name="signed_out_label">வெளியேறியுள்ளது</string>
     <string name="signing_in_label">உள்நுழைகிறது…</string>
     <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="google_sign_in_short">Google Sign In</string>
     <string name="google_user_fallback">Google பயனர்</string>
     <string name="active_account_badge">செயலில் உள்ள கணக்கு</string>
     <string name="sign_out_btn">வெளியேறு</string>
@@ -494,7 +495,7 @@
     <string name="setup_edit_salary_btn">சம்பள அமைப்பை அமை / திருத்து</string>
     <string name="salary_not_configured_hint">உங்கள் சம்பளம், OT விகிதம் மற்றும் படிகளை அமைக்க கீழே தட்டவும்</string>
     <string name="settings_general_section">பொது</string>
-    <string name="settings_account_backup_section">கணக்கு மற்றும் கிளவுட் காப்புப்பிரதி</string>
+    <string name="settings_account_backup_section">கணக்கு</string>
     <string name="settings_data_support_section">தரவு, உதவி மற்றும் கொள்கை</string>
     <string name="settings_danger_zone_section">ஆபத்து பகுதி</string>
     <string name="sign_in_sync_subtitle">பதிவுகளைப் பாதுகாப்பாக காப்புப்பிரதி எடுக்க உள்நுழையவும்</string>
