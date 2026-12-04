@@ -4,7 +4,6 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -63,6 +62,7 @@ import com.example.ui.theme.StatusAmberLight
 import com.example.ui.theme.StatusEmeraldDark
 import com.example.ui.theme.StatusEmeraldLight
 import com.example.util.AppSpacing
+import com.example.util.AppToastManager
 
 @Immutable
 data class InfoHubPalette(
@@ -242,11 +242,7 @@ fun SummaryCopyShareRow(
 fun copySummaryToClipboard(context: Context, label: String, summaryText: String) {
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
     clipboard?.setPrimaryClip(ClipData.newPlainText(label, summaryText))
-    Toast.makeText(
-        context,
-        context.getString(R.string.info_summary_copied_toast),
-        Toast.LENGTH_SHORT
-    ).show()
+    AppToastManager.showSuccess(context.getString(R.string.info_summary_copied_toast))
 }
 
 fun shareSummaryText(context: Context, summaryText: String) {

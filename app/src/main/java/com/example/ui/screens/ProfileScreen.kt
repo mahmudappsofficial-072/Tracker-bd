@@ -1,6 +1,5 @@
 package com.example.ui.screens
 
-import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -35,6 +34,7 @@ import com.example.data.model.TrashItem
 import com.example.data.model.UserProfile
 import com.example.ui.components.AutoFitSingleLineText
 import com.example.ui.theme.SuccessGreen
+import com.example.util.AppToastManager
 import com.example.util.LaborLawCalculator
 import com.example.util.LanguageManager
 import com.example.util.NetworkMonitor
@@ -649,11 +649,7 @@ fun ProfileScreen(
                 onSave = { updated ->
                     onSaveProfile(updated)
                     showEditIdentitySheet = false
-                    Toast.makeText(
-                        context,
-                        localizedCtx.getString(R.string.identity_saved_toast),
-                        Toast.LENGTH_SHORT
-                    ).show()
+                    AppToastManager.showSuccess(localizedCtx.getString(R.string.identity_saved_toast))
                 }
             )
         }
@@ -673,11 +669,7 @@ fun ProfileScreen(
                     onSaveProfile(updated)
                     pendingSalaryHighlight = null
                     showSalarySheet = false
-                    Toast.makeText(
-                        context,
-                        localizedCtx.getString(R.string.salary_saved_toast),
-                        Toast.LENGTH_SHORT
-                    ).show()
+                    AppToastManager.showSuccess(localizedCtx.getString(R.string.salary_saved_toast))
                 }
             )
         }
@@ -717,15 +709,15 @@ fun ProfileScreen(
                 effectiveLang = effectiveLang,
                 onRestore = { item ->
                     onRestoreTrash(item)
-                    Toast.makeText(context, localizedCtx.getString(R.string.trash_restored_toast), Toast.LENGTH_SHORT).show()
+                    AppToastManager.showSuccess(localizedCtx.getString(R.string.trash_restored_toast))
                 },
                 onDeletePermanently = { item ->
                     onDeleteTrashPermanently(item)
-                    Toast.makeText(context, localizedCtx.getString(R.string.trash_deleted_toast), Toast.LENGTH_SHORT).show()
+                    AppToastManager.showError(localizedCtx.getString(R.string.trash_deleted_toast))
                 },
                 onClearAll = {
                     onClearAllTrash()
-                    Toast.makeText(context, localizedCtx.getString(R.string.trash_emptied_toast), Toast.LENGTH_SHORT).show()
+                    AppToastManager.showError(localizedCtx.getString(R.string.trash_emptied_toast))
                 },
                 onDismiss = { showTrashDialog = false }
             )

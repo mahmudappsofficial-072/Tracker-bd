@@ -5,7 +5,6 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -67,6 +66,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.util.AppSpacing
+import com.example.util.AppToastManager
 import com.example.util.HelplineCategory
 import com.example.util.InfoHubCalculator
 import com.example.util.LaborLawCalculator
@@ -81,22 +81,14 @@ fun launchSafeDialer(context: Context, phoneNumber: String) {
         val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$cleanNumber"))
         context.startActivity(intent)
     } catch (_: Exception) {
-        Toast.makeText(
-            context,
-            context.getString(R.string.info_helpline_dialer_unavailable),
-            Toast.LENGTH_SHORT
-        ).show()
+        AppToastManager.showError(context.getString(R.string.info_helpline_dialer_unavailable))
     }
 }
 
 private fun copyPhoneNumber(context: Context, number: String) {
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
     clipboard?.setPrimaryClip(ClipData.newPlainText("helpline", number))
-    Toast.makeText(
-        context,
-        context.getString(R.string.info_helpline_copied_fmt, number),
-        Toast.LENGTH_SHORT
-    ).show()
+    AppToastManager.showSuccess(context.getString(R.string.info_helpline_copied_fmt, number))
 }
 
 @Composable

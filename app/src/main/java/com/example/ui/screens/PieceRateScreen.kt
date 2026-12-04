@@ -1,7 +1,6 @@
 package com.example.ui.screens
 
 import android.content.Intent
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -49,6 +48,7 @@ import com.example.ui.components.AutoFitSingleLineText
 import com.example.ui.components.FestivalBonusPaySlipCard
 import com.example.ui.theme.SuccessGreen
 import com.example.ui.viewmodel.MonthlySummaryState
+import com.example.util.AppToastManager
 import com.example.util.FestivalBonusEntry
 import com.example.util.GeneralInterstitialAdManager
 import com.example.util.InterstitialAdGatePolicy
@@ -602,7 +602,7 @@ fun PieceRateScreen(
                                             val diagMsg = InterstitialAdGatePolicy.formatDebugDiagnostic(outcome)
                                             debugAdDiagnostic = diagMsg
                                             diagMsg?.let {
-                                                Toast.makeText(context, it, Toast.LENGTH_LONG).show()
+                                                AppToastManager.showInfo(it)
                                             }
                                             isGeneratingPdf = true
                                             com.example.util.PdfSlipGenerator.generateAndDownloadPdf(

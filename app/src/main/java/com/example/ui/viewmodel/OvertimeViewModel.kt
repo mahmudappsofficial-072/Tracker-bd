@@ -16,6 +16,7 @@ import com.example.data.model.UserProfile
 import com.example.data.repository.OvertimeRepository
 import com.example.receiver.MyFirebaseMessagingService
 import com.example.receiver.ReminderScheduler
+import com.example.util.AppToastType
 import com.example.util.LaborLawCalculator
 import com.example.util.LanguageManager
 import com.google.firebase.auth.FirebaseUser
@@ -42,6 +43,11 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
+data class UiToastEvent(
+    val message: String,
+    val type: AppToastType = AppToastType.ERROR
+)
+
 class OvertimeViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repository: OvertimeRepository
@@ -54,8 +60,8 @@ class OvertimeViewModel(application: Application) : AndroidViewModel(application
     private val _isSigningOut = MutableStateFlow(false)
     val isSigningOut: StateFlow<Boolean> = _isSigningOut.asStateFlow()
 
-    private val _uiMessage = MutableSharedFlow<String>(extraBufferCapacity = 1)
-    val uiMessage: SharedFlow<String> = _uiMessage.asSharedFlow()
+    private val _uiMessage = MutableSharedFlow<UiToastEvent>(extraBufferCapacity = 1)
+    val uiMessage: SharedFlow<UiToastEvent> = _uiMessage.asSharedFlow()
 
     @Volatile
     private var isManualSignInActive = false
@@ -344,7 +350,7 @@ class OvertimeViewModel(application: Application) : AndroidViewModel(application
     fun saveFestivalBonus(entry: com.example.util.FestivalBonusEntry) {
         viewModelScope.launch {
             if (isYearMonthLocked(entry.yearMonth)) {
-                _uiMessage.tryEmit(lockedMonthMessage())
+                _uiMessage.tryEmit(UiToastEvent(lockedMonthMessage(), AppToastType.ERROR))
                 return@launch
             }
             repository.saveFestivalBonus(entry)
@@ -354,7 +360,7 @@ class OvertimeViewModel(application: Application) : AndroidViewModel(application
     fun removeFestivalBonus(yearMonth: String) {
         viewModelScope.launch {
             if (isYearMonthLocked(yearMonth)) {
-                _uiMessage.tryEmit(lockedMonthMessage())
+                _uiMessage.tryEmit(UiToastEvent(lockedMonthMessage(), AppToastType.ERROR))
                 return@launch
             }
             repository.deleteFestivalBonus(yearMonth)
@@ -376,7 +382,7 @@ class OvertimeViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             val ym = if (date.length >= 7) date.substring(0, 7) else _selectedYearMonth.value
             if (isYearMonthLocked(ym)) {
-                _uiMessage.tryEmit(lockedMonthMessage())
+                _uiMessage.tryEmit(UiToastEvent(lockedMonthMessage(), AppToastType.ERROR))
                 return@launch
             }
             val currentCalendarYm = SimpleDateFormat("yyyy-MM", Locale.US).format(Date())
@@ -396,7 +402,7 @@ class OvertimeViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             val existing = repository.getDeductionById(id)
             if (existing != null && isYearMonthLocked(existing.yearMonth)) {
-                _uiMessage.tryEmit(lockedMonthMessage())
+                _uiMessage.tryEmit(UiToastEvent(lockedMonthMessage(), AppToastType.ERROR))
                 return@launch
             }
             repository.deleteDeduction(id)
@@ -406,7 +412,7 @@ class OvertimeViewModel(application: Application) : AndroidViewModel(application
     fun moveDeductionToTrash(record: com.example.data.model.DeductionRecord) {
         viewModelScope.launch {
             if (isYearMonthLocked(record.yearMonth)) {
-                _uiMessage.tryEmit(lockedMonthMessage())
+                _uiMessage.tryEmit(UiToastEvent(lockedMonthMessage(), AppToastType.ERROR))
                 return@launch
             }
             repository.moveDeductionToTrash(record)
@@ -519,7 +525,12 @@ class OvertimeViewModel(application: Application) : AndroidViewModel(application
             } else {
                 localizedStr(R.string.msg_month_unlocked_toast)
             }
-            _uiMessage.tryEmit(msg)
+            _uiMessage.tryEmit(
+                UiToastEvent(
+                    message = msg,
+                    type = if (isLocked) AppToastType.INFO else AppToastType.SUCCESS
+                )
+            )
         }
     }
 
@@ -536,13 +547,13 @@ class OvertimeViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             val ym = if (date.length >= 7) date.substring(0, 7) else _selectedYearMonth.value
             if (isYearMonthLocked(ym)) {
-                _uiMessage.tryEmit(lockedMonthMessage())
+                _uiMessage.tryEmit(UiToastEvent(lockedMonthMessage(), AppToastType.ERROR))
                 return@launch
             }
             if (id != 0L) {
                 val existingRecord = repository.getOvertimeById(id)
                 if (existingRecord != null && isYearMonthLocked(existingRecord.yearMonth)) {
-                    _uiMessage.tryEmit(lockedMonthMessage())
+                    _uiMessage.tryEmit(UiToastEvent(lockedMonthMessage(), AppToastType.ERROR))
                     return@launch
                 }
             }
@@ -581,7 +592,7 @@ class OvertimeViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             val existing = repository.getOvertimeById(id)
             if (existing != null && isYearMonthLocked(existing.yearMonth)) {
-                _uiMessage.tryEmit(lockedMonthMessage())
+                _uiMessage.tryEmit(UiToastEvent(lockedMonthMessage(), AppToastType.ERROR))
                 return@launch
             }
             repository.deleteOvertime(id)
@@ -598,7 +609,7 @@ class OvertimeViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             val ym = if (date.length >= 7) date.substring(0, 7) else _selectedYearMonth.value
             if (isYearMonthLocked(ym)) {
-                _uiMessage.tryEmit(lockedMonthMessage())
+                _uiMessage.tryEmit(UiToastEvent(lockedMonthMessage(), AppToastType.ERROR))
                 return@launch
             }
             val currentCalendarYm = SimpleDateFormat("yyyy-MM", Locale.US).format(Date())
@@ -621,7 +632,7 @@ class OvertimeViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             val existing = repository.getPieceRateById(id)
             if (existing != null && isYearMonthLocked(existing.yearMonth)) {
-                _uiMessage.tryEmit(lockedMonthMessage())
+                _uiMessage.tryEmit(UiToastEvent(lockedMonthMessage(), AppToastType.ERROR))
                 return@launch
             }
             repository.deletePieceRate(id)
@@ -631,7 +642,7 @@ class OvertimeViewModel(application: Application) : AndroidViewModel(application
     fun moveOtToTrash(record: OvertimeRecord) {
         viewModelScope.launch {
             if (isYearMonthLocked(record.yearMonth)) {
-                _uiMessage.tryEmit(lockedMonthMessage())
+                _uiMessage.tryEmit(UiToastEvent(lockedMonthMessage(), AppToastType.ERROR))
                 return@launch
             }
             repository.moveOvertimeToTrash(record)
@@ -641,7 +652,7 @@ class OvertimeViewModel(application: Application) : AndroidViewModel(application
     fun movePieceToTrash(record: PieceRateRecord) {
         viewModelScope.launch {
             if (isYearMonthLocked(record.yearMonth)) {
-                _uiMessage.tryEmit(lockedMonthMessage())
+                _uiMessage.tryEmit(UiToastEvent(lockedMonthMessage(), AppToastType.ERROR))
                 return@launch
             }
             repository.movePieceRateToTrash(record)
@@ -657,7 +668,7 @@ class OvertimeViewModel(application: Application) : AndroidViewModel(application
                 else -> null
             } ?: if (item.date.length >= 7) item.date.substring(0, 7) else null
             if (ym != null && isYearMonthLocked(ym)) {
-                _uiMessage.tryEmit(lockedMonthMessage())
+                _uiMessage.tryEmit(UiToastEvent(lockedMonthMessage(), AppToastType.ERROR))
                 return@launch
             }
             if (ym != null) {
@@ -690,7 +701,7 @@ class OvertimeViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             val targetYm = _selectedYearMonth.value
             if (isYearMonthLocked(targetYm)) {
-                _uiMessage.tryEmit(lockedMonthMessage())
+                _uiMessage.tryEmit(UiToastEvent(lockedMonthMessage(), AppToastType.ERROR))
                 return@launch
             }
             val currentCalendarYm = SimpleDateFormat("yyyy-MM", Locale.US).format(Date())

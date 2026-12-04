@@ -9,7 +9,6 @@ import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import android.view.WindowManager
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -106,7 +105,9 @@ import com.example.data.model.OvertimeRecord
 import com.example.receiver.MyFirebaseMessagingService
 import com.example.receiver.ReminderScheduler
 import com.example.ui.components.AdmobBanner
+import com.example.ui.components.AppToastHost
 import com.example.ui.components.AutoFitSingleLineText
+import com.example.util.AppToastManager
 import com.example.ui.screens.AddPieceRateDialog
 import com.example.ui.screens.ForceUpdateDialog
 import com.example.ui.screens.GlobalSearchOverlay
@@ -330,8 +331,8 @@ fun OvertimeApp(
                 notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
         }
-        viewModel.uiMessage.collect { msg ->
-            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+        viewModel.uiMessage.collect { event ->
+            AppToastManager.show(message = event.message, type = event.type, isLong = false)
         }
     }
 
@@ -610,6 +611,9 @@ fun OvertimeApp(
 
             Scaffold(
                 modifier = Modifier.fillMaxSize(),
+                snackbarHost = {
+                    AppToastHost(modifier = Modifier.testTag("main_app_toast_host"))
+                },
                 topBar = {
                     if (privacyConfig.isEnabled && isStealthSessionUnlocked) {
                         Surface(
@@ -1053,14 +1057,18 @@ fun OvertimeApp(
                                 onSignInWithGoogle = {
                                     activity?.let { act ->
                                         viewModel.signInWithGoogle(act) { err ->
-                                            Toast.makeText(act, err, Toast.LENGTH_LONG).show()
+                                            AppToastManager.showError(err, isLong = true)
                                         }
                                     }
                                 },
                                 onSignOut = { onResult ->
                                     viewModel.signOut { success, msg ->
                                         onResult(success, msg)
-                                        Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+                                        if (success) {
+                                            AppToastManager.showSuccess(msg, isLong = true)
+                                        } else {
+                                            AppToastManager.showError(msg, isLong = true)
+                                        }
                                     }
                                 },
                                 onSaveProfile = { updated -> viewModel.updateProfile(updated) },
@@ -1078,7 +1086,11 @@ fun OvertimeApp(
                                         } else {
                                             lctx.getString(R.string.delete_all_failed_toast)
                                         }
-                                        Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+                                        if (success) {
+                                            AppToastManager.showSuccess(msg, isLong = true)
+                                        } else {
+                                            AppToastManager.showError(msg, isLong = true)
+                                        }
                                     }
                                 },
                                 highlightField = pendingProfileHighlightField,

@@ -2,7 +2,6 @@ package com.example.ui.screens
 
 import android.content.Intent
 import android.net.Uri
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -80,6 +79,7 @@ import com.example.data.model.UserProfile
 import com.example.ui.components.AutoFitSingleLineText
 import com.example.ui.theme.SuccessGreen
 import com.example.util.AppCustomizeManager
+import com.example.util.AppToastManager
 import com.example.util.LaborLawCalculator
 import com.example.util.LanguageManager
 import com.example.util.OtEntryInputMode
@@ -288,11 +288,10 @@ fun SettingsSheet(
                                 try {
                                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(whatsappUrl)))
                                 } catch (_: Exception) {
-                                    Toast.makeText(
-                                        context,
+                                    AppToastManager.showError(
                                         localizedCtx.getString(R.string.whatsapp_error_fmt, whatsappUrl),
-                                        Toast.LENGTH_LONG
-                                    ).show()
+                                        isLong = true
+                                    )
                                 }
                             },
                             testTag = "whatsapp_help_button"
@@ -307,11 +306,7 @@ fun SettingsSheet(
                                 try {
                                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(privacyUrl)))
                                 } catch (_: Exception) {
-                                    Toast.makeText(
-                                        context,
-                                        localizedCtx.getString(R.string.browser_open_error),
-                                        Toast.LENGTH_SHORT
-                                    ).show()
+                                    AppToastManager.showError(localizedCtx.getString(R.string.browser_open_error))
                                 }
                             },
                             testTag = "privacy_policy_button"

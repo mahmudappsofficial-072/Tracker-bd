@@ -1,6 +1,5 @@
 package com.example.ui.screens
 
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -61,6 +60,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.ui.components.AutoFitSingleLineText
 import com.example.util.AppCustomizeManager
+import com.example.util.AppToastManager
 import com.example.util.LanguageManager
 import com.example.util.OtEntryInputMode
 import com.example.util.OtListDisplayMode
@@ -85,14 +85,10 @@ fun AppCustomizeScreen(
         initialValue = initialEntryMode
     )
 
-    var activeToast by remember { mutableStateOf<Toast?>(null) }
     fun showInstantToast(label: String) {
-        activeToast?.cancel()
-        activeToast = Toast.makeText(
-            context,
-            localizedCtx.getString(R.string.app_customize_instant_saved_fmt, label),
-            Toast.LENGTH_SHORT
-        ).also { it.show() }
+        AppToastManager.showSuccess(
+            localizedCtx.getString(R.string.app_customize_instant_saved_fmt, label)
+        )
     }
 
     BackHandler {

@@ -1,7 +1,6 @@
 package com.example.ui.screens
 
 import android.content.Context
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
@@ -44,6 +43,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.ui.components.AutoFitSingleLineText
 import com.example.ui.theme.SuccessGreen
+import com.example.util.AppToastManager
 import com.example.util.LanguageManager
 import com.example.util.PrivacySecurityConfig
 import com.example.util.PrivacySecurityManager
@@ -234,32 +234,26 @@ fun PrivacySecurityDialog(
                                                 showRecoveryEditor = true
                                                 recoveryErrorMsg = localizedCtx.getString(R.string.privacy_turn_on_need_code)
                                             }
-                                            Toast.makeText(
-                                                context,
-                                                localizedCtx.getString(R.string.privacy_turn_on_need_code),
-                                                Toast.LENGTH_LONG
-                                            ).show()
+                                            AppToastManager.showError(
+                                                localizedCtx.getString(R.string.privacy_turn_on_need_code)
+                                            )
                                         } else {
                                             PrivacySecurityManager.saveConfig(
                                                 context,
                                                 config.copy(isEnabled = true)
                                             )
-                                            Toast.makeText(
-                                                context,
-                                                localizedCtx.getString(R.string.privacy_enabled_toast),
-                                                Toast.LENGTH_SHORT
-                                            ).show()
+                                            AppToastManager.showSuccess(
+                                                localizedCtx.getString(R.string.privacy_enabled_toast)
+                                            )
                                         }
                                     } else {
                                         PrivacySecurityManager.saveConfig(
                                             context,
                                             config.copy(isEnabled = false)
                                         )
-                                        Toast.makeText(
-                                            context,
-                                            localizedCtx.getString(R.string.privacy_disabled_toast),
-                                            Toast.LENGTH_SHORT
-                                        ).show()
+                                        AppToastManager.showInfo(
+                                            localizedCtx.getString(R.string.privacy_disabled_toast)
+                                        )
                                     }
                                 },
                                 modifier = Modifier.testTag("privacy_master_switch")
@@ -469,11 +463,9 @@ fun PrivacySecurityDialog(
                                                 codeConfirmInput = ""
                                                 codeErrorMsg = null
                                                 showCodeEditor = false
-                                                Toast.makeText(
-                                                    context,
-                                                    localizedCtx.getString(R.string.privacy_secret_code_saved),
-                                                    Toast.LENGTH_SHORT
-                                                ).show()
+                                                AppToastManager.showSuccess(
+                                                    localizedCtx.getString(R.string.privacy_secret_code_saved)
+                                                )
                                             }
                                         }
                                     },
@@ -693,11 +685,9 @@ fun PrivacySecurityDialog(
                                                 answerInput = ""
                                                 recoveryErrorMsg = null
                                                 showRecoveryEditor = false
-                                                Toast.makeText(
-                                                    context,
-                                                    localizedCtx.getString(R.string.privacy_recovery_saved),
-                                                    Toast.LENGTH_SHORT
-                                                ).show()
+                                                AppToastManager.showSuccess(
+                                                    localizedCtx.getString(R.string.privacy_recovery_saved)
+                                                )
                                             }
                                         }
                                     },

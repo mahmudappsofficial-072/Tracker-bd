@@ -1,6 +1,5 @@
 package com.example.ui.screens
 
-import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -64,6 +63,7 @@ import com.example.R
 import com.example.data.model.UserProfile
 import com.example.ui.viewmodel.MonthlySummaryState
 import com.example.util.AppSpacing
+import com.example.util.AppToastManager
 import com.example.util.EarnedLeaveSummary
 import com.example.util.InfoHubCalculator
 import com.example.util.InfoHubShareFormatter
@@ -186,11 +186,7 @@ fun QuickOtCalculatorSection(
                     if (targetAmount > 0.0) {
                         onSalaryInputChange(LaborLawCalculator.formatEditableNumber(targetAmount))
                     } else {
-                        Toast.makeText(
-                            context,
-                            context.getString(R.string.info_calc_no_profile_salary),
-                            Toast.LENGTH_SHORT
-                        ).show()
+                        AppToastManager.showError(context.getString(R.string.info_calc_no_profile_salary))
                     }
                 },
                 modifier = Modifier
@@ -491,11 +487,7 @@ fun PaySlipAndServiceSection(
                     onClick = {
                         val basic = summary.basicSalary.takeIf { it > 0.0 } ?: profile.basicSalary
                         if (basic <= 0.0 && summary.totalOtHours <= 0.0) {
-                            Toast.makeText(
-                                context,
-                                context.getString(R.string.info_calc_no_profile_salary),
-                                Toast.LENGTH_SHORT
-                            ).show()
+                            AppToastManager.showError(context.getString(R.string.info_calc_no_profile_salary))
                         } else {
                             slipBasicInput = LaborLawCalculator.formatEditableNumber(basic)
                             slipOtHoursInput = LaborLawCalculator.formatEditableNumber(summary.totalOtHours)

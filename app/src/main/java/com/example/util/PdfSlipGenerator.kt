@@ -21,7 +21,6 @@ import android.text.TextDirectionHeuristics
 import android.text.TextPaint
 import android.text.TextUtils
 import android.util.Log
-import android.widget.Toast
 import com.example.R
 import com.example.data.model.DeductionRecord
 import com.example.data.model.OvertimeRecord
@@ -648,17 +647,9 @@ object PdfSlipGenerator {
 
         withContext(Dispatchers.Main) {
             if (errorMessage != null) {
-                Toast.makeText(
-                    context,
-                    lctx.getString(R.string.pdf_save_error_fmt, errorMessage),
-                    Toast.LENGTH_SHORT
-                ).show()
+                AppToastManager.showError(lctx.getString(R.string.pdf_save_error_fmt, errorMessage))
             } else if (savedUri != null) {
-                Toast.makeText(
-                    context,
-                    lctx.getString(R.string.pdf_downloaded_fmt, fileName),
-                    Toast.LENGTH_LONG
-                ).show()
+                AppToastManager.showSuccess(lctx.getString(R.string.pdf_downloaded_fmt, fileName))
 
                 val openIntent = Intent(Intent.ACTION_VIEW).apply {
                     setDataAndType(savedUri, "application/pdf")
@@ -670,11 +661,7 @@ object PdfSlipGenerator {
                 try {
                     context.startActivity(chooser)
                 } catch (_: Exception) {
-                    Toast.makeText(
-                        context,
-                        lctx.getString(R.string.pdf_no_viewer),
-                        Toast.LENGTH_SHORT
-                    ).show()
+                    AppToastManager.showError(lctx.getString(R.string.pdf_no_viewer))
                 }
             }
         }
