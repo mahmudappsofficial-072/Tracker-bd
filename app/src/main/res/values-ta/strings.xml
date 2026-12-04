@@ -1012,9 +1012,7 @@
     <!-- Profile & Settings Clean Grouping -->
     <string name="profile_group_identity">1. அடையாளம் &amp; கணக்கு</string>
     <string name="profile_group_salary">2. சம்பளம் &amp; பணி விதிகள்</string>
-    <string name="settings_security_reminders_section">தனியுரிமை &amp; நினைவூட்டல்</string>
-    <string name="settings_reminders_row_title">OT பதிவு &amp; குப்பை எச்சரிக்கை</string>
-    <string name="settings_reminders_row_sub">இரவு 9 மணி OT நினைவூட்டல் &amp; 30-நாள் தானியங்கி நீக்கம் செயல்பாட்டில்</string>
+    <string name="settings_security_reminders_section">தனியுரிமை &amp; பாதுகாப்பு</string>
     <string name="settings_app_version_fmt">பதிப்பு %1$s (%2$s)</string>
     <string name="settings_app_customize_title">செயலி தனிப்பயனாக்கம்</string>
     <string name="settings_app_customize_sub_fmt">பதிவேடு: %1$s • உள்ளீடு: %2$s</string>

@@ -1033,9 +1033,7 @@
     <!-- Profile & Settings Clean Grouping -->
     <string name="profile_group_identity">1. Identity &amp; Account</string>
     <string name="profile_group_salary">2. Salary &amp; Duty Rules</string>
-    <string name="settings_security_reminders_section">Privacy &amp; Reminders</string>
-    <string name="settings_reminders_row_title">OT Entry &amp; Trash Alerts</string>
-    <string name="settings_reminders_row_sub">Daily 9 PM missing OT check &amp; 30-day trash auto-clean active</string>
+    <string name="settings_security_reminders_section">Privacy &amp; Security</string>
     <string name="settings_app_version_fmt">Version %1$s (%2$s)</string>
     <string name="settings_app_customize_title">App Customize</string>
     <string name="settings_app_customize_sub_fmt">Ledger: %1$s • Entry: %2$s</string>

@@ -251,4 +251,69 @@ class AppCustomizeAndOtListTest {
         composeTestRule.onNodeWithTag("ot_hours_input").performScrollTo().assertIsDisplayed()
         assertTrue(composeTestRule.onAllNodesWithTag("quick_ot_preset_grid", useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
     }
+
+    @Test
+    fun settingsSheet_omitsRemindersRow_renamesPrivacySecuritySection_andClosesViaTopButton() {
+        listOf("en", "bn", "hi", "ta", "ar").forEach { tag ->
+            val lctx = LanguageManager.getLocalizedContext(context, tag)
+            assertTrue(
+                "Blank settings_security_reminders_section for $tag",
+                lctx.getString(R.string.settings_security_reminders_section).isNotBlank()
+            )
+        }
+        assertEquals(
+            "Privacy & Security",
+            LanguageManager.getLocalizedContext(context, "en").getString(R.string.settings_security_reminders_section)
+        )
+        assertEquals(
+            "গোপনীয়তা ও নিরাপত্তা",
+            LanguageManager.getLocalizedContext(context, "bn").getString(R.string.settings_security_reminders_section)
+        )
+
+        var dismissed = false
+        composeTestRule.setContent {
+            MaterialTheme {
+                SettingsSheet(
+                    profile = UserProfile(),
+                    effectiveLang = "bn",
+                    selectedSettingTag = "bn",
+                    currentUser = null,
+                    isAuthLoading = false,
+                    isSigningOut = false,
+                    isOnline = true,
+                    trashCount = 2,
+                    hasBlockingDialogOpen = false,
+                    onOpenLanguagePicker = {},
+                    onSignInWithGoogle = {},
+                    onRequestSignOut = {},
+                    onOpenTrash = {},
+                    onRequestDeleteAll = {},
+                    onDismiss = { dismissed = true }
+                )
+            }
+        }
+        composeTestRule.waitForIdle()
+
+        // Removed reminders row must NOT exist
+        assertTrue(
+            composeTestRule.onAllNodesWithTag("settings_reminders_row", useUnmergedTree = true)
+                .fetchSemanticsNodes().isEmpty()
+        )
+
+        // Key compact Settings controls and version footer are present
+        composeTestRule.onNodeWithTag("settings_language_row").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("settings_app_customize_row").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("settings_privacy_security_row").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("whatsapp_help_button").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("privacy_policy_button").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("delete_all_data_button").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("settings_app_version_text", useUnmergedTree = true)
+            .performScrollTo()
+            .assertIsDisplayed()
+
+        // Top close button triggers dismiss cleanly
+        composeTestRule.onNodeWithTag("settings_close_button").assertIsDisplayed().performClick()
+        assertTrue(dismissed)
+    }
 }
+

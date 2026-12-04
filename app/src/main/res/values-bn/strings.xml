@@ -1032,9 +1032,7 @@
     <!-- Profile & Settings Clean Grouping -->
     <string name="profile_group_identity">১. পরিচয় ও অ্যাকাউন্ট</string>
     <string name="profile_group_salary">২. বেতন ও ডিউটি নিয়ম</string>
-    <string name="settings_security_reminders_section">নিরাপত্তা ও রিমাইন্ডার</string>
-    <string name="settings_reminders_row_title">ওটি এন্ট্রি ও ট্র্যাশ সতর্কতা</string>
-    <string name="settings_reminders_row_sub">প্রতিদিন রাত ৯টায় ওটি রিমাইন্ডার ও ৩০ দিনে ট্র্যাশ অটো-ডিলিট সক্রিয়</string>
+    <string name="settings_security_reminders_section">গোপনীয়তা ও নিরাপত্তা</string>
     <string name="settings_app_version_fmt">ভার্সন %1$s (%2$s)</string>
     <string name="settings_app_customize_title">অ্যাপ কাস্টমাইজ</string>
     <string name="settings_app_customize_sub_fmt">খাতা: %1$s • এন্ট্রি: %2$s</string>
