@@ -20,9 +20,13 @@
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
 
-# Firebase App Check & Google Play Integrity rules
+# Firebase App Check, Core, Firestore, Tasks & Google Play Integrity rules
 -keep class com.google.firebase.appcheck.** { *; }
 -keep class com.google.android.play.core.integrity.** { *; }
+-keep class com.google.firebase.FirebaseApp { *; }
+-keep class com.google.firebase.FirebaseException { *; }
+-keep class com.google.firebase.firestore.** { *; }
+-keep class com.google.android.gms.tasks.** { *; }
 
 # Room Database & Data Models Protection (R8 Full Mode Safe)
 -keep class * extends androidx.room.RoomDatabase

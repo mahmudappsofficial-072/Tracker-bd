@@ -93,15 +93,17 @@ data class TrashItem(
                 put("calculatedAmount", record.calculatedAmount)
                 put("createdAt", record.createdAt)
             }
-            val title = "ওভারটাইম: ${record.date}"
-            val subtitle = "${record.otHours} ঘণ্টা • ৳${String.format(java.util.Locale.US, "%.2f", record.calculatedAmount)}"
+            val title = com.example.util.CloudSyncDiagnostics.clampTrashTitleOrSubtitle("ওভারটাইম: ${record.date}")
+            val subtitle = com.example.util.CloudSyncDiagnostics.clampTrashTitleOrSubtitle(
+                "${record.otHours} ঘণ্টা • ৳${String.format(java.util.Locale.US, "%.2f", record.calculatedAmount)}"
+            )
             return TrashItem(
                 itemType = "OT",
                 originalId = record.id,
                 title = title,
                 subtitle = subtitle,
-                date = record.date,
-                jsonData = json.toString(),
+                date = com.example.util.CloudSyncDiagnostics.clampBoundedString(record.date, 20),
+                jsonData = com.example.util.CloudSyncDiagnostics.clampTrashJsonData(json.toString()),
                 deletedAt = System.currentTimeMillis()
             )
         }
@@ -118,15 +120,17 @@ data class TrashItem(
                 put("note", record.note)
                 put("createdAt", record.createdAt)
             }
-            val title = "পিস রেট: ${record.itemName}"
-            val subtitle = "${record.pieceCount} পিস • ৳${String.format(java.util.Locale.US, "%.2f", record.totalAmount)}"
+            val title = com.example.util.CloudSyncDiagnostics.clampTrashTitleOrSubtitle("পিস রেট: ${record.itemName}")
+            val subtitle = com.example.util.CloudSyncDiagnostics.clampTrashTitleOrSubtitle(
+                "${record.pieceCount} পিস • ৳${String.format(java.util.Locale.US, "%.2f", record.totalAmount)}"
+            )
             return TrashItem(
                 itemType = "PIECE",
                 originalId = record.id,
                 title = title,
                 subtitle = subtitle,
-                date = record.date,
-                jsonData = json.toString(),
+                date = com.example.util.CloudSyncDiagnostics.clampBoundedString(record.date, 20),
+                jsonData = com.example.util.CloudSyncDiagnostics.clampTrashJsonData(json.toString()),
                 deletedAt = System.currentTimeMillis()
             )
         }
@@ -142,19 +146,23 @@ data class TrashItem(
                 put("createdAt", record.createdAt)
             }
             val isApon = record.type == "APON_BAZAR"
-            val title = if (isApon) "আপন বাজার: ${record.date}" else "অগ্রিম কর্তন: ${record.date}"
-            val subtitle = if (record.description.isNotBlank()) {
-                "৳${String.format(java.util.Locale.US, "%.2f", record.amount)} • ${record.description}"
-            } else {
-                "৳${String.format(java.util.Locale.US, "%.2f", record.amount)}"
-            }
+            val title = com.example.util.CloudSyncDiagnostics.clampTrashTitleOrSubtitle(
+                if (isApon) "আপন বাজার: ${record.date}" else "অগ্রিম কর্তন: ${record.date}"
+            )
+            val subtitle = com.example.util.CloudSyncDiagnostics.clampTrashTitleOrSubtitle(
+                if (record.description.isNotBlank()) {
+                    "৳${String.format(java.util.Locale.US, "%.2f", record.amount)} • ${record.description}"
+                } else {
+                    "৳${String.format(java.util.Locale.US, "%.2f", record.amount)}"
+                }
+            )
             return TrashItem(
                 itemType = if (isApon) "APON_BAZAR" else "ADVANCE",
                 originalId = record.id,
                 title = title,
                 subtitle = subtitle,
-                date = record.date,
-                jsonData = json.toString(),
+                date = com.example.util.CloudSyncDiagnostics.clampBoundedString(record.date, 20),
+                jsonData = com.example.util.CloudSyncDiagnostics.clampTrashJsonData(json.toString()),
                 deletedAt = System.currentTimeMillis()
             )
         }

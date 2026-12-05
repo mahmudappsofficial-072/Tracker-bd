@@ -1050,4 +1050,13 @@
     <string name="app_customize_saved_toast_fmt">ওটি খাতার ধরন ‘%1$s’ হিসেবে সেভ হয়েছে</string>
     <string name="app_customize_instant_saved_fmt">সেভ হয়েছে: %1$s</string>
     <string name="app_customize_future_note">পর্যায়ক্রমে এখানে আরও কাস্টমাইজ অপশন যুক্ত হবে।</string>
+
+    <!-- Auto Cloud Sync Diagnostics -->
+    <string name="sync_err_app_check_fmt">App Check / Play Integrity সিঙ্ক আটকে দিয়েছে (%1$s)। Firebase Console-এ Play App Signing SHA-256 ও Play Integrity যুক্ত আছে কিনা নিশ্চিত করুন।</string>
+    <string name="sync_err_rules_fmt">Firestore Rules অনুমতি দেয়নি (%1$s)। অনুগ্রহ করে সর্বশেষ Firestore Rules পাবলিশ করা আছে কিনা দেখুন।</string>
+    <string name="sync_err_validation_fmt">ক্লাউড ডেটা ভ্যালিডেশন ব্যর্থ হয়েছে (%1$s)।</string>
+    <string name="sync_err_unauthenticated">গুগল লগইন সেশন মেয়াদোত্তীর্ণ হয়েছে। অনুগ্রহ করে পুনরায় সাইন ইন করুন।</string>
+    <string name="sync_in_progress_label">স্বয়ংক্রিয়ভাবে সিঙ্ক হচ্ছে…</string>
+    <string name="sync_pending_count_fmt">স্বয়ংক্রিয় সিঙ্ক বাকি: %1$sটি পরিবর্তন</string>
+    <string name="sync_diag_banner_title">কেন সিঙ্ক বা লগআউট আটকেছে</string>
 </resources>

@@ -17,8 +17,10 @@ import com.example.data.repository.OvertimeRepository
 import com.example.receiver.MyFirebaseMessagingService
 import com.example.receiver.ReminderScheduler
 import com.example.util.AppToastType
+import com.example.util.CloudSyncDiagnosticState
 import com.example.util.LaborLawCalculator
 import com.example.util.LanguageManager
+import com.example.util.SyncFailureCategory
 import com.google.firebase.auth.FirebaseUser
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -93,7 +95,7 @@ class OvertimeViewModel(application: Application) : AndroidViewModel(application
                         if (!isManualSignInActive) {
                             val localProfile = repository.getProfileOnce()
                             val hasLocalConsent = localProfile.hasAcceptedPrivacyPolicy
-                            val isOnline = com.example.util.NetworkMonitor.isStrictlyOnline(getApplication())
+                            val isOnline = com.example.util.NetworkMonitor.hasAnyInternetConnection(getApplication())
                             val cloudConsent = if (!hasLocalConsent && isOnline) {
                                 repository.checkUserConsentDetailsInCloud(user.uid)
                             } else {
@@ -298,6 +300,54 @@ class OvertimeViewModel(application: Application) : AndroidViewModel(application
             initialValue = emptyList()
         )
 
+    val syncDiagnostics: StateFlow<CloudSyncDiagnosticState> = repository.syncDiagnostics
+
+    private val _hasDismissedModeGuide = MutableStateFlow(repository.hasDismissedModeGuidePref())
+    val hasDismissedModeGuide: StateFlow<Boolean> = _hasDismissedModeGuide.asStateFlow()
+
+    val isEffectiveSalaryConfigured: StateFlow<Boolean> = combine(
+        userProfile,
+        allMonthlySalarySettings
+    ) { profile, monthList ->
+        val configuredNow = com.example.util.SalaryOnboardingPolicy.isSalaryConfigured(profile, monthList)
+        if (configuredNow) {
+            if (!repository.isSalaryOnboardingCompletedPref()) {
+                repository.setSalaryOnboardingCompletedPref(true)
+            }
+            if (!_hasDismissedModeGuide.value) {
+                repository.setHasDismissedModeGuidePref(true)
+                _hasDismissedModeGuide.value = true
+            }
+        }
+        configuredNow || repository.isSalaryOnboardingCompletedPref()
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = repository.isSalaryOnboardingCompletedPref()
+    )
+
+    fun markModeGuideDismissed() {
+        repository.setHasDismissedModeGuidePref(true)
+        _hasDismissedModeGuide.value = true
+    }
+
+    fun triggerAutoSyncOnForeground() {
+        val user = com.example.data.auth.AuthManager.currentUser.value ?: return
+        if (isManualSignInActive) return
+        viewModelScope.launch {
+            if (!com.example.util.NetworkMonitor.hasAnyInternetConnection(getApplication())) return@launch
+            val localProfile = repository.getProfileOnce()
+            if (!localProfile.hasAcceptedPrivacyPolicy) return@launch
+            if (!repository.hasCompletedInitialRestoreForCurrentUser()) {
+                repository.fullAutoSyncAndRestore(forceFullSync = false)
+            } else if (repository.hasPendingLocalChanges()) {
+                repository.triggerPendingSync()
+            } else {
+                Log.d("OvertimeViewModel", "Foreground auto-sync check: already up to date for ${user.uid}")
+            }
+        }
+    }
+
     val festivalBonusesByMonth: StateFlow<Map<String, com.example.util.FestivalBonusEntry>> =
         repository.getAllFestivalBonuses()
             .map { list -> list.associate { it.yearMonth to it.toFestivalBonusEntry() } }
@@ -499,6 +549,10 @@ class OvertimeViewModel(application: Application) : AndroidViewModel(application
             }
 
             repository.saveProfile(updated, autoSync = false)
+            if (com.example.util.SalaryOnboardingPolicy.isSalaryConfigured(updated)) {
+                repository.setSalaryOnboardingCompletedPref(true)
+                markModeGuideDismissed()
+            }
 
             // Profile edits apply strictly to the running calendar month (and future default template),
             // leaving all past months and already-customized future months untouched.
@@ -755,6 +809,13 @@ class OvertimeViewModel(application: Application) : AndroidViewModel(application
                             repository.markConsentGivenLocally(effectiveConsentTime)
                             completePostSignIn(user, cloudConsent)
                             isManualSignInActive = false
+                        } else if (cloudConsent.errorCategory != SyncFailureCategory.NONE) {
+                            isManualSignInActive = false
+                            onError(
+                                cloudConsent.errorMessage.ifBlank {
+                                    localizedStr(R.string.sync_connection_error_fmt, "Cloud error")
+                                }
+                            )
                         } else {
                             _pendingConsentUser.value = user
                         }
@@ -787,6 +848,10 @@ class OvertimeViewModel(application: Application) : AndroidViewModel(application
 
         // Only update the user name with Google display name if the restored profile's name is still empty
         val profileAfterSync = repository.getProfileOnce()
+        if (com.example.util.SalaryOnboardingPolicy.isSalaryConfigured(profileAfterSync)) {
+            repository.setSalaryOnboardingCompletedPref(true)
+            markModeGuideDismissed()
+        }
         val restoredLang = LanguageManager.normalizeProfileLanguage(profileAfterSync.language)
         if (restoredLang != LanguageManager.getSelectedSettingTag(getApplication())) {
             withContext(Dispatchers.Main.immediate) {
@@ -803,9 +868,16 @@ class OvertimeViewModel(application: Application) : AndroidViewModel(application
     fun confirmPrivacyConsent(user: FirebaseUser) {
         viewModelScope.launch {
             try {
-                repository.saveConsentToCloud(user.uid)
-                _pendingConsentUser.value = null
-                completePostSignIn(user)
+                val (saved, errorMsg) = repository.saveConsentToCloud(user.uid)
+                if (saved) {
+                    _pendingConsentUser.value = null
+                    completePostSignIn(user)
+                } else {
+                    _pendingConsentUser.value = null
+                    com.example.data.auth.AuthManager.signOutSuspend(getApplication())
+                    val fallback = localizedStr(R.string.sync_connection_error_fmt, "Cloud error")
+                    _uiMessage.tryEmit(UiToastEvent(errorMsg.ifBlank { fallback }, AppToastType.ERROR))
+                }
             } finally {
                 isManualSignInActive = false
             }
@@ -837,11 +909,14 @@ class OvertimeViewModel(application: Application) : AndroidViewModel(application
                     connectionLostMsg = lostMsg,
                     successMsg = doneMsg,
                     failedMsgBuilder = { err -> lctx.getString(R.string.signout_failed_fmt, err) },
-                    isOnline = { com.example.util.NetworkMonitor.isStrictlyOnline(getApplication()) },
+                    isOnline = { com.example.util.NetworkMonitor.hasAnyInternetConnection(getApplication()) },
                     verifyAndSyncCloud = { repository.prepareAndVerifyCloudBeforeSignOut() },
                     performAuthSignOut = { com.example.data.auth.AuthManager.signOutSuspend(getApplication()) },
                     clearLocalData = { repository.clearAllLocalData() }
                 )
+                if (success) {
+                    _hasDismissedModeGuide.value = repository.hasDismissedModeGuidePref()
+                }
                 onComplete(success, msg)
             } finally {
                 _isSigningOut.value = false
@@ -853,11 +928,14 @@ class OvertimeViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             try {
                 val isCloud = currentUser.value != null
-                if (isCloud && !com.example.util.NetworkMonitor.isStrictlyOnline(getApplication())) {
+                if (isCloud && !com.example.util.NetworkMonitor.hasAnyInternetConnection(getApplication())) {
                     onComplete(false)
                     return@launch
                 }
                 val success = repository.deleteAllUserData(isCloud)
+                if (success) {
+                    _hasDismissedModeGuide.value = repository.hasDismissedModeGuidePref()
+                }
                 if (isCloud && success) {
                     com.example.data.auth.AuthManager.signOutSuspend(getApplication())
                 }

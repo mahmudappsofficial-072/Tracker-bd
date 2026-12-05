@@ -65,11 +65,11 @@ object NetworkMonitor {
         val cm = appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
-                trySend(isStrictlyOnline(appContext))
+                trySend(hasAnyInternetConnection(appContext))
             }
 
             override fun onLost(network: Network) {
-                trySend(isStrictlyOnline(appContext))
+                trySend(hasAnyInternetConnection(appContext))
             }
 
             override fun onUnavailable() {
@@ -77,15 +77,14 @@ object NetworkMonitor {
             }
 
             override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
-                val online = hasValidatedInternet(
-                    hasInternetCapability = networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET),
-                    hasValidatedCapability = networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                val online = hasInternetCapability(
+                    hasInternet = networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
                 )
                 trySend(online)
             }
         }
 
-        trySend(isStrictlyOnline(appContext))
+        trySend(hasAnyInternetConnection(appContext))
         val registered = try {
             cm?.registerDefaultNetworkCallback(callback)
             cm != null

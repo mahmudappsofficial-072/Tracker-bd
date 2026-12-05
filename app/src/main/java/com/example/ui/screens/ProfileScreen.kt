@@ -35,10 +35,12 @@ import com.example.data.model.UserProfile
 import com.example.ui.components.AutoFitSingleLineText
 import com.example.ui.theme.SuccessGreen
 import com.example.util.AppToastManager
+import com.example.util.CloudSyncDiagnosticState
 import com.example.util.LaborLawCalculator
 import com.example.util.LanguageManager
 import com.example.util.NetworkMonitor
 import com.example.util.ResponsiveUtils
+import com.example.util.SalaryOnboardingPolicy
 import com.google.firebase.auth.FirebaseUser
 
 @Composable
@@ -49,6 +51,10 @@ fun ProfileScreen(
     currentUser: FirebaseUser? = null,
     isAuthLoading: Boolean = false,
     isSigningOut: Boolean = false,
+    syncDiagnostics: CloudSyncDiagnosticState = CloudSyncDiagnosticState(),
+    isEffectiveSalaryConfigured: Boolean = SalaryOnboardingPolicy.isSalaryConfigured(profile),
+    hasDismissedModeGuide: Boolean = false,
+    onDismissModeGuide: () -> Unit = {},
     onSignInWithGoogle: () -> Unit = {},
     onSignOut: ((Boolean, String) -> Unit) -> Unit = { it(false, "") },
     onSaveProfile: (UserProfile) -> Unit,
@@ -661,6 +667,9 @@ fun ProfileScreen(
                 effectiveLang = effectiveLang,
                 initialHighlightField = pendingSalaryHighlight,
                 highlightTriggerId = highlightTriggerId,
+                isEffectiveSalaryConfigured = isEffectiveSalaryConfigured,
+                hasDismissedModeGuide = hasDismissedModeGuide,
+                onDismissModeGuide = onDismissModeGuide,
                 onDismiss = {
                     pendingSalaryHighlight = null
                     showSalarySheet = false
@@ -684,12 +693,13 @@ fun ProfileScreen(
                 isAuthLoading = isAuthLoading,
                 isSigningOut = isSigningOut,
                 isOnline = isOnline,
+                syncDiagnostics = syncDiagnostics,
                 trashCount = trashItems.size,
                 hasBlockingDialogOpen = showDeleteAllConfirmDialog || showSignOutConfirmDialog || showOfflineSignOutAlert || showTrashDialog,
                 onOpenLanguagePicker = onOpenLanguagePicker,
                 onSignInWithGoogle = onSignInWithGoogle,
                 onRequestSignOut = {
-                    if (NetworkMonitor.isStrictlyOnline(context)) {
+                    if (NetworkMonitor.hasAnyInternetConnection(context)) {
                         showSignOutConfirmDialog = true
                     } else {
                         showOfflineSignOutAlert = true
@@ -740,7 +750,7 @@ fun ProfileScreen(
             onDismissOfflineSignOut = { showOfflineSignOutAlert = false },
             onDismissSignOutConfirm = { showSignOutConfirmDialog = false },
             onConfirmSignOut = {
-                if (!NetworkMonitor.isStrictlyOnline(context)) {
+                if (!NetworkMonitor.hasAnyInternetConnection(context)) {
                     showSignOutConfirmDialog = false
                     showOfflineSignOutAlert = true
                     return@ProfileConfirmationDialogs

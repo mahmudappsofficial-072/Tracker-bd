@@ -12,13 +12,17 @@ import com.example.data.model.OvertimeRecord
 import com.example.data.model.PieceRateRecord
 import com.example.data.model.TrashItem
 import com.example.data.model.UserProfile
+import com.example.util.CloudSyncDiagnosticState
+import com.example.util.CloudSyncDiagnostics
 import com.example.util.CloudSyncPolicy
 import com.example.util.LaborLawCalculator
 import com.example.util.LanguageManager
 import com.example.util.NetworkMonitor
 import com.example.util.RestoreMode
+import com.example.util.SyncFailureCategory
 import com.google.android.gms.tasks.Task
 import com.google.firebase.Timestamp
+import com.google.firebase.appcheck.FirebaseAppCheck
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.FieldValue
@@ -35,12 +39,17 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -52,7 +61,9 @@ data class CloudConsentStatus(
     val hasConsent: Boolean,
     val consentTimestamp: Long = 0L,
     val rootExists: Boolean = false,
-    val rootData: Map<String, Any?>? = null
+    val rootData: Map<String, Any?>? = null,
+    val errorCategory: SyncFailureCategory = SyncFailureCategory.NONE,
+    val errorMessage: String = ""
 )
 
 private suspend fun <T> Task<T>.awaitResult(): T =
@@ -98,6 +109,9 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
     private val inMemoryLongPrefs = mutableMapOf<String, Long>()
     private val inMemoryBoolPrefs = mutableMapOf<String, Boolean>()
     private val idCounter = java.util.concurrent.atomic.AtomicLong(System.currentTimeMillis() * 1000L)
+
+    private val _syncDiagnostics = MutableStateFlow(CloudSyncDiagnosticState())
+    val syncDiagnostics: StateFlow<CloudSyncDiagnosticState> = _syncDiagnostics.asStateFlow()
 
     private fun launchTrackedSync(block: suspend () -> Unit): Job {
         val job = syncScope.launch(start = CoroutineStart.LAZY) {
@@ -162,6 +176,7 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
                 inMemoryTombstoneSets.getOrPut(key) { mutableSetOf() }.add(value)
             }
         }
+        refreshPendingDiagnosticsCount()
     }
 
     private fun removeFromTombstoneSet(key: String, value: String) {
@@ -179,6 +194,7 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
                 inMemoryTombstoneSets[key]?.remove(value)
             }
         }
+        refreshPendingDiagnosticsCount()
     }
 
     private fun removeAllFromTombstoneSet(key: String, values: Collection<String>) {
@@ -195,26 +211,38 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
                 inMemoryTombstoneSets[key]?.removeAll(values.toSet())
             }
         }
+        refreshPendingDiagnosticsCount()
     }
 
     private fun getClearAllTrashBefore(): Long = synchronized(tombstoneLock) {
         tombstonePrefs()?.getLong("clear_all_trash_before", inMemoryClearTrashBefore) ?: inMemoryClearTrashBefore
     }
 
-    private fun setClearAllTrashBefore(timestamp: Long) = synchronized(tombstoneLock) {
-        inMemoryClearTrashBefore = timestamp
-        tombstonePrefs()?.edit()?.putLong("clear_all_trash_before", timestamp)?.apply()
+    private fun setClearAllTrashBefore(timestamp: Long) {
+        synchronized(tombstoneLock) {
+            inMemoryClearTrashBefore = timestamp
+            tombstonePrefs()?.edit()?.putLong("clear_all_trash_before", timestamp)?.apply()
+        }
+        refreshPendingDiagnosticsCount()
     }
 
-    private fun clearAllTombstones() = synchronized(tombstoneLock) {
-        inMemoryTombstoneSets.clear()
-        inMemoryClearTrashBefore = 0L
-        tombstonePrefs()?.edit()?.clear()?.apply()
+    private fun clearAllTombstones() {
+        synchronized(tombstoneLock) {
+            inMemoryTombstoneSets.clear()
+            inMemoryClearTrashBefore = 0L
+            tombstonePrefs()?.edit()?.clear()?.apply()
+        }
+        refreshPendingDiagnosticsCount()
     }
 
     private fun isStrictlyOnlineNow(): Boolean {
         val ctx = resolveContext() ?: return false
         return NetworkMonitor.isStrictlyOnline(ctx)
+    }
+
+    private fun hasAnyInternetNow(): Boolean {
+        val ctx = resolveContext() ?: return false
+        return NetworkMonitor.hasAnyInternetConnection(ctx)
     }
 
     private fun syncPrefs(): android.content.SharedPreferences? =
@@ -274,7 +302,22 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
 
     private fun isPendingProfileSync(): Boolean = getBoolSyncPref("pending_profile_sync", false)
 
-    private fun setPendingProfileSync(pending: Boolean) = setBoolSyncPref("pending_profile_sync", pending)
+    private fun setPendingProfileSync(pending: Boolean) {
+        setBoolSyncPref("pending_profile_sync", pending)
+        refreshPendingDiagnosticsCount()
+    }
+
+    fun isSalaryOnboardingCompletedPref(): Boolean =
+        getBoolSyncPref("salary_onboarding_completed_v1", false)
+
+    fun setSalaryOnboardingCompletedPref(completed: Boolean) =
+        setBoolSyncPref("salary_onboarding_completed_v1", completed)
+
+    fun hasDismissedModeGuidePref(): Boolean =
+        getBoolSyncPref("salary_mode_guide_dismissed_v1", false)
+
+    fun setHasDismissedModeGuidePref(dismissed: Boolean) =
+        setBoolSyncPref("salary_mode_guide_dismissed_v1", dismissed)
 
     internal fun getDeletedOtDates(): Set<String> = getTombstoneSet("deleted_ot_dates")
     internal fun getDeletedPieceIds(): Set<String> = getTombstoneSet("deleted_piece_ids")
@@ -287,6 +330,27 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
     internal fun getPendingMonthlySyncYms(): Set<String> = getTombstoneSet("pending_monthly_sync_yms")
     internal fun getPendingTrashSyncIds(): Set<String> = getTombstoneSet("pending_trash_sync_ids")
     internal fun getPendingFestivalBonusSyncYms(): Set<String> = getTombstoneSet("pending_festival_bonus_sync_yms")
+
+    fun countPendingLocalChanges(): Int {
+        return (if (isPendingProfileSync()) 1 else 0) +
+            getPendingOtSyncDates().size +
+            getPendingPieceSyncIds().size +
+            getPendingDeductionSyncIds().size +
+            getPendingMonthlySyncYms().size +
+            getPendingTrashSyncIds().size +
+            getPendingFestivalBonusSyncYms().size +
+            getDeletedOtDates().size +
+            getDeletedPieceIds().size +
+            getDeletedDeductionIds().size +
+            getDeletedTrashIds().size +
+            getDeletedFestivalBonusYms().size +
+            (if (getClearAllTrashBefore() > 0L) 1 else 0)
+    }
+
+    private fun refreshPendingDiagnosticsCount() {
+        val pending = countPendingLocalChanges()
+        _syncDiagnostics.update { it.copy(pendingCount = pending) }
+    }
 
     fun hasPendingLocalChanges(): Boolean {
         return isPendingProfileSync() ||
@@ -312,6 +376,121 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
     private fun getLocalProfileModifiedAt(): Long = getLongSyncPref("local_profile_modified_at", 0L)
 
     private fun setLocalProfileModifiedAt(timestamp: Long) = setLongSyncPref("local_profile_modified_at", timestamp)
+
+    private suspend fun probeAppCheckFailureOrNull(): String? {
+        return try {
+            val tokenRes = withTimeoutOrNull(3_000L) {
+                FirebaseAppCheck.getInstance().getAppCheckToken(false).awaitResult()
+            }
+            when {
+                tokenRes == null -> "App Check token request timed out"
+                tokenRes.token.isBlank() -> "App Check returned an empty token"
+                else -> null
+            }
+        } catch (e: Exception) {
+            if (e is CancellationException && e !is TimeoutCancellationException) throw e
+            if (e is IllegalStateException && e.message?.contains("FirebaseApp", ignoreCase = true) == true) {
+                null
+            } else {
+                e.localizedMessage ?: e.message ?: "App Check token verification failed"
+            }
+        }
+    }
+
+    private suspend fun recordAndFormatSyncError(
+        throwable: Throwable,
+        forSignOut: Boolean = false,
+        quarantinedCount: Int = 0
+    ): Triple<SyncFailureCategory, String, String> {
+        val needsAppCheckProbe = generateSequence(throwable) { it.cause }.take(6).any { c ->
+            val fs = c as? FirebaseFirestoreException
+            val msg = (c.message ?: "").lowercase(Locale.US)
+            fs?.code == FirebaseFirestoreException.Code.PERMISSION_DENIED ||
+                fs?.code == FirebaseFirestoreException.Code.FAILED_PRECONDITION ||
+                fs?.code == FirebaseFirestoreException.Code.UNAUTHENTICATED ||
+                msg.contains("app check") ||
+                msg.contains("integrity") ||
+                msg.contains("permission")
+        }
+        val appCheckFailure = if (needsAppCheckProbe) probeAppCheckFailureOrNull() else null
+        val (category, detail) = CloudSyncDiagnostics.classifyThrowable(
+            throwable = throwable,
+            isDeviceOnline = hasAnyInternetNow(),
+            appCheckFailureDetail = appCheckFailure
+        )
+        val userMsg = when (category) {
+            SyncFailureCategory.APP_CHECK_OR_INTEGRITY -> localizedString(
+                R.string.sync_err_app_check_fmt,
+                "App Check / Play Integrity blocked sync (%1\$s). Ensure Play App Signing SHA-256 & Play Integrity are configured in Firebase Console.",
+                detail
+            )
+            SyncFailureCategory.RULES_PERMISSION_DENIED -> localizedString(
+                R.string.sync_err_rules_fmt,
+                "Firestore Rules denied access (%1\$s). Ensure latest Firestore Rules are published.",
+                detail
+            )
+            SyncFailureCategory.DATA_VALIDATION -> localizedString(
+                R.string.sync_err_validation_fmt,
+                "Cloud data validation failed (%1\$s).",
+                detail
+            )
+            SyncFailureCategory.UNAUTHENTICATED -> localizedString(
+                R.string.sync_err_unauthenticated,
+                "Google authentication session expired. Please sign in again."
+            )
+            SyncFailureCategory.OFFLINE -> localizedString(
+                R.string.signout_offline_blocked,
+                "Cannot sign out while offline. Please connect to the internet first to keep your data safe."
+            )
+            SyncFailureCategory.NETWORK_OR_TIMEOUT -> if (forSignOut) {
+                localizedString(
+                    R.string.signout_server_unreachable,
+                    "Unable to verify Firebase server connection. Sign-out cancelled to protect your data."
+                )
+            } else {
+                localizedString(
+                    R.string.sync_connection_error_fmt,
+                    "Cloud connection error: %1\$s",
+                    detail
+                )
+            }
+            SyncFailureCategory.UNKNOWN, SyncFailureCategory.NONE -> if (forSignOut) {
+                localizedString(
+                    R.string.signout_failed_fmt,
+                    "Sign-out failed: %1\$s",
+                    detail
+                )
+            } else {
+                localizedString(
+                    R.string.sync_connection_error_fmt,
+                    "Cloud connection error: %1\$s",
+                    detail
+                )
+            }
+        }
+        _syncDiagnostics.update {
+            it.copy(
+                pendingCount = countPendingLocalChanges(),
+                lastFailureCategory = category,
+                lastErrorDetail = userMsg,
+                lastFailureTimestamp = System.currentTimeMillis(),
+                quarantinedItemCount = quarantinedCount
+            )
+        }
+        return Triple(category, detail, userMsg)
+    }
+
+    private fun clearSyncErrorDiagnostics(syncTimeMillis: Long = 0L, quarantinedCount: Int = 0) {
+        _syncDiagnostics.update { prev ->
+            prev.copy(
+                pendingCount = countPendingLocalChanges(),
+                lastFailureCategory = if (quarantinedCount > 0) prev.lastFailureCategory else SyncFailureCategory.NONE,
+                lastErrorDetail = if (quarantinedCount > 0) prev.lastErrorDetail else "",
+                quarantinedItemCount = quarantinedCount,
+                lastSuccessfulSyncTime = if (syncTimeMillis > 0L) syncTimeMillis else prev.lastSuccessfulSyncTime
+            )
+        }
+    }
 
     init {
         launchTrackedSync {
@@ -362,8 +541,9 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
     }
 
     fun triggerPendingSync() {
+        refreshPendingDiagnosticsCount()
         if (!hasPendingLocalChanges()) return
-        if (!isStrictlyOnlineNow()) return
+        if (!hasAnyInternetNow()) return
         if (getDocId() == null) return
         launchTrackedSync {
             syncPendingMutationsIfOnline()
@@ -897,8 +1077,12 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
         checkUserConsentDetailsInCloud(uid).hasConsent
 
     suspend fun checkUserConsentDetailsInCloud(uid: String): CloudConsentStatus = withContext(Dispatchers.IO) {
-        if (!isStrictlyOnlineNow()) {
-            return@withContext CloudConsentStatus(hasConsent = false, consentTimestamp = 0L)
+        if (!hasAnyInternetNow()) {
+            return@withContext CloudConsentStatus(
+                hasConsent = false,
+                consentTimestamp = 0L,
+                errorCategory = SyncFailureCategory.OFFLINE
+            )
         }
         try {
             val snap = firestore.collection("users").document(uid).get().awaitResult()
@@ -970,12 +1154,19 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
                 )
             }
         } catch (e: Exception) {
-            Log.w("OvertimeRepository", "Error checking user consent in cloud: ${e.message}")
-            CloudConsentStatus(hasConsent = false, consentTimestamp = 0L)
+            if (e is CancellationException && e !is TimeoutCancellationException) throw e
+            val (category, _, userMsg) = recordAndFormatSyncError(e)
+            Log.w("OvertimeRepository", "Error checking user consent in cloud ($category): ${e.message}")
+            CloudConsentStatus(
+                hasConsent = false,
+                consentTimestamp = 0L,
+                errorCategory = category,
+                errorMessage = userMsg
+            )
         }
     }
 
-    suspend fun saveConsentToCloud(uid: String) = withContext(Dispatchers.IO) {
+    suspend fun saveConsentToCloud(uid: String): Pair<Boolean, String> = withContext(Dispatchers.IO) {
         val now = System.currentTimeMillis()
         try {
             val consentMap = hashMapOf<String, Any>(
@@ -989,10 +1180,14 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
             )
             firestore.collection("users").document(uid).set(consentMap, SetOptions.merge()).awaitResult()
             markConsentGivenLocally(now)
+            clearSyncErrorDiagnostics()
             Log.d("OvertimeRepository", "Privacy consent recorded successfully in Firestore for uid: $uid")
+            Pair(true, "")
         } catch (e: Exception) {
-            Log.w("OvertimeRepository", "Error saving consent to cloud: ${e.message}")
-            markConsentGivenLocally(now)
+            if (e is CancellationException && e !is TimeoutCancellationException) throw e
+            val (category, _, userMsg) = recordAndFormatSyncError(e)
+            Log.w("OvertimeRepository", "Error saving consent to cloud ($category): ${e.message}")
+            Pair(false, userMsg)
         }
     }
 
@@ -1133,19 +1328,107 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
     }
 
     private sealed class PendingBatchOp {
+        abstract val label: String
         abstract val docRef: DocumentReference
         abstract val onCommitted: () -> Unit
 
         data class SetMerge(
+            override val label: String,
             override val docRef: DocumentReference,
             val data: Map<String, Any>,
             override val onCommitted: () -> Unit
         ) : PendingBatchOp()
 
         data class DeleteDoc(
+            override val label: String,
             override val docRef: DocumentReference,
             override val onCommitted: () -> Unit
         ) : PendingBatchOp()
+    }
+
+    private data class ChunkCommitOutcome(
+        val succeededCount: Int,
+        val failedCount: Int,
+        val firstError: Throwable?
+    )
+
+    private data class FlushBatchResult(
+        val wroteAny: Boolean,
+        val failedCount: Int = 0,
+        val firstError: Throwable? = null
+    )
+
+    private fun shouldAbortIsolationOnGlobalError(e: Throwable): Boolean {
+        return generateSequence(e) { it.cause }.take(6).any { c ->
+            val fs = c as? FirebaseFirestoreException
+            fs?.code == FirebaseFirestoreException.Code.UNAUTHENTICATED ||
+                fs?.code == FirebaseFirestoreException.Code.UNAVAILABLE ||
+                fs?.code == FirebaseFirestoreException.Code.DEADLINE_EXCEEDED
+        }
+    }
+
+    private suspend fun commitOpsWithFaultIsolation(ops: List<PendingBatchOp>): ChunkCommitOutcome {
+        var succeededCount = 0
+        var failedCount = 0
+        var firstError: Throwable? = null
+
+        for (chunk in ops.chunked(400)) {
+            try {
+                val batch = firestore.batch()
+                for (op in chunk) {
+                    when (op) {
+                        is PendingBatchOp.SetMerge -> batch.set(op.docRef, op.data, SetOptions.merge())
+                        is PendingBatchOp.DeleteDoc -> batch.delete(op.docRef)
+                    }
+                }
+                batch.commit().awaitResult()
+                for (op in chunk) {
+                    op.onCommitted()
+                }
+                succeededCount += chunk.size
+            } catch (chunkErr: Exception) {
+                if (chunkErr is CancellationException && chunkErr !is TimeoutCancellationException) throw chunkErr
+                val fsErr = chunkErr as? FirebaseFirestoreException
+                val maybeGlobalAuthOrAppCheck = fsErr?.code == FirebaseFirestoreException.Code.PERMISSION_DENIED ||
+                    fsErr?.code == FirebaseFirestoreException.Code.FAILED_PRECONDITION ||
+                    fsErr?.code == FirebaseFirestoreException.Code.UNAUTHENTICATED
+                if (maybeGlobalAuthOrAppCheck && probeAppCheckFailureOrNull() != null) {
+                    throw chunkErr
+                }
+                if (shouldAbortIsolationOnGlobalError(chunkErr)) {
+                    throw chunkErr
+                }
+                if (chunk.size == 1) {
+                    failedCount++
+                    if (firstError == null) firstError = chunkErr
+                    Log.w("OvertimeRepository", "Single op failed (${chunk[0].label}): ${chunkErr.message}")
+                    continue
+                }
+                for (op in chunk) {
+                    try {
+                        when (op) {
+                            is PendingBatchOp.SetMerge -> op.docRef.set(op.data, SetOptions.merge()).awaitResult()
+                            is PendingBatchOp.DeleteDoc -> op.docRef.delete().awaitResult()
+                        }
+                        op.onCommitted()
+                        succeededCount++
+                    } catch (singleErr: Exception) {
+                        if (singleErr is CancellationException && singleErr !is TimeoutCancellationException) throw singleErr
+                        if (shouldAbortIsolationOnGlobalError(singleErr)) {
+                            throw singleErr
+                        }
+                        failedCount++
+                        if (firstError == null) firstError = singleErr
+                        Log.w("OvertimeRepository", "Quarantined failing cloud op (${op.label}): ${singleErr.message}")
+                    }
+                }
+            }
+        }
+        return ChunkCommitOutcome(
+            succeededCount = succeededCount,
+            failedCount = failedCount,
+            firstError = firstError
+        )
     }
 
     private fun isBlankDefaultProfile(profile: UserProfile): Boolean {
@@ -1162,22 +1445,23 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
     }
 
     /**
-     * Flushes ONLY queued dirty upserts & tombstones to Firestore in atomic 400-op WriteBatches.
-     * Clears each chunk's dirty keys ONLY after its WriteBatch commit succeeds.
-     * Piggybacks `lastSyncTime = writeSyncTime` inside the final batch so there are zero double writes.
+     * Flushes ONLY queued dirty upserts & tombstones to Firestore in atomic 400-op WriteBatches,
+     * falling back to single-op fault isolation if a chunk hits a per-document error.
+     * Clears each committed op's dirty flag ONLY after its write succeeds.
      */
     private suspend fun flushPendingDirtyToCloudLocked(
         docId: String,
         userDocRef: DocumentReference,
         writeSyncTime: Long,
         allowDefaultProfilePush: Boolean = false
-    ): Boolean {
+    ): FlushBatchResult {
         val ops = mutableListOf<PendingBatchOp>()
 
         // 1. Queued Deletes (always flush deletes first so items are never resurrected)
         for (date in getDeletedOtDates()) {
             ops.add(
                 PendingBatchOp.DeleteDoc(
+                    label = "del_ot:$date",
                     docRef = userDocRef.collection("overtime_records").document(date),
                     onCommitted = { removeFromTombstoneSet("deleted_ot_dates", date) }
                 )
@@ -1186,6 +1470,7 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
         for (pieceId in getDeletedPieceIds()) {
             ops.add(
                 PendingBatchOp.DeleteDoc(
+                    label = "del_piece:$pieceId",
                     docRef = userDocRef.collection("piece_rate_records").document(pieceId),
                     onCommitted = { removeFromTombstoneSet("deleted_piece_ids", pieceId) }
                 )
@@ -1194,6 +1479,7 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
         for (dedId in getDeletedDeductionIds()) {
             ops.add(
                 PendingBatchOp.DeleteDoc(
+                    label = "del_deduction:$dedId",
                     docRef = userDocRef.collection("deduction_records").document(dedId),
                     onCommitted = { removeFromTombstoneSet("deleted_deduction_ids", dedId) }
                 )
@@ -1202,6 +1488,7 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
         for (trId in getDeletedTrashIds()) {
             ops.add(
                 PendingBatchOp.DeleteDoc(
+                    label = "del_trash:$trId",
                     docRef = userDocRef.collection("trash_records").document(trId),
                     onCommitted = { removeFromTombstoneSet("deleted_trash_ids", trId) }
                 )
@@ -1223,6 +1510,7 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
                 for (doc in expiredOrClearedSnap.documents) {
                     ops.add(
                         PendingBatchOp.DeleteDoc(
+                            label = "del_expired_trash:${doc.id}",
                             docRef = doc.reference,
                             onCommitted = {}
                         )
@@ -1238,6 +1526,7 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
             if (rec != null) {
                 ops.add(
                     PendingBatchOp.SetMerge(
+                        label = "ot:${rec.date}",
                         docRef = userDocRef.collection("overtime_records").document(rec.date),
                         data = overtimeToMap(rec, updateTime = writeSyncTime),
                         onCommitted = { removeFromTombstoneSet("pending_ot_sync_dates", date) }
@@ -1255,6 +1544,7 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
             if (rec != null) {
                 ops.add(
                     PendingBatchOp.SetMerge(
+                        label = "piece:${rec.id}",
                         docRef = userDocRef.collection("piece_rate_records").document(rec.id.toString()),
                         data = pieceRateToMap(rec, updateTime = writeSyncTime),
                         onCommitted = { removeFromTombstoneSet("pending_piece_sync_ids", idStr) }
@@ -1272,6 +1562,7 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
             if (rec != null) {
                 ops.add(
                     PendingBatchOp.SetMerge(
+                        label = "deduction:${rec.id}",
                         docRef = userDocRef.collection("deduction_records").document(rec.id.toString()),
                         data = deductionToMap(rec),
                         onCommitted = { removeFromTombstoneSet("pending_deduction_sync_ids", idStr) }
@@ -1289,6 +1580,7 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
                 val effectiveMs = if (ms.updatedAt < writeSyncTime) ms.copy(updatedAt = writeSyncTime) else ms
                 ops.add(
                     PendingBatchOp.SetMerge(
+                        label = "monthly:${ms.yearMonth}",
                         docRef = userDocRef.collection("monthly_salary_settings").document(ms.yearMonth),
                         data = monthlySalaryToMap(effectiveMs),
                         onCommitted = { removeFromTombstoneSet("pending_monthly_sync_yms", ym) }
@@ -1307,6 +1599,7 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
                 if (tr != null) {
                     ops.add(
                         PendingBatchOp.SetMerge(
+                            label = "trash:${tr.id}",
                             docRef = userDocRef.collection("trash_records").document(tr.id.toString()),
                             data = trashToMap(tr),
                             onCommitted = { removeFromTombstoneSet("pending_trash_sync_ids", idStr) }
@@ -1329,6 +1622,7 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
                 val profileForMap = latestProfile.copy(lastCloudSyncTime = writeSyncTime)
                 ops.add(
                     PendingBatchOp.SetMerge(
+                        label = "profile",
                         docRef = userDocRef,
                         data = profileToMap(profileForMap),
                         onCommitted = {
@@ -1345,6 +1639,7 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
         for (ym in getDeletedFestivalBonusYms()) {
             festivalOps.add(
                 PendingBatchOp.DeleteDoc(
+                    label = "del_festival:$ym",
                     docRef = userDocRef.collection("festival_bonuses").document(ym),
                     onCommitted = { removeFromTombstoneSet("deleted_festival_bonus_yms", ym) }
                 )
@@ -1356,6 +1651,7 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
                 val effectiveFb = if (fb.updatedAt < writeSyncTime) fb.copy(updatedAt = writeSyncTime) else fb
                 festivalOps.add(
                     PendingBatchOp.SetMerge(
+                        label = "festival:$ym",
                         docRef = userDocRef.collection("festival_bonuses").document(ym),
                         data = festivalBonusToMap(effectiveFb),
                         onCommitted = { removeFromTombstoneSet("pending_festival_bonus_sync_yms", ym) }
@@ -1366,60 +1662,26 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
             }
         }
 
-        var wroteAnyCore = false
+        var coreOutcome = ChunkCommitOutcome(0, 0, null)
         if (ops.isNotEmpty()) {
-            if (!profileWritten) {
-                ops.add(
-                    PendingBatchOp.SetMerge(
-                        docRef = userDocRef,
-                        data = mapOf("lastSyncTime" to writeSyncTime),
-                        onCommitted = {}
-                    )
-                )
-            }
-
-            for (chunk in ops.chunked(400)) {
-                val batch = firestore.batch()
-                for (op in chunk) {
-                    when (op) {
-                        is PendingBatchOp.SetMerge -> batch.set(op.docRef, op.data, SetOptions.merge())
-                        is PendingBatchOp.DeleteDoc -> batch.delete(op.docRef)
-                    }
-                }
-                batch.commit().awaitResult()
-                for (op in chunk) {
-                    op.onCommitted()
-                }
-            }
-
-            if (resetClearAllFlagPending) {
+            coreOutcome = commitOpsWithFaultIsolation(ops)
+            if (coreOutcome.succeededCount > 0 && resetClearAllFlagPending && coreOutcome.failedCount == 0) {
                 setClearAllTrashBefore(0L)
             }
-            wroteAnyCore = true
+            if (coreOutcome.succeededCount > 0 && !profileWritten) {
+                userDocRef.set(mapOf("lastSyncTime" to writeSyncTime), SetOptions.merge()).awaitResult()
+            }
         }
 
-        var wroteFestival = false
+        var festivalOutcome = ChunkCommitOutcome(0, 0, null)
         if (festivalOps.isNotEmpty()) {
             try {
-                for (chunk in festivalOps.chunked(400)) {
-                    val batch = firestore.batch()
-                    for (op in chunk) {
-                        when (op) {
-                            is PendingBatchOp.SetMerge -> batch.set(op.docRef, op.data, SetOptions.merge())
-                            is PendingBatchOp.DeleteDoc -> batch.delete(op.docRef)
-                        }
-                    }
-                    batch.commit().awaitResult()
-                    for (op in chunk) {
-                        op.onCommitted()
-                    }
-                }
-                if (!wroteAnyCore) {
+                festivalOutcome = commitOpsWithFaultIsolation(festivalOps)
+                if (festivalOutcome.succeededCount > 0 && coreOutcome.succeededCount == 0) {
                     userDocRef.set(mapOf("lastSyncTime" to writeSyncTime), SetOptions.merge()).awaitResult()
                 }
-                wroteFestival = true
             } catch (e: FirebaseFirestoreException) {
-                if (e.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                if (e.code == FirebaseFirestoreException.Code.PERMISSION_DENIED && probeAppCheckFailureOrNull() == null) {
                     Log.w("OvertimeRepository", "Festival bonus cloud sync deferred until Firestore rules are published.")
                 } else {
                     throw e
@@ -1427,7 +1689,20 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
             }
         }
 
-        return wroteAnyCore || wroteFestival
+        val totalAttempted = ops.size + festivalOps.size
+        val totalSucceeded = coreOutcome.succeededCount + festivalOutcome.succeededCount
+        val totalFailed = coreOutcome.failedCount + festivalOutcome.failedCount
+        val firstErr = coreOutcome.firstError ?: festivalOutcome.firstError
+
+        if (totalSucceeded == 0 && totalAttempted > 0 && firstErr != null) {
+            throw firstErr
+        }
+
+        return FlushBatchResult(
+            wroteAny = totalSucceeded > 0,
+            failedCount = totalFailed,
+            firstError = firstErr
+        )
     }
 
     /**
@@ -1435,19 +1710,54 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
      * Performs 0 Firestore reads when initial restore has already completed for this account.
      */
     suspend fun syncPendingMutationsIfOnline(): Boolean = withContext(Dispatchers.IO) {
+        refreshPendingDiagnosticsCount()
         if (!hasPendingLocalChanges()) return@withContext false
-        if (!isStrictlyOnlineNow()) return@withContext false
+        if (!hasAnyInternetNow()) {
+            _syncDiagnostics.update {
+                it.copy(
+                    pendingCount = countPendingLocalChanges(),
+                    lastFailureCategory = SyncFailureCategory.OFFLINE
+                )
+            }
+            return@withContext false
+        }
         val docId = getDocId() ?: return@withContext false
 
         syncMutex.withLock {
-            if (!hasPendingLocalChanges() || !isStrictlyOnlineNow()) return@withLock false
-            val currentProfile = getProfileOnce()
-            if (!currentProfile.hasAcceptedPrivacyPolicy) return@withLock false
+            if (!hasPendingLocalChanges()) return@withLock false
+            if (!hasAnyInternetNow()) {
+                _syncDiagnostics.update {
+                    it.copy(
+                        pendingCount = countPendingLocalChanges(),
+                        lastFailureCategory = SyncFailureCategory.OFFLINE
+                    )
+                }
+                return@withLock false
+            }
+
+            var currentProfile = getProfileOnce()
+            if (!currentProfile.hasAcceptedPrivacyPolicy) {
+                val consentCheck = checkUserConsentDetailsInCloud(docId)
+                if (consentCheck.hasConsent) {
+                    val consentTs = if (consentCheck.consentTimestamp > 0L) consentCheck.consentTimestamp else System.currentTimeMillis()
+                    markConsentGivenLocally(consentTs)
+                    currentProfile = getProfileOnce()
+                } else {
+                    return@withLock false
+                }
+            }
 
             // Ensure initial cloud restore runs before advancing sync watermarks on a fresh install
             if (!hasCompletedInitialRestore(docId) && !CloudSyncPolicy.shouldSeedLegacyUpgradeWatermark(hasInitialRestoreKeyRecorded(docId), currentProfile.lastCloudSyncTime)) {
                 val res = fullAutoSyncAndRestoreLocked(forceFullSync = false)
                 return@withLock res.first
+            }
+
+            _syncDiagnostics.update {
+                it.copy(
+                    isSyncing = true,
+                    pendingCount = countPendingLocalChanges()
+                )
             }
 
             try {
@@ -1456,13 +1766,13 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
                 val knownCloudTime = maxOf(getLastKnownCloudSyncTime(docId), currentProfile.lastCloudSyncTime)
                 val writeSyncTime = CloudSyncPolicy.computeMonotonicSyncTime(now, knownCloudTime)
 
-                val didWrite = flushPendingDirtyToCloudLocked(
+                val flushResult = flushPendingDirtyToCloudLocked(
                     docId = docId,
                     userDocRef = userDocRef,
                     writeSyncTime = writeSyncTime,
                     allowDefaultProfilePush = false
                 )
-                if (didWrite) {
+                if (flushResult.wroteAny) {
                     setLastKnownCloudSyncTime(docId, writeSyncTime)
                     val refreshedProfile = getProfileOnce()
                     userProfileDao.insertOrUpdateProfile(
@@ -1476,11 +1786,31 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
                         )
                     )
                 }
-                didWrite
+                if (flushResult.firstError != null) {
+                    recordAndFormatSyncError(
+                        throwable = flushResult.firstError,
+                        forSignOut = false,
+                        quarantinedCount = flushResult.failedCount
+                    )
+                } else {
+                    clearSyncErrorDiagnostics(
+                        syncTimeMillis = if (flushResult.wroteAny) now else 0L,
+                        quarantinedCount = 0
+                    )
+                }
+                flushResult.wroteAny && flushResult.firstError == null
             } catch (e: Exception) {
-                if (e is CancellationException) throw e
-                Log.w("OvertimeRepository", "Pending batch sync deferred (offline/transient): ${e.message}")
+                if (e is CancellationException && e !is TimeoutCancellationException) throw e
+                val (cat, _, _) = recordAndFormatSyncError(e, forSignOut = false)
+                Log.w("OvertimeRepository", "Pending batch sync failed ($cat): ${e.message}", e)
                 false
+            } finally {
+                _syncDiagnostics.update {
+                    it.copy(
+                        isSyncing = false,
+                        pendingCount = countPendingLocalChanges()
+                    )
+                }
             }
         }
     }
@@ -1524,12 +1854,26 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
         val docId = getDocId(currentProfile)
             ?: return Pair(false, localizedString(R.string.sync_not_logged_in, "Not logged in"))
 
-        if (!isStrictlyOnlineNow()) {
-            return Pair(false, localizedString(R.string.sync_connection_error_fmt, "Cloud connection error: %1\$s", "Offline"))
+        if (!hasAnyInternetNow()) {
+            val offlineMsg = localizedString(R.string.sync_connection_error_fmt, "Cloud connection error: %1\$s", "Offline")
+            _syncDiagnostics.update {
+                it.copy(
+                    pendingCount = countPendingLocalChanges(),
+                    lastFailureCategory = SyncFailureCategory.OFFLINE,
+                    lastErrorDetail = offlineMsg
+                )
+            }
+            return Pair(false, offlineMsg)
         }
 
         val now = System.currentTimeMillis()
         val userDocRef = firestore.collection("users").document(docId)
+        _syncDiagnostics.update {
+            it.copy(
+                isSyncing = true,
+                pendingCount = countPendingLocalChanges()
+            )
+        }
 
         return try {
             // 1. Read ONLY 1 root user document (unless already prefetched during sign-in consent check)
@@ -1541,7 +1885,15 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
             } else {
                 val cloudProfileSnap = try {
                     userDocRef.get(Source.SERVER).awaitResult()
-                } catch (_: Exception) {
+                } catch (e: Exception) {
+                    if (e is CancellationException && e !is TimeoutCancellationException) throw e
+                    val fs = e as? FirebaseFirestoreException
+                    if (fs?.code == FirebaseFirestoreException.Code.PERMISSION_DENIED ||
+                        fs?.code == FirebaseFirestoreException.Code.FAILED_PRECONDITION ||
+                        fs?.code == FirebaseFirestoreException.Code.UNAUTHENTICATED
+                    ) {
+                        throw e
+                    }
                     userDocRef.get().awaitResult()
                 }
                 rootExists = cloudProfileSnap.exists()
@@ -1620,15 +1972,21 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
                 }
 
                 if (!mergedConsent) {
+                    clearSyncErrorDiagnostics()
                     return Pair(true, localizedString(R.string.sync_success_toast, "Auto cloud sync completed!"))
                 }
 
                 val cloudHasData = cloudBasic > 0.0 ||
                     cloudCustomOt > 0.0 ||
+                    cloudHouseRent > 0.0 ||
+                    cloudConveyance > 0.0 ||
+                    cloudFood > 0.0 ||
+                    cloudIsCustom ||
                     (cloudName.isNotBlank() && cloudName != "মোঃ শ্রমিক ভাই") ||
                     cloudCompany.isNotBlank() ||
                     cloudWorkerId.isNotBlank() ||
                     cloudDesignation.isNotBlank() ||
+                    cloudGrade.isNotBlank() ||
                     cloudNightBill > 0.0 ||
                     cloudTiffinBill > 0.0 ||
                     cloudAttendanceBonus > 0.0 ||
@@ -1675,6 +2033,7 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
                 }
             } else {
                 if (!currentProfile.hasAcceptedPrivacyPolicy) {
+                    clearSyncErrorDiagnostics()
                     return Pair(true, localizedString(R.string.sync_success_toast, "Auto cloud sync completed!"))
                 }
                 if (!isBlankDefaultProfile(currentProfile)) {
@@ -1734,12 +2093,13 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
                         currentProfile.copy(cloudSyncStatus = localizedString(R.string.sync_status_active, "Auto Backup Active (Synced)"))
                     )
                 }
+                clearSyncErrorDiagnostics()
                 return Pair(true, localizedString(R.string.sync_success_toast, "Auto cloud sync completed!"))
             }
 
             // 2. Flush dirty local deletes & edits in atomic WriteBatches FIRST
             val writeSyncTime = CloudSyncPolicy.computeMonotonicSyncTime(now, cloudSyncTime, preSyncKnownCloudSyncTime)
-            val wroteToCloud = if (hasPendingLocal) {
+            val flushResult = if (hasPendingLocal) {
                 flushPendingDirtyToCloudLocked(
                     docId = docId,
                     userDocRef = userDocRef,
@@ -1747,7 +2107,26 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
                     allowDefaultProfilePush = false
                 )
             } else {
-                false
+                FlushBatchResult(wroteAny = false)
+            }
+            val wroteToCloud = flushResult.wroteAny
+
+            if (wroteToCloud) {
+                if (writeSyncTime > preSyncKnownCloudSyncTime) {
+                    setLastKnownCloudSyncTime(docId, writeSyncTime)
+                }
+                val midProfile = getProfileOnce()
+                val activeMidStatus = localizedString(R.string.sync_status_active, "Auto Backup Active (Synced)")
+                userProfileDao.insertOrUpdateProfile(
+                    midProfile.copy(
+                        lastCloudSyncTime = CloudSyncPolicy.resolveDisplayedSyncTimestamp(
+                            previousSyncTime = midProfile.lastCloudSyncTime,
+                            transferOccurred = true,
+                            transferTimeMillis = now
+                        ),
+                        cloudSyncStatus = activeMidStatus
+                    )
+                )
             }
 
             // 3. Download FULL (initial/legacy safety) or DELTA (only records changed since watermark)
@@ -1933,7 +2312,7 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
                 }
                 setCollectionWatermark(docId, "trash", maxOf(maxTrashAt, cloudSyncTime))
 
-                // 3f. Festival Bonus records (fault-isolated in case production rules haven't deployed yet)
+                // 3f. Festival Bonus records (fault-isolated ONLY when App Check is clean)
                 try {
                     val activeBonusTombstones = getDeletedFestivalBonusYms()
                     val pendingBonusYms = getPendingFestivalBonusSyncYms()
@@ -1957,7 +2336,7 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
                     }
                     setCollectionWatermark(docId, "festival_bonus", maxOf(maxBonusAt, cloudSyncTime))
                 } catch (e: FirebaseFirestoreException) {
-                    if (e.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                    if (e.code == FirebaseFirestoreException.Code.PERMISSION_DENIED && probeAppCheckFailureOrNull() == null) {
                         Log.w("OvertimeRepository", "Festival bonus cloud restore skipped until Firestore rules are published.")
                     } else {
                         throw e
@@ -1981,13 +2360,13 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
             // 5. Conditional Auto Cloud Sync display timestamp:
             // Updates ONLY if data was genuinely written or genuinely restored/merged!
             val didRealCloudTransfer = wroteToCloud || profileRestored || anyRecordRestored
+            val refreshedProfile = getProfileOnce()
             val nextDisplayedSyncTime = CloudSyncPolicy.resolveDisplayedSyncTimestamp(
-                previousSyncTime = currentProfile.lastCloudSyncTime,
+                previousSyncTime = refreshedProfile.lastCloudSyncTime,
                 transferOccurred = didRealCloudTransfer,
                 transferTimeMillis = now
             )
 
-            val refreshedProfile = getProfileOnce()
             val activeStatus = localizedString(R.string.sync_status_active, "Auto Backup Active (Synced)")
             if (nextDisplayedSyncTime != refreshedProfile.lastCloudSyncTime ||
                 refreshedProfile.cloudSyncStatus != activeStatus
@@ -2004,35 +2383,55 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
                 refreshSmartReminders()
             }
 
-            Pair(true, localizedString(R.string.sync_success_toast, "Auto cloud sync completed!"))
+            if (flushResult.firstError != null) {
+                val (_, _, partialMsg) = recordAndFormatSyncError(
+                    throwable = flushResult.firstError,
+                    forSignOut = false,
+                    quarantinedCount = flushResult.failedCount
+                )
+                Pair(false, partialMsg)
+            } else {
+                clearSyncErrorDiagnostics(
+                    syncTimeMillis = if (didRealCloudTransfer) now else 0L,
+                    quarantinedCount = 0
+                )
+                Pair(true, localizedString(R.string.sync_success_toast, "Auto cloud sync completed!"))
+            }
         } catch (e: Exception) {
             if (e is CancellationException && e !is TimeoutCancellationException) throw e
-            Log.e("OvertimeRepository", "Full sync error", e)
-            Pair(false, localizedString(R.string.sync_connection_error_fmt, "Cloud connection error: %1\$s", e.message ?: ""))
+            val (cat, _, userMsg) = recordAndFormatSyncError(e, forSignOut = false)
+            Log.e("OvertimeRepository", "Full sync error ($cat): ${e.message}", e)
+            Pair(false, userMsg)
+        } finally {
+            _syncDiagnostics.update {
+                it.copy(
+                    isSyncing = false,
+                    pendingCount = countPendingLocalChanges()
+                )
+            }
         }
     }
 
     /**
      * Strictly verifies active internet + server reachability, waits for in-flight background writes,
-     * flushes pending dirty local changes/deletes (without wastefully re-downloading collections right before local wipe),
+     * flushes pending dirty local changes/deletes,
      * and confirms server connectivity (Source.SERVER) before allowing sign-out.
+     * Surfaces exact App Check / Rules / Validation / Auth / Network errors instead of masking them.
      */
     suspend fun prepareAndVerifyCloudBeforeSignOut(): Pair<Boolean, String> = withContext(Dispatchers.IO) {
         val offlineMsg = localizedString(
             R.string.signout_offline_blocked,
             "Cannot sign out while offline. Please connect to the internet first to keep your data safe."
         )
-        val syncFailMsg = localizedString(
-            R.string.signout_sync_incomplete,
-            "Cloud data sync could not complete. Sign-out cancelled to protect your data."
-        )
-        val serverUnreachableMsg = localizedString(
-            R.string.signout_server_unreachable,
-            "Unable to verify Firebase server connection. Sign-out cancelled to protect your data."
-        )
 
-        val ctx = resolveContext()
-        if (ctx != null && !com.example.util.NetworkMonitor.isStrictlyOnline(ctx)) {
+        if (!hasAnyInternetNow()) {
+            _syncDiagnostics.update {
+                it.copy(
+                    pendingCount = countPendingLocalChanges(),
+                    lastFailureCategory = SyncFailureCategory.OFFLINE,
+                    lastErrorDetail = offlineMsg
+                )
+            }
             return@withContext Pair(false, offlineMsg)
         }
 
@@ -2046,8 +2445,21 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
         awaitPendingCloudWrites(10_000L)
 
         syncMutex.withLock {
+            _syncDiagnostics.update {
+                it.copy(
+                    isSyncing = true,
+                    pendingCount = countPendingLocalChanges()
+                )
+            }
             try {
-                if (ctx != null && !com.example.util.NetworkMonitor.isStrictlyOnline(ctx)) {
+                if (!hasAnyInternetNow()) {
+                    _syncDiagnostics.update {
+                        it.copy(
+                            pendingCount = countPendingLocalChanges(),
+                            lastFailureCategory = SyncFailureCategory.OFFLINE,
+                            lastErrorDetail = offlineMsg
+                        )
+                    }
                     return@withLock Pair(false, offlineMsg)
                 }
 
@@ -2060,81 +2472,93 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
                     val currentProfile = getProfileOnce()
                     val knownCloudTime = maxOf(getLastKnownCloudSyncTime(docId), currentProfile.lastCloudSyncTime)
                     val writeSyncTime = CloudSyncPolicy.computeMonotonicSyncTime(System.currentTimeMillis(), knownCloudTime)
-                    val flushedDirty = withTimeoutOrNull(15_000L) {
+                    val flushResult = withTimeout(18_000L) {
                         flushPendingDirtyToCloudLocked(
                             docId = docId,
                             userDocRef = userDocRef,
                             writeSyncTime = writeSyncTime,
                             allowDefaultProfilePush = false
                         )
-                        true
-                    } ?: false
-                    if (!flushedDirty || hasPendingLocalChanges()) {
-                        return@withLock Pair(false, syncFailMsg)
+                    }
+                    if (flushResult.firstError != null) {
+                        throw flushResult.firstError
+                    }
+                    if (hasPendingLocalChanges()) {
+                        val (_, _, incompleteMsg) = recordAndFormatSyncError(
+                            throwable = IllegalStateException("Pending local changes remained after cloud flush"),
+                            forSignOut = true,
+                            quarantinedCount = countPendingLocalChanges()
+                        )
+                        return@withLock Pair(false, incompleteMsg)
                     }
                     setLastKnownCloudSyncTime(docId, writeSyncTime)
                 }
 
                 // Step B: Wait for Firestore SDK pending writes buffer to drain
-                val pendingFlushed = withTimeoutOrNull(12_000L) {
+                withTimeout(12_000L) {
                     firestore.waitForPendingWrites().awaitResult()
-                    true
-                } ?: false
-                if (!pendingFlushed) {
-                    return@withLock Pair(false, syncFailMsg)
                 }
 
                 // Step C: Strict server-only verification (never fallback to local cache)
-                val serverReachable = withTimeoutOrNull(10_000L) {
+                withTimeout(10_000L) {
                     firestore.collection("users").document(docId).get(Source.SERVER).awaitResult()
-                    true
-                } ?: false
-                if (!serverReachable) {
-                    return@withLock Pair(false, serverUnreachableMsg)
                 }
 
-                if (ctx != null && !com.example.util.NetworkMonitor.isStrictlyOnline(ctx)) {
+                if (!hasAnyInternetNow()) {
                     return@withLock Pair(false, offlineMsg)
                 }
 
+                clearSyncErrorDiagnostics(syncTimeMillis = System.currentTimeMillis())
                 Pair(
                     true,
                     localizedString(R.string.signout_backup_verified, "Cloud backup verified")
                 )
             } catch (e: CancellationException) {
                 if (e is TimeoutCancellationException) {
-                    Pair(false, syncFailMsg)
+                    val (_, _, timeoutMsg) = recordAndFormatSyncError(e, forSignOut = true)
+                    Pair(false, timeoutMsg)
                 } else {
                     throw e
                 }
             } catch (e: Exception) {
-                Log.w("OvertimeRepository", "Pre-sign-out cloud verification failed: ${e.message}", e)
-                Pair(false, serverUnreachableMsg)
+                val (cat, _, userMsg) = recordAndFormatSyncError(e, forSignOut = true)
+                Log.w("OvertimeRepository", "Pre-sign-out cloud verification failed ($cat): ${e.message}", e)
+                Pair(false, userMsg)
+            } finally {
+                _syncDiagnostics.update {
+                    it.copy(
+                        isSyncing = false,
+                        pendingCount = countPendingLocalChanges()
+                    )
+                }
             }
         }
     }
 
     private fun profileToMap(profile: UserProfile): Map<String, Any> {
         val map = hashMapOf<String, Any>(
-            "userName" to profile.userName,
-            "companyName" to profile.companyName,
-            "designation" to profile.designation,
-            "workerId" to profile.workerId,
-            "grade" to profile.grade,
+            "userName" to CloudSyncDiagnostics.clampBoundedString(profile.userName, 120),
+            "companyName" to CloudSyncDiagnostics.clampBoundedString(profile.companyName, 150),
+            "designation" to CloudSyncDiagnostics.clampBoundedString(profile.designation, 120),
+            "workerId" to CloudSyncDiagnostics.clampBoundedString(profile.workerId, 80),
+            "grade" to CloudSyncDiagnostics.clampBoundedString(profile.grade, 60),
             "isCustomSalary" to profile.isCustomSalary,
-            "basicSalary" to profile.basicSalary,
-            "houseRent" to profile.houseRent,
-            "medicalAllowance" to profile.medicalAllowance,
-            "conveyanceAllowance" to profile.conveyanceAllowance,
-            "foodAllowance" to profile.foodAllowance,
-            "attendanceBonus" to profile.attendanceBonus,
-            "maxAbsentForBonus" to profile.maxAbsentForBonus,
-            "maxLeaveForBonus" to (profile.maxLeaveForBonus ?: -1),
-            "nightBillRate" to profile.nightBillRate,
-            "tiffinBillRate" to profile.tiffinBillRate,
-            "customOtRate" to profile.customOtRate,
-            "monthlyOtTargetHours" to profile.monthlyOtTargetHours,
-            "language" to profile.language,
+            "basicSalary" to CloudSyncDiagnostics.clampNonNegDouble(profile.basicSalary),
+            "houseRent" to CloudSyncDiagnostics.clampNonNegDouble(profile.houseRent),
+            "medicalAllowance" to CloudSyncDiagnostics.clampNonNegDouble(profile.medicalAllowance),
+            "conveyanceAllowance" to CloudSyncDiagnostics.clampNonNegDouble(profile.conveyanceAllowance),
+            "foodAllowance" to CloudSyncDiagnostics.clampNonNegDouble(profile.foodAllowance),
+            "attendanceBonus" to CloudSyncDiagnostics.clampNonNegDouble(profile.attendanceBonus),
+            "maxAbsentForBonus" to CloudSyncDiagnostics.clampMaxAbsentForBonus(profile.maxAbsentForBonus),
+            "maxLeaveForBonus" to CloudSyncDiagnostics.clampMaxLeaveForBonus(profile.maxLeaveForBonus),
+            "nightBillRate" to CloudSyncDiagnostics.clampNonNegDouble(profile.nightBillRate),
+            "tiffinBillRate" to CloudSyncDiagnostics.clampNonNegDouble(profile.tiffinBillRate),
+            "customOtRate" to CloudSyncDiagnostics.clampNonNegDouble(profile.customOtRate),
+            "monthlyOtTargetHours" to CloudSyncDiagnostics.clampNonNegDouble(profile.monthlyOtTargetHours),
+            "language" to CloudSyncDiagnostics.clampBoundedString(
+                profile.language.ifBlank { LanguageManager.DEFAULT_INSTALL_TAG },
+                16
+            ),
             "lastSyncTime" to (if (profile.lastCloudSyncTime > 0) profile.lastCloudSyncTime else System.currentTimeMillis())
         )
         if (profile.hasAcceptedPrivacyPolicy) {
@@ -2152,20 +2576,23 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
     }
 
     private fun overtimeToMap(record: OvertimeRecord, updateTime: Long = System.currentTimeMillis()): Map<String, Any> {
+        val safeDate = record.date.trim().take(20)
+        val rawYm = record.yearMonth.trim()
+        val safeYm = (if (rawYm.length in 7..10) rawYm else safeDate.take(7)).take(10)
         val map = hashMapOf<String, Any>(
             "id" to record.id,
-            "date" to record.date,
-            "yearMonth" to record.yearMonth,
-            "otHours" to record.otHours,
+            "date" to safeDate,
+            "yearMonth" to safeYm,
+            "otHours" to CloudSyncDiagnostics.clampOtHours(record.otHours),
             "hasNightBill" to record.hasNightBill,
             "hasTiffinBill" to record.hasTiffinBill,
             "isHoliday" to record.isHoliday,
-            "shiftType" to record.shiftType,
-            "note" to record.note,
-            "hourlyRateSnapshot" to record.hourlyRateSnapshot,
-            "calculatedAmount" to record.calculatedAmount,
-            "createdAt" to record.createdAt,
-            "updatedAt" to updateTime
+            "shiftType" to CloudSyncDiagnostics.sanitizeShiftType(record.shiftType),
+            "note" to CloudSyncDiagnostics.clampBoundedString(record.note, 500),
+            "hourlyRateSnapshot" to CloudSyncDiagnostics.clampNonNegDouble(record.hourlyRateSnapshot),
+            "calculatedAmount" to CloudSyncDiagnostics.clampNonNegDouble(record.calculatedAmount),
+            "createdAt" to record.createdAt.coerceAtLeast(0L),
+            "updatedAt" to updateTime.coerceAtLeast(0L)
         )
         return map
     }
@@ -2190,17 +2617,20 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
     }
 
     private fun pieceRateToMap(record: PieceRateRecord, updateTime: Long = System.currentTimeMillis()): Map<String, Any> {
+        val safeDate = record.date.trim().take(20)
+        val rawYm = record.yearMonth.trim()
+        val safeYm = (if (rawYm.length in 7..10) rawYm else safeDate.take(7)).take(10)
         val map = hashMapOf<String, Any>(
             "id" to record.id,
-            "date" to record.date,
-            "yearMonth" to record.yearMonth,
-            "itemName" to record.itemName,
-            "pieceCount" to record.pieceCount,
-            "ratePerPiece" to record.ratePerPiece,
-            "totalAmount" to record.totalAmount,
-            "note" to record.note,
-            "createdAt" to record.createdAt,
-            "updatedAt" to updateTime
+            "date" to safeDate,
+            "yearMonth" to safeYm,
+            "itemName" to CloudSyncDiagnostics.clampBoundedString(record.itemName, 200),
+            "pieceCount" to record.pieceCount.coerceAtLeast(0),
+            "ratePerPiece" to CloudSyncDiagnostics.clampNonNegDouble(record.ratePerPiece),
+            "totalAmount" to CloudSyncDiagnostics.clampNonNegDouble(record.totalAmount),
+            "note" to CloudSyncDiagnostics.clampBoundedString(record.note, 500),
+            "createdAt" to record.createdAt.coerceAtLeast(0L),
+            "updatedAt" to updateTime.coerceAtLeast(0L)
         )
         return map
     }
@@ -2224,30 +2654,30 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
 
     private fun monthlySalaryToMap(settings: com.example.data.model.MonthlySalarySettings): Map<String, Any> {
         return hashMapOf(
-            "yearMonth" to settings.yearMonth,
-            "basicSalary" to settings.basicSalary,
-            "houseRent" to settings.houseRent,
-            "medicalAllowance" to settings.medicalAllowance,
-            "conveyanceAllowance" to settings.conveyanceAllowance,
-            "foodAllowance" to settings.foodAllowance,
-            "grossSalary" to settings.grossSalary,
-            "hourlyOtRate" to settings.hourlyOtRate,
-            "attendanceBonus" to settings.attendanceBonus,
-            "maxAbsentForBonus" to settings.maxAbsentForBonus,
-            "maxLeaveForBonus" to (settings.maxLeaveForBonus ?: -1),
-            "nightBillRate" to settings.nightBillRate,
-            "tiffinBillRate" to settings.tiffinBillRate,
+            "yearMonth" to CloudSyncDiagnostics.clampBoundedString(settings.yearMonth, 10),
+            "basicSalary" to CloudSyncDiagnostics.clampNonNegDouble(settings.basicSalary),
+            "houseRent" to CloudSyncDiagnostics.clampNonNegDouble(settings.houseRent),
+            "medicalAllowance" to CloudSyncDiagnostics.clampNonNegDouble(settings.medicalAllowance),
+            "conveyanceAllowance" to CloudSyncDiagnostics.clampNonNegDouble(settings.conveyanceAllowance),
+            "foodAllowance" to CloudSyncDiagnostics.clampNonNegDouble(settings.foodAllowance),
+            "grossSalary" to CloudSyncDiagnostics.clampNonNegDouble(settings.grossSalary),
+            "hourlyOtRate" to CloudSyncDiagnostics.clampNonNegDouble(settings.hourlyOtRate),
+            "attendanceBonus" to CloudSyncDiagnostics.clampNonNegDouble(settings.attendanceBonus),
+            "maxAbsentForBonus" to CloudSyncDiagnostics.clampMaxAbsentForBonus(settings.maxAbsentForBonus),
+            "maxLeaveForBonus" to CloudSyncDiagnostics.clampMaxLeaveForBonus(settings.maxLeaveForBonus),
+            "nightBillRate" to CloudSyncDiagnostics.clampNonNegDouble(settings.nightBillRate),
+            "tiffinBillRate" to CloudSyncDiagnostics.clampNonNegDouble(settings.tiffinBillRate),
             "isCustomSalary" to settings.isCustomSalary,
-            "userName" to settings.userName,
-            "companyName" to settings.companyName,
-            "designation" to settings.designation,
-            "workerId" to settings.workerId,
-            "grade" to settings.grade,
-            "customOtRate" to settings.customOtRate,
-            "monthlyOtTargetHours" to settings.monthlyOtTargetHours,
+            "userName" to CloudSyncDiagnostics.clampBoundedString(settings.userName, 120),
+            "companyName" to CloudSyncDiagnostics.clampBoundedString(settings.companyName, 150),
+            "designation" to CloudSyncDiagnostics.clampBoundedString(settings.designation, 120),
+            "workerId" to CloudSyncDiagnostics.clampBoundedString(settings.workerId, 80),
+            "grade" to CloudSyncDiagnostics.clampBoundedString(settings.grade, 60),
+            "customOtRate" to CloudSyncDiagnostics.clampNonNegDouble(settings.customOtRate),
+            "monthlyOtTargetHours" to CloudSyncDiagnostics.clampNonNegDouble(settings.monthlyOtTargetHours),
             "isLocked" to settings.isLocked,
-            "lockedAt" to settings.lockedAt,
-            "updatedAt" to settings.updatedAt
+            "lockedAt" to settings.lockedAt.coerceAtLeast(0L),
+            "updatedAt" to settings.updatedAt.coerceAtLeast(0L)
         )
     }
 
@@ -2285,14 +2715,17 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
     }
 
     private fun deductionToMap(record: com.example.data.model.DeductionRecord): Map<String, Any> {
+        val safeDate = record.date.trim().take(20)
+        val rawYm = record.yearMonth.trim()
+        val safeYm = (if (rawYm.length in 7..10) rawYm else safeDate.take(7)).take(10)
         return hashMapOf(
             "id" to record.id,
-            "type" to record.type,
-            "date" to record.date,
-            "yearMonth" to record.yearMonth,
-            "amount" to record.amount,
-            "description" to record.description,
-            "createdAt" to record.createdAt
+            "type" to CloudSyncDiagnostics.sanitizeDeductionType(record.type),
+            "date" to safeDate,
+            "yearMonth" to safeYm,
+            "amount" to CloudSyncDiagnostics.clampNonNegDouble(record.amount),
+            "description" to CloudSyncDiagnostics.clampBoundedString(record.description, 500),
+            "createdAt" to record.createdAt.coerceAtLeast(0L)
         )
     }
 
@@ -2316,16 +2749,17 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
     }
 
     private fun trashToMap(item: TrashItem): Map<String, Any> {
-        val expireAt = item.deletedAt + com.example.receiver.TrashAutoDeleteScheduler.TWENTY_FOUR_HOURS_MILLIS
+        val safeDeletedAt = item.deletedAt.coerceAtLeast(0L)
+        val expireAt = (safeDeletedAt + com.example.receiver.TrashAutoDeleteScheduler.TWENTY_FOUR_HOURS_MILLIS).coerceAtLeast(0L)
         return hashMapOf(
             "id" to item.id,
-            "itemType" to item.itemType,
+            "itemType" to CloudSyncDiagnostics.sanitizeTrashItemType(item.itemType),
             "originalId" to item.originalId,
-            "title" to item.title,
-            "subtitle" to item.subtitle,
-            "date" to item.date,
-            "jsonData" to item.jsonData,
-            "deletedAt" to item.deletedAt,
+            "title" to CloudSyncDiagnostics.clampTrashTitleOrSubtitle(item.title),
+            "subtitle" to CloudSyncDiagnostics.clampTrashTitleOrSubtitle(item.subtitle),
+            "date" to CloudSyncDiagnostics.clampBoundedString(item.date, 20),
+            "jsonData" to CloudSyncDiagnostics.clampTrashJsonData(item.jsonData),
+            "deletedAt" to safeDeletedAt,
             "expireAt" to expireAt
         )
     }
@@ -2353,15 +2787,15 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
 
     internal fun festivalBonusToMap(record: FestivalBonusRecord): Map<String, Any> {
         return hashMapOf(
-            "yearMonth" to record.yearMonth,
+            "yearMonth" to CloudSyncDiagnostics.clampBoundedString(record.yearMonth, 10),
             "isEnabled" to record.isEnabled,
-            "bonusType" to record.bonusType,
-            "baseType" to record.baseType,
-            "percentage" to record.percentage,
-            "serviceMonths" to record.serviceMonths,
-            "customAmount" to record.customAmount,
-            "note" to record.note,
-            "updatedAt" to record.updatedAt
+            "bonusType" to com.example.util.FestivalBonusType.fromCode(record.bonusType).code,
+            "baseType" to com.example.util.FestivalBonusBaseType.fromCode(record.baseType).code,
+            "percentage" to record.percentage.coerceIn(0, 200),
+            "serviceMonths" to record.serviceMonths.coerceIn(0, 12),
+            "customAmount" to CloudSyncDiagnostics.clampNonNegDouble(record.customAmount),
+            "note" to CloudSyncDiagnostics.clampBoundedString(record.note, 500),
+            "updatedAt" to record.updatedAt.coerceAtLeast(0L)
         )
     }
 

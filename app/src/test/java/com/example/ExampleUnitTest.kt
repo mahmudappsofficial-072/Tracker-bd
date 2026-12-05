@@ -2175,6 +2175,118 @@ class ExampleUnitTest {
       assertEquals(1f / 18f, resetVisual.fillFraction, 0.0001f)
     }
   }
+
+  @Test
+  fun testCloudSyncDiagnostics_classificationAndClamping() {
+    val (appCheckCat, appCheckDetail) = com.example.util.CloudSyncDiagnostics.classifyFirestoreCodeName(
+      codeName = "PERMISSION_DENIED",
+      rawMessage = "Missing or insufficient permissions",
+      isDeviceOnline = true,
+      appCheckFailureDetail = "Play Integrity token rejected"
+    )
+    assertEquals(com.example.util.SyncFailureCategory.APP_CHECK_OR_INTEGRITY, appCheckCat)
+    assertTrue(appCheckDetail.contains("Play Integrity", ignoreCase = true))
+
+    val (integrityThrowableCat, _) = com.example.util.CloudSyncDiagnostics.classifyThrowable(
+      throwable = RuntimeException("App Check Play Integrity attestation failed"),
+      isDeviceOnline = true
+    )
+    assertEquals(com.example.util.SyncFailureCategory.APP_CHECK_OR_INTEGRITY, integrityThrowableCat)
+
+    val (rulesCat, _) = com.example.util.CloudSyncDiagnostics.classifyFirestoreCodeName(
+      codeName = "PERMISSION_DENIED",
+      rawMessage = "Missing or insufficient permissions",
+      isDeviceOnline = true,
+      appCheckFailureDetail = null
+    )
+    assertEquals(com.example.util.SyncFailureCategory.RULES_PERMISSION_DENIED, rulesCat)
+
+    assertEquals(
+      com.example.util.SyncFailureCategory.DATA_VALIDATION,
+      com.example.util.CloudSyncDiagnostics.classifyFirestoreCodeName(
+        codeName = "INVALID_ARGUMENT",
+        rawMessage = "Invalid argument",
+        isDeviceOnline = true
+      ).first
+    )
+
+    assertEquals(
+      com.example.util.SyncFailureCategory.UNAUTHENTICATED,
+      com.example.util.CloudSyncDiagnostics.classifyFirestoreCodeName(
+        codeName = "UNAUTHENTICATED",
+        rawMessage = "Session expired",
+        isDeviceOnline = true
+      ).first
+    )
+
+    val hostErr = java.net.UnknownHostException("Unable to resolve host")
+    assertEquals(
+      com.example.util.SyncFailureCategory.OFFLINE,
+      com.example.util.CloudSyncDiagnostics.classifyThrowable(hostErr, isDeviceOnline = false).first
+    )
+    assertEquals(
+      com.example.util.SyncFailureCategory.NETWORK_OR_TIMEOUT,
+      com.example.util.CloudSyncDiagnostics.classifyThrowable(hostErr, isDeviceOnline = true).first
+    )
+
+    // Field clamping guarantees Firestore Rules bounds are respected
+    assertEquals(24.0, com.example.util.CloudSyncDiagnostics.clampOtHours(30.0), 0.0001)
+    assertEquals(0.0, com.example.util.CloudSyncDiagnostics.clampOtHours(-2.0), 0.0001)
+    assertEquals(0.0, com.example.util.CloudSyncDiagnostics.clampNonNegDouble(Double.NaN), 0.0001)
+    assertEquals(31, com.example.util.CloudSyncDiagnostics.clampMaxAbsentForBonus(99))
+    assertEquals(-1, com.example.util.CloudSyncDiagnostics.clampMaxLeaveForBonus(null))
+    assertEquals(31, com.example.util.CloudSyncDiagnostics.clampMaxLeaveForBonus(40))
+    assertEquals("REGULAR", com.example.util.CloudSyncDiagnostics.sanitizeShiftType("UNKNOWN_SHIFT"))
+    assertEquals("DEDUCTION", com.example.util.CloudSyncDiagnostics.sanitizeDeductionType("OTHER"))
+    assertEquals("ADVANCE", com.example.util.CloudSyncDiagnostics.sanitizeDeductionType("advance"))
+    assertEquals("OT", com.example.util.CloudSyncDiagnostics.sanitizeTrashItemType("INVALID"))
+
+    val longTitle = com.example.util.CloudSyncDiagnostics.clampTrashTitleOrSubtitle("ওভারটাইম: " + "x".repeat(400))
+    val clampedDate = com.example.util.CloudSyncDiagnostics.clampBoundedString("2026-04-10-extra-long", 20)
+    val clampedJson = com.example.util.CloudSyncDiagnostics.clampTrashJsonData("{\"note\":\"" + "x".repeat(6000) + "\"}")
+    assertTrue(longTitle.length <= 300)
+    assertTrue(clampedDate.length <= 20)
+    assertTrue(clampedJson.length <= 5000)
+  }
+
+  @Test
+  fun testSalaryOnboardingPolicy_cloudRestoreAndDismissalGating() {
+    // Wait for cloud restore before showing missing salary guide
+    val waitingForCloud = com.example.util.StartupPopupGateState(
+      isAppReady = true,
+      isProfileLoaded = true,
+      isInitialUpdateCheckSettled = true,
+      isAuthLoading = false,
+      isSigningOut = false,
+      hasUpdateDialog = false,
+      hasConsentDialog = false,
+      hasQuickOtTrigger = false,
+      isAnySheetOrDialogOpen = false,
+      currentTab = 0,
+      isSalaryConfigured = false,
+      hasCheckedMissingSalaryThisSession = false,
+      hasCheckedMissingOtThisSession = false,
+      isCloudRestoreReady = false
+    )
+    assertEquals(
+      com.example.util.StartupPopupAction.NONE,
+      com.example.util.SalaryOnboardingPolicy.evaluateStartupPopupAction(waitingForCloud)
+    )
+
+    // Configured monthly snapshot marks salary configured even if root UserProfile is empty
+    val configuredViaMonth = com.example.util.SalaryOnboardingPolicy.isSalaryConfigured(
+      profile = com.example.data.model.UserProfile(),
+      monthSettings = listOf(
+        com.example.data.model.MonthlySalarySettings(yearMonth = "2026-04", basicSalary = 12000.0)
+      )
+    )
+    assertTrue(configuredViaMonth)
+
+    // Mode guide suppresses automatically when either configured or already dismissed
+    assertFalse(com.example.util.SalaryOnboardingPolicy.shouldAutoShowModeGuide(isSalaryConfigured = true, hasDismissedOrCompletedGuide = false))
+    assertFalse(com.example.util.SalaryOnboardingPolicy.shouldAutoShowModeGuide(isSalaryConfigured = false, hasDismissedOrCompletedGuide = true))
+    assertTrue(com.example.util.SalaryOnboardingPolicy.shouldAutoShowModeGuide(isSalaryConfigured = false, hasDismissedOrCompletedGuide = false))
+  }
 }
 
 

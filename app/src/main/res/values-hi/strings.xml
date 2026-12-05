@@ -1030,4 +1030,13 @@
     <string name="app_customize_saved_toast_fmt">ओटी खाता दृश्य ‘%1$s’ पर सहेजा गया</string>
     <string name="app_customize_instant_saved_fmt">सहेजा गया: %1$s</string>
     <string name="app_customize_future_note">आगे चलकर यहाँ और कस्टमाइज़ेशन विकल्प जोड़े जाएंगे।</string>
+
+    <!-- Auto Cloud Sync Diagnostics -->
+    <string name="sync_err_app_check_fmt">App Check / Play Integrity ने सिंक रोक दिया (%1$s)। Firebase Console में Play App Signing SHA-256 और Play Integrity जांचें।</string>
+    <string name="sync_err_rules_fmt">Firestore Rules ने अनुमति अस्वीकार की (%1$s)। नवीनतम Firestore Rules प्रकाशित होने की पुष्टि करें।</string>
+    <string name="sync_err_validation_fmt">क्लाउड डेटा सत्यापन विफल (%1$s)।</string>
+    <string name="sync_err_unauthenticated">Google सत्र समाप्त हो गया। कृपया फिर से साइन इन करें।</string>
+    <string name="sync_in_progress_label">स्वचालित सिंक हो रहा है…</string>
+    <string name="sync_pending_count_fmt">लंबित ऑटो-सिंक: %1$s परिवर्तन</string>
+    <string name="sync_diag_banner_title">ऑटो-सिंक या साइन-आउट रुकने का कारण</string>
 </resources>

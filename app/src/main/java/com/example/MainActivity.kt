@@ -219,7 +219,9 @@ fun OvertimeApp(
 
     val selectedMonth by viewModel.selectedYearMonth.collectAsStateWithLifecycle()
     val profile by viewModel.userProfile.collectAsStateWithLifecycle()
-    val isSalaryConfigured = remember(profile) { SalaryOnboardingPolicy.isSalaryConfigured(profile) }
+    val isSalaryConfigured by viewModel.isEffectiveSalaryConfigured.collectAsStateWithLifecycle()
+    val hasDismissedModeGuide by viewModel.hasDismissedModeGuide.collectAsStateWithLifecycle()
+    val syncDiagnostics by viewModel.syncDiagnostics.collectAsStateWithLifecycle()
     val otRecords by viewModel.monthlyOtRecords.collectAsStateWithLifecycle()
     val allOtRecords by viewModel.allOvertimeRecords.collectAsStateWithLifecycle()
     val previousMonthSettings by viewModel.previousMonthSettings.collectAsStateWithLifecycle()
@@ -374,6 +376,9 @@ fun OvertimeApp(
             if (event == Lifecycle.Event.ON_STOP && latestPrivacyEnabled && !latestIsExternalAuthFlow) {
                 isStealthSessionUnlocked = false
             }
+            if (event == Lifecycle.Event.ON_START) {
+                viewModel.triggerAutoSyncOnForeground()
+            }
             if (event == Lifecycle.Event.ON_RESUME) {
                 viewModel.refreshMonthRolloverIfNeeded()
                 // Keep Android 13+ system App Language changes synced into UserProfile
@@ -466,11 +471,14 @@ fun OvertimeApp(
         isHomeSheetOpen ||
         isProfileSheetOpen
 
+    val isCloudRestoreReady = isInitialSyncComplete || currentUser == null || isSalaryConfigured
+
     LaunchedEffect(
         isCoverActive,
         isAppReady,
         isProfileLoaded,
         isInitialUpdateCheckSettled,
+        isCloudRestoreReady,
         isAuthLoading,
         isSigningOut,
         currentUpdate,
@@ -500,7 +508,8 @@ fun OvertimeApp(
                 currentTab = currentTab,
                 isSalaryConfigured = isSalaryConfigured,
                 hasCheckedMissingSalaryThisSession = hasCheckedMissingSalaryThisSession,
-                hasCheckedMissingOtThisSession = hasCheckedMissingOtThisSession
+                hasCheckedMissingOtThisSession = hasCheckedMissingOtThisSession,
+                isCloudRestoreReady = isCloudRestoreReady
             )
         )
 
@@ -1054,6 +1063,10 @@ fun OvertimeApp(
                                 currentUser = currentUser,
                                 isAuthLoading = isAuthLoading,
                                 isSigningOut = isSigningOut,
+                                syncDiagnostics = syncDiagnostics,
+                                isEffectiveSalaryConfigured = isSalaryConfigured,
+                                hasDismissedModeGuide = hasDismissedModeGuide,
+                                onDismissModeGuide = { viewModel.markModeGuideDismissed() },
                                 onSignInWithGoogle = {
                                     activity?.let { act ->
                                         viewModel.signInWithGoogle(act) { err ->

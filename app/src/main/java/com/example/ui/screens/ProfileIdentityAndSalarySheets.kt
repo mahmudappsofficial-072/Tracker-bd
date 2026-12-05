@@ -366,6 +366,9 @@ fun SalaryStructureSheet(
     effectiveLang: String,
     initialHighlightField: String? = null,
     highlightTriggerId: Int = 0,
+    isEffectiveSalaryConfigured: Boolean = SalaryOnboardingPolicy.isSalaryConfigured(profile),
+    hasDismissedModeGuide: Boolean = false,
+    onDismissModeGuide: () -> Unit = {},
     onDismiss: () -> Unit,
     onSave: (UserProfile) -> Unit
 ) {
@@ -417,8 +420,20 @@ fun SalaryStructureSheet(
 
     var activeHighlightField by remember(highlightTriggerId) { mutableStateOf(initialHighlightField) }
     var activeHelpTopic by remember { mutableStateOf<SalaryFieldHelpTopic?>(null) }
-    var showModeGuideDialog by rememberSaveable {
-        mutableStateOf(SalaryOnboardingPolicy.shouldAutoShowModeGuide(profile))
+    var hasAutoEvaluatedModeGuide by remember { mutableStateOf(false) }
+    var showModeGuideDialog by remember {
+        mutableStateOf(
+            SalaryOnboardingPolicy.shouldAutoShowModeGuide(
+                isSalaryConfigured = isEffectiveSalaryConfigured,
+                hasDismissedOrCompletedGuide = hasDismissedModeGuide
+            )
+        )
+    }
+    LaunchedEffect(isEffectiveSalaryConfigured, hasDismissedModeGuide) {
+        if ((isEffectiveSalaryConfigured || hasDismissedModeGuide) && !hasAutoEvaluatedModeGuide) {
+            showModeGuideDialog = false
+        }
+        hasAutoEvaluatedModeGuide = true
     }
     var blinkPhaseOn by remember { mutableStateOf(true) }
     val coroutineScope = rememberCoroutineScope()
@@ -1252,13 +1267,14 @@ fun SalaryStructureSheet(
                                 medicalAllowance = if (isCustomSalary) 0.0 else 750.0,
                                 conveyanceAllowance = if (isCustomSalary) 0.0 else autoResult.conveyanceAllowance,
                                 foodAllowance = if (isCustomSalary) 0.0 else autoResult.foodAllowance,
-                                attendanceBonus = LaborLawCalculator.parseLocalizedDouble(attendanceBonusText),
-                                maxAbsentForBonus = LaborLawCalculator.parseLocalizedInt(maxAbsentForBonusText).coerceAtLeast(0),
-                                maxLeaveForBonus = LaborLawCalculator.parseLocalizedIntOrNull(maxLeaveForBonusText),
-                                nightBillRate = LaborLawCalculator.parseLocalizedDouble(nightBillRateText),
-                                tiffinBillRate = LaborLawCalculator.parseLocalizedDouble(tiffinBillRateText),
-                                customOtRate = LaborLawCalculator.parseLocalizedDouble(customOtRateText)
+                                attendanceBonus = LaborLawCalculator.parseLocalizedDouble(attendanceBonusText).coerceAtLeast(0.0),
+                                maxAbsentForBonus = LaborLawCalculator.parseLocalizedInt(maxAbsentForBonusText).coerceIn(0, 31),
+                                maxLeaveForBonus = LaborLawCalculator.parseLocalizedIntOrNull(maxLeaveForBonusText)?.coerceIn(0, 31),
+                                nightBillRate = LaborLawCalculator.parseLocalizedDouble(nightBillRateText).coerceAtLeast(0.0),
+                                tiffinBillRate = LaborLawCalculator.parseLocalizedDouble(tiffinBillRateText).coerceAtLeast(0.0),
+                                customOtRate = LaborLawCalculator.parseLocalizedDouble(customOtRateText).coerceAtLeast(0.0)
                             )
+                            onDismissModeGuide()
                             onSave(updated)
                         },
                         contentPadding = spacing.compactButtonContentPadding,
@@ -1284,6 +1300,7 @@ fun SalaryStructureSheet(
 
         if (showModeGuideDialog && activeHelpTopic == null) {
             BackHandler {
+                onDismissModeGuide()
                 showModeGuideDialog = false
             }
         }
@@ -1304,6 +1321,7 @@ fun SalaryStructureSheet(
                 onSelectAuto = {
                     isCustomSalary = false
                     customOtRateText = ""
+                    onDismissModeGuide()
                     showModeGuideDialog = false
                     coroutineScope.launch {
                         delay(80L)
@@ -1323,6 +1341,7 @@ fun SalaryStructureSheet(
                             LaborLawCalculator.formatEditableNumber(autoResult.grossSalary)
                         }
                     }
+                    onDismissModeGuide()
                     showModeGuideDialog = false
                     coroutineScope.launch {
                         delay(80L)
@@ -1333,7 +1352,10 @@ fun SalaryStructureSheet(
                         } catch (_: Exception) {}
                     }
                 },
-                onDismiss = { showModeGuideDialog = false },
+                onDismiss = {
+                    onDismissModeGuide()
+                    showModeGuideDialog = false
+                },
                 cardModifier = Modifier.animateEnterExit(
                     enter = scaleIn(animationSpec = tween(180), initialScale = 0.94f),
                     exit = scaleOut(animationSpec = tween(130), targetScale = 0.96f)

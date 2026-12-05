@@ -1030,4 +1030,13 @@
     <string name="app_customize_saved_toast_fmt">OT பதிவேடு பார்வை ‘%1$s’ ஆக சேமிக்கப்பட்டது</string>
     <string name="app_customize_instant_saved_fmt">சேமிக்கப்பட்டது: %1$s</string>
     <string name="app_customize_future_note">மேலும் தனிப்பயனாக்க விருப்பங்கள் படிப்படியாக இங்கு சேர்க்கப்படும்.</string>
+
+    <!-- Auto Cloud Sync Diagnostics -->
+    <string name="sync_err_app_check_fmt">App Check / Play Integrity ஒத்திசைவைத் தடுத்தது (%1$s). Firebase Console-இல் Play App Signing SHA-256 மற்றும் Play Integrity அமைக்கப்பட்டுள்ளதா எனச் சரிபார்க்கவும்.</string>
+    <string name="sync_err_rules_fmt">Firestore Rules அணுகலை மறுத்தது (%1$s). சமீபத்திய Firestore Rules வெளியிடப்பட்டுள்ளதா எனச் சரிபார்க்கவும்.</string>
+    <string name="sync_err_validation_fmt">கிளவுட் தரவு சரிபார்ப்பு தோல்வியடைந்தது (%1$s).</string>
+    <string name="sync_err_unauthenticated">Google உள்நுழைவு அமர்வு காலாவதியானது. மீண்டும் உள்நுழையவும்.</string>
+    <string name="sync_in_progress_label">தானாக ஒத்திசைகிறது…</string>
+    <string name="sync_pending_count_fmt">தானியங்கி ஒத்திசைவு நிலுவையில்: %1$s மாற்றம்(கள்)</string>
+    <string name="sync_diag_banner_title">தானியங்கி ஒத்திசைவு அல்லது வெளியேற்றம் நின்ற காரணம்</string>
 </resources>

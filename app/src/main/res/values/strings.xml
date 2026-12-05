@@ -1051,4 +1051,13 @@
     <string name="app_customize_saved_toast_fmt">OT Ledger view saved as %1$s</string>
     <string name="app_customize_instant_saved_fmt">Saved: %1$s</string>
     <string name="app_customize_future_note">More customization options will be added here step by step.</string>
+
+    <!-- Auto Cloud Sync Diagnostics -->
+    <string name="sync_err_app_check_fmt">App Check / Play Integrity blocked sync (%1$s). Ensure Play App Signing SHA-256 &amp; Play Integrity are configured in Firebase Console.</string>
+    <string name="sync_err_rules_fmt">Firestore Rules denied access (%1$s). Ensure latest Firestore Rules are published.</string>
+    <string name="sync_err_validation_fmt">Cloud data validation failed (%1$s).</string>
+    <string name="sync_err_unauthenticated">Google authentication session expired. Please sign in again.</string>
+    <string name="sync_in_progress_label">Syncing automatically…</string>
+    <string name="sync_pending_count_fmt">Pending auto-sync: %1$s change(s)</string>
+    <string name="sync_diag_banner_title">Why auto-sync or sign-out stopped</string>
 </resources>

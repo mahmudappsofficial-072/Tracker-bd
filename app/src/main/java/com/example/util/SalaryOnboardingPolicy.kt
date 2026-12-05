@@ -1,5 +1,6 @@
 package com.example.util
 
+import com.example.data.model.MonthlySalarySettings
 import com.example.data.model.UserProfile
 
 enum class StartupPopupAction {
@@ -21,7 +22,8 @@ data class StartupPopupGateState(
     val currentTab: Int,
     val isSalaryConfigured: Boolean,
     val hasCheckedMissingSalaryThisSession: Boolean,
-    val hasCheckedMissingOtThisSession: Boolean
+    val hasCheckedMissingOtThisSession: Boolean,
+    val isCloudRestoreReady: Boolean = true
 )
 
 object SalaryOnboardingPolicy {
@@ -54,11 +56,32 @@ object SalaryOnboardingPolicy {
     }
 
     /**
+     * Overload checking both the root UserProfile and all saved MonthlySalarySettings snapshots
+     * so configured months prevent false "Setup Pending" popups on launch.
+     */
+    fun isSalaryConfigured(
+        profile: UserProfile,
+        monthSettings: List<MonthlySalarySettings>
+    ): Boolean {
+        if (isSalaryConfigured(profile)) return true
+        return monthSettings.any { ms ->
+            ms.basicSalary > 0.0 || ms.hourlyOtRate > 0.0 || ms.customOtRate > 0.0
+        }
+    }
+
+    /**
      * Auto-opens the Auto vs Custom Mode Guide popup whenever a user enters SalaryStructureSheet
      * without an existing salary configuration. Once configured, users can still open it manually via (?).
      */
     fun shouldAutoShowModeGuide(profile: UserProfile): Boolean {
         return !isSalaryConfigured(profile)
+    }
+
+    fun shouldAutoShowModeGuide(
+        isSalaryConfigured: Boolean,
+        hasDismissedOrCompletedGuide: Boolean
+    ): Boolean {
+        return !isSalaryConfigured && !hasDismissedOrCompletedGuide
     }
 
     /**
@@ -72,7 +95,7 @@ object SalaryOnboardingPolicy {
      * Tier 3: Missing OT Reminder (only eligible when isSalaryConfigured == true).
      */
     fun evaluateStartupPopupAction(state: StartupPopupGateState): StartupPopupAction {
-        if (!state.isAppReady || !state.isProfileLoaded || !state.isInitialUpdateCheckSettled) {
+        if (!state.isAppReady || !state.isProfileLoaded || !state.isInitialUpdateCheckSettled || !state.isCloudRestoreReady) {
             return StartupPopupAction.NONE
         }
         if (state.isAuthLoading || state.isSigningOut) {

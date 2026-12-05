@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.DeleteSweep
+import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Shield
@@ -80,12 +81,14 @@ import com.example.ui.components.AutoFitSingleLineText
 import com.example.ui.theme.SuccessGreen
 import com.example.util.AppCustomizeManager
 import com.example.util.AppToastManager
+import com.example.util.CloudSyncDiagnosticState
 import com.example.util.LaborLawCalculator
 import com.example.util.LanguageManager
 import com.example.util.OtEntryInputMode
 import com.example.util.OtListDisplayMode
 import com.example.util.PrivacySecurityManager
 import com.example.util.StealthCoverType
+import com.example.util.SyncFailureCategory
 import com.google.firebase.auth.FirebaseUser
 
 @Composable
@@ -97,6 +100,7 @@ fun SettingsSheet(
     isAuthLoading: Boolean,
     isSigningOut: Boolean,
     isOnline: Boolean,
+    syncDiagnostics: CloudSyncDiagnosticState = CloudSyncDiagnosticState(),
     trashCount: Int,
     hasBlockingDialogOpen: Boolean,
     onOpenLanguagePicker: () -> Unit,
@@ -585,6 +589,93 @@ fun SettingsSheet(
                                             color = if (profile.lastCloudSyncTime > 0L) SuccessGreen else MaterialTheme.colorScheme.onSurfaceVariant,
                                             modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
                                         )
+                                    }
+                                }
+
+                                if (syncDiagnostics.isSyncing) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .testTag("settings_sync_in_progress_row"),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(14.dp),
+                                            strokeWidth = 1.8.dp
+                                        )
+                                        Text(
+                                            text = stringResource(R.string.sync_in_progress_label),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            fontSize = 11.sp,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            fontWeight = FontWeight.Medium
+                                        )
+                                    }
+                                } else if (syncDiagnostics.pendingCount > 0) {
+                                    val pendingCountText = if (LanguageManager.isBengaliDigits(effectiveLang)) {
+                                        LaborLawCalculator.toBengaliDigits(syncDiagnostics.pendingCount.toString())
+                                    } else {
+                                        syncDiagnostics.pendingCount.toString()
+                                    }
+                                    Surface(
+                                        shape = RoundedCornerShape(8.dp),
+                                        color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.55f),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .testTag("settings_sync_pending_row")
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.sync_pending_count_fmt, pendingCountText),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            fontSize = 11.sp,
+                                            color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                            fontWeight = FontWeight.Medium,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                        )
+                                    }
+                                }
+
+                                if (syncDiagnostics.lastFailureCategory != SyncFailureCategory.NONE &&
+                                    syncDiagnostics.lastErrorDetail.isNotBlank()
+                                ) {
+                                    Surface(
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.72f),
+                                        border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.45f)),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .testTag("settings_sync_error_banner")
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            verticalAlignment = Alignment.Top
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.ErrorOutline,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.error,
+                                                modifier = Modifier
+                                                    .padding(top = 1.dp)
+                                                    .size(16.dp)
+                                            )
+                                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                Text(
+                                                    text = stringResource(R.string.sync_diag_banner_title),
+                                                    style = MaterialTheme.typography.labelMedium,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = MaterialTheme.colorScheme.onErrorContainer
+                                                )
+                                                Text(
+                                                    text = syncDiagnostics.lastErrorDetail,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    fontSize = 11.sp,
+                                                    lineHeight = 14.5.sp,
+                                                    color = MaterialTheme.colorScheme.onErrorContainer
+                                                )
+                                            }
+                                        }
                                     }
                                 }
                             }

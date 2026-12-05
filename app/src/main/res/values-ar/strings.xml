@@ -1030,4 +1030,13 @@
     <string name="app_customize_saved_toast_fmt">تم حفظ عرض سجل الإضافي كـ %1$s</string>
     <string name="app_customize_instant_saved_fmt">تم الحفظ: %1$s</string>
     <string name="app_customize_future_note">سيتم إضافة المزيد من خيارات التخصيص هنا تدريجياً.</string>
+
+    <!-- Auto Cloud Sync Diagnostics -->
+    <string name="sync_err_app_check_fmt">حظر App Check / Play Integrity المزامنة (%1$s). تأكد من إعداد Play App Signing SHA-256 وPlay Integrity في Firebase Console.</string>
+    <string name="sync_err_rules_fmt">رفضت قواعد Firestore الوصول (%1$s). تأكد من نشر أحدث قواعد Firestore.</string>
+    <string name="sync_err_validation_fmt">فشل التحقق من صحة البيانات السحابية (%1$s).</string>
+    <string name="sync_err_unauthenticated">انتهت صلاحية جلسة Google. يرجى تسجيل الدخول مرة أخرى.</string>
+    <string name="sync_in_progress_label">جارٍ المزامنة تلقائياً…</string>
+    <string name="sync_pending_count_fmt">مزامنة تلقائية معلقة: %1$s تغيير(ات)</string>
+    <string name="sync_diag_banner_title">سبب توقف المزامنة التلقائية أو تسجيل الخروج</string>
 </resources>
