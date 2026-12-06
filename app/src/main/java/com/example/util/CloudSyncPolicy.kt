@@ -21,6 +21,12 @@ enum class RestoreMode {
     FULL
 }
 
+enum class ForegroundSyncAction {
+    NONE,
+    FLUSH_PENDING_LOCAL,
+    FULL_RESTORE_OR_PROBE
+}
+
 data class CollectionRestorePlan(
     val restoreMode: RestoreMode,
     val otSince: Long? = null,
@@ -28,7 +34,8 @@ data class CollectionRestorePlan(
     val monthlySince: Long? = null,
     val deductionSince: Long? = null,
     val trashSince: Long? = null,
-    val festivalBonusSince: Long? = null
+    val festivalBonusSince: Long? = null,
+    val tombstoneSince: Long? = null
 ) {
     val shouldDownloadAny: Boolean get() = restoreMode != RestoreMode.NONE
 }
@@ -39,6 +46,39 @@ data class CollectionRestorePlan(
 object CloudSyncPolicy {
 
     const val DEFAULT_WATERMARK_SAFETY_OVERLAP_MS = 60_000L
+    const val DEFAULT_FOREGROUND_PROBE_INTERVAL_MS = 30_000L
+
+    fun evaluateForegroundSyncAction(
+        isSignedIn: Boolean,
+        isManualSignInActive: Boolean,
+        hasPrivacyConsent: Boolean,
+        isOnline: Boolean,
+        hasCompletedInitialRestoreForUid: Boolean,
+        hasPendingLocalDirtyData: Boolean,
+        nowMillis: Long,
+        lastForegroundProbeMillis: Long,
+        minProbeIntervalMs: Long = DEFAULT_FOREGROUND_PROBE_INTERVAL_MS
+    ): ForegroundSyncAction {
+        if (!isSignedIn || isManualSignInActive || !hasPrivacyConsent || !isOnline) {
+            return ForegroundSyncAction.NONE
+        }
+        if (!hasCompletedInitialRestoreForUid) {
+            return ForegroundSyncAction.FULL_RESTORE_OR_PROBE
+        }
+        val elapsed = if (lastForegroundProbeMillis <= 0L) {
+            Long.MAX_VALUE
+        } else {
+            (nowMillis - lastForegroundProbeMillis).coerceAtLeast(0L)
+        }
+        if (elapsed >= minProbeIntervalMs) {
+            return ForegroundSyncAction.FULL_RESTORE_OR_PROBE
+        }
+        return if (hasPendingLocalDirtyData) {
+            ForegroundSyncAction.FLUSH_PENDING_LOCAL
+        } else {
+            ForegroundSyncAction.NONE
+        }
+    }
 
     fun evaluateStartupSyncDecision(
         isSignedIn: Boolean,
@@ -103,6 +143,7 @@ object CloudSyncPolicy {
         deductionWatermark: Long,
         trashWatermark: Long,
         festivalBonusWatermark: Long = 0L,
+        tombstoneWatermark: Long = 0L,
         safetyOverlapMs: Long = DEFAULT_WATERMARK_SAFETY_OVERLAP_MS
     ): CollectionRestorePlan {
         if (forceFullSync || !hasCompletedInitialRestore) {
@@ -113,7 +154,8 @@ object CloudSyncPolicy {
                 monthlySince = null,
                 deductionSince = null,
                 trashSince = null,
-                festivalBonusSince = null
+                festivalBonusSince = null,
+                tombstoneSince = null
             )
         }
 
@@ -133,7 +175,8 @@ object CloudSyncPolicy {
             monthlySince = deltaSince(monthlyWatermark),
             deductionSince = deltaSince(deductionWatermark),
             trashSince = deltaSince(trashWatermark),
-            festivalBonusSince = deltaSince(festivalBonusWatermark)
+            festivalBonusSince = deltaSince(festivalBonusWatermark),
+            tombstoneSince = deltaSince(tombstoneWatermark)
         )
     }
 
@@ -167,5 +210,176 @@ object CloudSyncPolicy {
         localLastCloudSyncTime: Long
     ): Boolean {
         return !hasInitialRestoreKeyRecorded && localLastCloudSyncTime > 0L
+    }
+
+    /**
+     * Legacy sequential Room IDs (< 1_000_000_000L) from pre-unique-ID installs or offline sessions
+     * can collide with another device's sequential IDs when merging into the same Firestore account.
+     */
+    fun isLegacySequentialId(id: Long): Boolean = id in 1L..999_999_999L
+
+    /**
+     * Resolves first-login timestamp conflict when both pre-login local Room and existing Firestore
+     * hold a record for the same natural key (`date` or `yearMonth`).
+     * Returns true if the cloud record is newer (or equally recent) and should win over local.
+     */
+    fun shouldCloudWinPreLoginConflict(
+        cloudUpdatedAt: Long,
+        localTimestamp: Long
+    ): Boolean {
+        return cloudUpdatedAt >= localTimestamp && cloudUpdatedAt > 0L
+    }
+
+    /**
+     * Guards against applying an older cloud delete tombstone over a newer local record or pending edit.
+     */
+    fun shouldApplyRemoteDeleteTombstone(
+        tombstoneDeletedAt: Long,
+        localRecordTimestamp: Long,
+        isPendingLocalUpload: Boolean
+    ): Boolean {
+        if (isPendingLocalUpload) return false
+        return localRecordTimestamp <= tombstoneDeletedAt
+    }
+
+    private const val LEGACY_DUMMY_NAME = "মোঃ শ্রমিক ভাই"
+
+    /**
+     * Merges a Firestore user root document into the local [com.example.data.model.UserProfile].
+     * Supports clearing string fields (`""`), zeroing numeric allowances/rates (`0.0`), and switching
+     * between Standard and Custom salary modes, while strictly preserving legacy records whose
+     * older Firestore docs omit newer keys or contain `null` / dummy defaults.
+     */
+    fun mergeCloudProfile(
+        currentProfile: com.example.data.model.UserProfile,
+        rootData: Map<String, Any?>,
+        hasCompletedInitial: Boolean,
+        cloudSyncTime: Long,
+        preSyncKnownCloudSyncTime: Long,
+        forceFullSync: Boolean,
+        hasPendingLocalProfileEdit: Boolean
+    ): Pair<com.example.data.model.UserProfile, Boolean> {
+        if (hasPendingLocalProfileEdit) return currentProfile to false
+
+        val cloudBasic = CloudSyncDiagnostics.parseDoubleField(rootData["basicSalary"]) ?: 0.0
+        val cloudHouseRent = CloudSyncDiagnostics.parseDoubleField(rootData["houseRent"]) ?: 0.0
+        val cloudConveyance = CloudSyncDiagnostics.parseDoubleField(rootData["conveyanceAllowance"]) ?: 0.0
+        val cloudFood = CloudSyncDiagnostics.parseDoubleField(rootData["foodAllowance"]) ?: 0.0
+        val cloudAttendanceBonus = CloudSyncDiagnostics.parseDoubleField(rootData["attendanceBonus"]) ?: 0.0
+        val cloudNightBill = CloudSyncDiagnostics.parseDoubleField(rootData["nightBillRate"]) ?: 0.0
+        val cloudTiffinBill = CloudSyncDiagnostics.parseDoubleField(rootData["tiffinBillRate"]) ?: 0.0
+        val cloudCustomOt = CloudSyncDiagnostics.parseDoubleField(rootData["customOtRate"]) ?: 0.0
+        val cloudTargetHours = CloudSyncDiagnostics.parseDoubleField(rootData["monthlyOtTargetHours"]) ?: 0.0
+        val cloudIsCustom = CloudSyncDiagnostics.parseBooleanField(rootData["isCustomSalary"])
+        val cloudName = (rootData["userName"] as? String)?.trim() ?: ""
+        val cloudCompany = (rootData["companyName"] as? String)?.trim() ?: ""
+        val cloudDesignation = (rootData["designation"] as? String)?.trim() ?: ""
+        val cloudWorkerId = (rootData["workerId"] as? String)?.trim() ?: ""
+        val cloudGrade = (rootData["grade"] as? String)?.trim() ?: ""
+
+        val cloudHasMeaningfulData = cloudBasic > 0.0 ||
+            cloudCustomOt > 0.0 ||
+            cloudHouseRent > 0.0 ||
+            cloudConveyance > 0.0 ||
+            cloudFood > 0.0 ||
+            (cloudIsCustom == true) ||
+            (cloudName.isNotBlank() && cloudName != LEGACY_DUMMY_NAME) ||
+            cloudCompany.isNotBlank() ||
+            cloudWorkerId.isNotBlank() ||
+            cloudDesignation.isNotBlank() ||
+            cloudGrade.isNotBlank() ||
+            cloudNightBill > 0.0 ||
+            cloudTiffinBill > 0.0 ||
+            cloudAttendanceBonus > 0.0 ||
+            cloudTargetHours > 0.0
+
+        val hasAnyProfilePayloadKeys = rootData.containsKey("basicSalary") ||
+            rootData.containsKey("isCustomSalary") ||
+            rootData.containsKey("userName") ||
+            rootData.containsKey("customOtRate") ||
+            rootData.containsKey("attendanceBonus") ||
+            rootData.containsKey("companyName")
+
+        val isNewerCloudUpdateAfterSync = hasCompletedInitial &&
+            (cloudSyncTime > preSyncKnownCloudSyncTime || forceFullSync) &&
+            hasAnyProfilePayloadKeys
+
+        val shouldRestore = isNewerCloudUpdateAfterSync ||
+            (!hasCompletedInitial && cloudHasMeaningfulData)
+
+        if (!shouldRestore) return currentProfile to false
+
+        fun mergeStringField(
+            key: String,
+            currentVal: String,
+            maxLen: Int,
+            isUserName: Boolean = false
+        ): String {
+            if (!rootData.containsKey(key) || rootData[key] == null) return currentVal
+            val raw = (rootData[key] as? String)?.trim() ?: return currentVal
+            if (isUserName && raw == LEGACY_DUMMY_NAME) {
+                return if (currentVal.isNotBlank() && currentVal != LEGACY_DUMMY_NAME) currentVal else currentVal
+            }
+            if (raw.isNotBlank()) {
+                return CloudSyncDiagnostics.clampBoundedString(raw, maxLen)
+            }
+            // Empty string explicitly sent from cloud: clear on subsequent updates (or when local was blank)
+            return if (isNewerCloudUpdateAfterSync || currentVal.isBlank()) "" else currentVal
+        }
+
+        fun mergeDoubleField(key: String, currentVal: Double): Double {
+            if (!rootData.containsKey(key) || rootData[key] == null) return currentVal
+            return CloudSyncDiagnostics.parseDoubleField(rootData[key]) ?: currentVal
+        }
+
+        val effectiveIsCustom = if (rootData.containsKey("isCustomSalary") && rootData["isCustomSalary"] != null) {
+            cloudIsCustom ?: currentProfile.isCustomSalary
+        } else {
+            currentProfile.isCustomSalary
+        }
+
+        val cloudMaxAbsent = if (rootData.containsKey("maxAbsentForBonus") && rootData["maxAbsentForBonus"] != null) {
+            CloudSyncDiagnostics.clampMaxAbsentForBonus((rootData["maxAbsentForBonus"] as? Number)?.toInt() ?: currentProfile.maxAbsentForBonus)
+        } else {
+            currentProfile.maxAbsentForBonus
+        }
+
+        val cloudMaxLeave = if (rootData.containsKey("maxLeaveForBonus")) {
+            val num = (rootData["maxLeaveForBonus"] as? Number)?.toInt()
+            if (num == null || num < 0) null else num.coerceIn(0, 31)
+        } else {
+            currentProfile.maxLeaveForBonus
+        }
+
+        val rawLang = (rootData["language"] as? String)?.trim().orEmpty()
+        val effectiveLanguage = if (rawLang.isNotBlank()) {
+            LanguageManager.normalizeProfileLanguage(rawLang)
+        } else {
+            currentProfile.language
+        }
+
+        val merged = currentProfile.copy(
+            userName = mergeStringField("userName", currentProfile.userName, 120, isUserName = true),
+            companyName = mergeStringField("companyName", currentProfile.companyName, 150),
+            designation = mergeStringField("designation", currentProfile.designation, 120),
+            workerId = mergeStringField("workerId", currentProfile.workerId, 80),
+            grade = mergeStringField("grade", currentProfile.grade, 60),
+            isCustomSalary = effectiveIsCustom,
+            basicSalary = mergeDoubleField("basicSalary", currentProfile.basicSalary),
+            houseRent = if (effectiveIsCustom) 0.0 else mergeDoubleField("houseRent", currentProfile.houseRent),
+            medicalAllowance = if (effectiveIsCustom) 0.0 else mergeDoubleField("medicalAllowance", currentProfile.medicalAllowance),
+            conveyanceAllowance = if (effectiveIsCustom) 0.0 else mergeDoubleField("conveyanceAllowance", currentProfile.conveyanceAllowance),
+            foodAllowance = if (effectiveIsCustom) 0.0 else mergeDoubleField("foodAllowance", currentProfile.foodAllowance),
+            attendanceBonus = mergeDoubleField("attendanceBonus", currentProfile.attendanceBonus),
+            maxAbsentForBonus = cloudMaxAbsent,
+            maxLeaveForBonus = cloudMaxLeave,
+            nightBillRate = mergeDoubleField("nightBillRate", currentProfile.nightBillRate),
+            tiffinBillRate = mergeDoubleField("tiffinBillRate", currentProfile.tiffinBillRate),
+            customOtRate = mergeDoubleField("customOtRate", currentProfile.customOtRate),
+            monthlyOtTargetHours = mergeDoubleField("monthlyOtTargetHours", currentProfile.monthlyOtTargetHours),
+            language = effectiveLanguage
+        )
+
+        return merged to (merged != currentProfile)
     }
 }

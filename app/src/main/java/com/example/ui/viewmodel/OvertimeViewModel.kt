@@ -68,6 +68,9 @@ class OvertimeViewModel(application: Application) : AndroidViewModel(application
     @Volatile
     private var isManualSignInActive = false
 
+    @Volatile
+    private var lastForegroundProbeAtMs = 0L
+
     private fun localizedStr(@StringRes resId: Int, vararg args: Any): String {
         val lctx = LanguageManager.getLocalizedContext(getApplication(), userProfile.value.language)
         return if (args.isEmpty()) lctx.getString(resId) else lctx.getString(resId, *args)
@@ -121,6 +124,7 @@ class OvertimeViewModel(application: Application) : AndroidViewModel(application
                             )
 
                             if (startupDecision.shouldRunSync) {
+                                lastForegroundProbeAtMs = System.currentTimeMillis()
                                 repository.fullAutoSyncAndRestore(
                                     forceFullSync = false,
                                     prefetchedRootExists = cloudConsent?.rootExists,
@@ -333,17 +337,36 @@ class OvertimeViewModel(application: Application) : AndroidViewModel(application
 
     fun triggerAutoSyncOnForeground() {
         val user = com.example.data.auth.AuthManager.currentUser.value ?: return
-        if (isManualSignInActive) return
+        if (isManualSignInActive || !_isInitialSyncComplete.value) return
         viewModelScope.launch {
-            if (!com.example.util.NetworkMonitor.hasAnyInternetConnection(getApplication())) return@launch
+            val isOnline = com.example.util.NetworkMonitor.hasAnyInternetConnection(getApplication())
             val localProfile = repository.getProfileOnce()
-            if (!localProfile.hasAcceptedPrivacyPolicy) return@launch
-            if (!repository.hasCompletedInitialRestoreForCurrentUser()) {
-                repository.fullAutoSyncAndRestore(forceFullSync = false)
-            } else if (repository.hasPendingLocalChanges()) {
-                repository.triggerPendingSync()
-            } else {
-                Log.d("OvertimeViewModel", "Foreground auto-sync check: already up to date for ${user.uid}")
+            val hasCompletedInitial = repository.hasCompletedInitialRestoreForCurrentUser()
+            val hasPendingDirty = repository.hasPendingLocalChanges()
+            val now = System.currentTimeMillis()
+
+            val action = com.example.util.CloudSyncPolicy.evaluateForegroundSyncAction(
+                isSignedIn = true,
+                isManualSignInActive = isManualSignInActive,
+                hasPrivacyConsent = localProfile.hasAcceptedPrivacyPolicy,
+                isOnline = isOnline,
+                hasCompletedInitialRestoreForUid = hasCompletedInitial,
+                hasPendingLocalDirtyData = hasPendingDirty,
+                nowMillis = now,
+                lastForegroundProbeMillis = lastForegroundProbeAtMs
+            )
+
+            when (action) {
+                com.example.util.ForegroundSyncAction.FULL_RESTORE_OR_PROBE -> {
+                    lastForegroundProbeAtMs = now
+                    repository.fullAutoSyncAndRestore(forceFullSync = false)
+                }
+                com.example.util.ForegroundSyncAction.FLUSH_PENDING_LOCAL -> {
+                    repository.triggerPendingSync()
+                }
+                com.example.util.ForegroundSyncAction.NONE -> {
+                    Log.d("OvertimeViewModel", "Foreground auto-sync skipped/throttled for ${user.uid}")
+                }
             }
         }
     }
@@ -840,6 +863,7 @@ class OvertimeViewModel(application: Application) : AndroidViewModel(application
         cloudConsent: com.example.data.repository.CloudConsentStatus? = null
     ) {
         // Restore profile, overtime, piece-rate, deduction, monthly, and trash data without double-reading root doc
+        lastForegroundProbeAtMs = System.currentTimeMillis()
         repository.fullAutoSyncAndRestore(
             forceFullSync = false,
             prefetchedRootExists = cloudConsent?.rootExists,

@@ -239,7 +239,22 @@ test("New user can create, merge-update, list, and delete across all 7 Kotlin co
     )
   );
 
-  // 5. deduction_records + delta query
+  // 5. deduction_records (legacy without updatedAt + new with updatedAt + delta query)
+  const dedLegacyRef = userRef.collection("deduction_records").doc("200");
+  await assertSucceeds(
+    dedLegacyRef.set(
+      {
+        id: 200,
+        type: "ADVANCE",
+        date: "2026-12-03",
+        yearMonth: "2026-12",
+        amount: 500.0,
+        description: "Legacy advance",
+        createdAt: now - 1000,
+      },
+      { merge: true }
+    )
+  );
   const dedRef = userRef.collection("deduction_records").doc("201");
   await assertSucceeds(
     dedRef.set(
@@ -251,12 +266,19 @@ test("New user can create, merge-update, list, and delete across all 7 Kotlin co
         amount: 650.0,
         description: "Groceries",
         createdAt: now,
+        updatedAt: now,
       },
       { merge: true }
     )
   );
   await assertSucceeds(
+    dedLegacyRef.set({ updatedAt: now + 50, amount: 550.0 }, { merge: true })
+  );
+  await assertSucceeds(
     userRef.collection("deduction_records").where("createdAt", ">", 0).get()
+  );
+  await assertSucceeds(
+    userRef.collection("deduction_records").where("updatedAt", ">", 0).get()
   );
 
   // 6. trash_records + expire query + delete
@@ -302,6 +324,28 @@ test("New user can create, merge-update, list, and delete across all 7 Kotlin co
   );
   await assertSucceeds(fbRef.get());
   await assertSucceeds(fbRef.delete());
+
+  // 8. deleted_records tombstone + delta query + delete
+  const tombRef = userRef.collection("deleted_records").doc("OT_2026-12-04");
+  await assertSucceeds(
+    tombRef.set(
+      {
+        collectionType: "OT",
+        targetId: "2026-12-04",
+        deletedAt: now,
+        updatedAt: now,
+        expireAt: now + 2592000000,
+      },
+      { merge: true }
+    )
+  );
+  await assertSucceeds(
+    tombRef.set({ updatedAt: now + 100 }, { merge: true })
+  );
+  await assertSucceeds(
+    userRef.collection("deleted_records").where("updatedAt", ">", 0).get()
+  );
+  await assertSucceeds(tombRef.delete());
 });
 
 test("Legacy users with extra unknown keys, empty language, and null fields work 100% seamlessly", async () => {
@@ -489,6 +533,45 @@ test("New ghost fields, invalid types, out-of-range values, required-key deletio
     serviceMonths: 12,
     unexpectedAdminFlag: true,
   }));
+
+  // deleted_records invalid payloads, cross-user, and unauthenticated checks
+  const tombCol = userRef.collection("deleted_records");
+  await assertFails(tombCol.doc("BAD_TYPE").set({
+    collectionType: "UNKNOWN_COLLECTION",
+    targetId: "123",
+    deletedAt: Date.now(),
+    updatedAt: Date.now(),
+  }));
+  await assertFails(tombCol.doc("EMPTY_TARGET").set({
+    collectionType: "OT",
+    targetId: "",
+    deletedAt: Date.now(),
+    updatedAt: Date.now(),
+  }));
+  await assertFails(tombCol.doc("GHOST_KEY").set({
+    collectionType: "OT",
+    targetId: "2026-12-04",
+    deletedAt: Date.now(),
+    updatedAt: Date.now(),
+    isAdmin: true,
+  }));
+  await assertFails(tombCol.doc("NEG_TIME").set({
+    collectionType: "PIECE",
+    targetId: "55",
+    deletedAt: -1,
+    updatedAt: Date.now(),
+  }));
+
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  await assertFails(bobDb.collection("users").doc(ALICE_UID).collection("deleted_records").get());
+  await assertFails(bobDb.collection("users").doc(ALICE_UID).collection("deleted_records").doc("OT_2026-12-04").set({
+    collectionType: "OT",
+    targetId: "2026-12-04",
+    deletedAt: Date.now(),
+    updatedAt: Date.now(),
+  }));
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  await assertFails(unauthDb.collection("users").doc(ALICE_UID).collection("deleted_records").get());
 });
 
 test("Restored original string character bounds accept max and reject overflow", async () => {

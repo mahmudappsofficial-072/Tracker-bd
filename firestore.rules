@@ -272,7 +272,7 @@ service cloud.firestore {
     }
 
     function deductionAllowedKeys() {
-      return ['id', 'type', 'date', 'yearMonth', 'amount', 'description', 'createdAt'];
+      return ['id', 'type', 'date', 'yearMonth', 'amount', 'description', 'createdAt', 'updatedAt'];
     }
 
     function deductionRequiredKeys() {
@@ -286,7 +286,8 @@ service cloud.firestore {
         && (!('yearMonth' in keysToCheck) || (data.yearMonth is string && data.yearMonth.size() >= 7 && data.yearMonth.size() <= 10))
         && (!('amount' in keysToCheck) || isNonNegNumber(data.amount))
         && (!('description' in keysToCheck) || isNullableBoundedString(data.description, 500))
-        && (!('createdAt' in keysToCheck) || isNullableNonNegNumber(data.createdAt));
+        && (!('createdAt' in keysToCheck) || isNullableNonNegNumber(data.createdAt))
+        && (!('updatedAt' in keysToCheck) || isNullableNonNegNumber(data.updatedAt));
     }
 
     function isValidDeductionCreate(data) {
@@ -380,6 +381,37 @@ service cloud.firestore {
         && hasValidFestivalBonusFields(data, touched);
     }
 
+    function deletedRecordAllowedKeys() {
+      return ['collectionType', 'targetId', 'deletedAt', 'updatedAt', 'expireAt'];
+    }
+
+    function deletedRecordRequiredKeys() {
+      return ['collectionType', 'targetId', 'deletedAt', 'updatedAt'];
+    }
+
+    function hasValidDeletedRecordFields(data, keysToCheck) {
+      return (!('collectionType' in keysToCheck) || data.collectionType in ['OT', 'PIECE', 'DEDUCTION', 'FESTIVAL_BONUS', 'TRASH'])
+        && (!('targetId' in keysToCheck) || (data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 128))
+        && (!('deletedAt' in keysToCheck) || isNonNegNumber(data.deletedAt))
+        && (!('updatedAt' in keysToCheck) || isNonNegNumber(data.updatedAt))
+        && (!('expireAt' in keysToCheck) || isNullableNonNegNumber(data.expireAt));
+    }
+
+    function isValidDeletedRecordCreate(data) {
+      return data.keys().hasOnly(deletedRecordAllowedKeys())
+        && data.keys().hasAll(deletedRecordRequiredKeys())
+        && hasValidDeletedRecordFields(data, data.keys());
+    }
+
+    function isValidDeletedRecordUpdate(data, prev) {
+      let diff = data.diff(prev);
+      let touched = diff.addedKeys().union(diff.changedKeys());
+      return diff.addedKeys().hasOnly(deletedRecordAllowedKeys())
+        && diff.changedKeys().hasOnly(deletedRecordAllowedKeys())
+        && !diff.removedKeys().hasAny(deletedRecordRequiredKeys())
+        && hasValidDeletedRecordFields(data, touched);
+    }
+
     match /users/{userId} {
       allow get: if isOwner(userId) && isValidDocId(userId);
       allow list: if false;
@@ -433,6 +465,14 @@ service cloud.firestore {
         allow create: if isOwner(userId) && isValidDocId(yearMonth) && isValidFestivalBonusCreate(request.resource.data);
         allow update: if isOwner(userId) && isValidDocId(yearMonth) && isValidFestivalBonusUpdate(request.resource.data, resource.data);
         allow delete: if isOwner(userId) && isValidDocId(yearMonth);
+      }
+
+      match /deleted_records/{tombstoneId} {
+        allow get: if isOwner(userId) && isValidDocId(tombstoneId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidDocId(tombstoneId) && isValidDeletedRecordCreate(request.resource.data);
+        allow update: if isOwner(userId) && isValidDocId(tombstoneId) && isValidDeletedRecordUpdate(request.resource.data, resource.data);
+        allow delete: if isOwner(userId) && isValidDocId(tombstoneId);
       }
     }
 

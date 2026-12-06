@@ -99,7 +99,8 @@
         "yearMonth": { "type": "string" },
         "amount": { "type": "number" },
         "description": { "type": "string" },
-        "createdAt": { "type": "number" }
+        "createdAt": { "type": "number" },
+        "updatedAt": { "type": "number" }
       }
     },
     "TrashRecord": {
@@ -128,6 +129,16 @@
         "customAmount": { "type": "number" },
         "note": { "type": "string" },
         "updatedAt": { "type": "number" }
+      }
+    },
+    "DeletedRecord": {
+      "path": "users/{userId}/deleted_records/{tombstoneId}",
+      "fields": {
+        "collectionType": { "type": "string" },
+        "targetId": { "type": "string" },
+        "deletedAt": { "type": "number" },
+        "updatedAt": { "type": "number" },
+        "expireAt": { "type": "number" }
       }
     }
   }

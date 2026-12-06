@@ -69,6 +69,44 @@ object CloudSyncDiagnostics {
         return if (normalized in ALLOWED_TRASH_TYPES) normalized else "OT"
     }
 
+    fun parseDoubleField(value: Any?): Double? {
+        val raw = when (value) {
+            is Number -> value.toDouble()
+            is String -> value.trim().toDoubleOrNull()
+            else -> null
+        } ?: return null
+        return if (raw.isFinite() && raw >= 0.0) raw else 0.0
+    }
+
+    fun parseBooleanField(value: Any?): Boolean? {
+        return when (value) {
+            is Boolean -> value
+            is String -> when (value.trim().lowercase(Locale.US)) {
+                "true" -> true
+                "false" -> false
+                else -> null
+            }
+            else -> null
+        }
+    }
+
+    fun normalizeCloudDate(rawDate: String?): String? {
+        val trimmed = rawDate?.trim() ?: return null
+        if (trimmed.length < 8) return null
+        return trimmed.take(20)
+    }
+
+    fun normalizeCloudYearMonth(rawYearMonth: String?, fallbackDate: String? = null): String? {
+        val rawYm = rawYearMonth?.trim().orEmpty()
+        if (rawYm.length in 7..10) return rawYm
+        val dateFallback = fallbackDate?.trim().orEmpty()
+        if (dateFallback.length >= 7) {
+            val derived = dateFallback.take(7)
+            if (derived.length == 7) return derived
+        }
+        return if (rawYm.length > 10) rawYm.take(10) else null
+    }
+
     fun clampTrashTitleOrSubtitle(value: String, maxLen: Int = 300): String {
         val trimmed = value.trim()
         return if (trimmed.length <= maxLen) trimmed else trimmed.take(maxLen - 1) + "…"

@@ -300,6 +300,12 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
     private fun setCollectionWatermark(uid: String, collectionKey: String, timestamp: Long) =
         setLongSyncPref("watermark_${collectionKey}_$uid", timestamp)
 
+    internal fun isDeductionUpdatedAtMigrated(uid: String): Boolean =
+        getBoolSyncPref("deduction_updated_at_migrated_$uid", false)
+
+    internal fun setDeductionUpdatedAtMigrated(uid: String, migrated: Boolean) =
+        setBoolSyncPref("deduction_updated_at_migrated_$uid", migrated)
+
     private fun isPendingProfileSync(): Boolean = getBoolSyncPref("pending_profile_sync", false)
 
     private fun setPendingProfileSync(pending: Boolean) {
@@ -1330,19 +1336,19 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
     private sealed class PendingBatchOp {
         abstract val label: String
         abstract val docRef: DocumentReference
-        abstract val onCommitted: () -> Unit
+        abstract val onCommitted: suspend () -> Unit
 
         data class SetMerge(
             override val label: String,
             override val docRef: DocumentReference,
             val data: Map<String, Any>,
-            override val onCommitted: () -> Unit
+            override val onCommitted: suspend () -> Unit
         ) : PendingBatchOp()
 
         data class DeleteDoc(
             override val label: String,
             override val docRef: DocumentReference,
-            override val onCommitted: () -> Unit
+            override val onCommitted: suspend () -> Unit
         ) : PendingBatchOp()
     }
 
@@ -1457,7 +1463,31 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
     ): FlushBatchResult {
         val ops = mutableListOf<PendingBatchOp>()
 
-        // 1. Queued Deletes (always flush deletes first so items are never resurrected)
+        val tombstoneTtlMs = 30L * 24L * 60L * 60L * 1000L
+        fun tombstoneDocId(collectionType: String, targetId: String): String {
+            return "${collectionType}_${targetId}".take(128)
+        }
+        fun addTombstoneWrite(collectionType: String, targetId: String, labelPrefix: String) {
+            val safeTarget = targetId.trim().take(128)
+            if (safeTarget.isBlank()) return
+            val tombId = tombstoneDocId(collectionType, safeTarget)
+            ops.add(
+                PendingBatchOp.SetMerge(
+                    label = "${labelPrefix}_tomb:$safeTarget",
+                    docRef = userDocRef.collection("deleted_records").document(tombId),
+                    data = hashMapOf(
+                        "collectionType" to collectionType,
+                        "targetId" to safeTarget,
+                        "deletedAt" to writeSyncTime,
+                        "updatedAt" to writeSyncTime,
+                        "expireAt" to (writeSyncTime + tombstoneTtlMs)
+                    ),
+                    onCommitted = {}
+                )
+            )
+        }
+
+        // 1. Queued Deletes (always flush deletes first + publish deleted_records tombstones)
         for (date in getDeletedOtDates()) {
             ops.add(
                 PendingBatchOp.DeleteDoc(
@@ -1466,6 +1496,7 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
                     onCommitted = { removeFromTombstoneSet("deleted_ot_dates", date) }
                 )
             )
+            addTombstoneWrite("OT", date, "ot")
         }
         for (pieceId in getDeletedPieceIds()) {
             ops.add(
@@ -1475,6 +1506,7 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
                     onCommitted = { removeFromTombstoneSet("deleted_piece_ids", pieceId) }
                 )
             )
+            addTombstoneWrite("PIECE", pieceId, "piece")
         }
         for (dedId in getDeletedDeductionIds()) {
             ops.add(
@@ -1484,6 +1516,7 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
                     onCommitted = { removeFromTombstoneSet("deleted_deduction_ids", dedId) }
                 )
             )
+            addTombstoneWrite("DEDUCTION", dedId, "deduction")
         }
         for (trId in getDeletedTrashIds()) {
             ops.add(
@@ -1493,6 +1526,7 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
                     onCommitted = { removeFromTombstoneSet("deleted_trash_ids", trId) }
                 )
             )
+            addTombstoneWrite("TRASH", trId, "trash")
         }
 
         // Handle explicit "Clear All Trash" request once cleanly (only when clearAllTrashBefore > 0L)
@@ -1515,23 +1549,38 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
                             onCommitted = {}
                         )
                     )
+                    addTombstoneWrite("TRASH", doc.id, "trash_clear")
                 }
             }
         }
 
-        // 2. Queued Dirty Upserts
+        // 2. Queued Dirty Upserts (also clear any matching deleted_records tombstone if natural key is recreated)
         val pendingOtDates = getPendingOtSyncDates()
         for (date in pendingOtDates) {
             val rec = overtimeDao.getRecordByDate(date)
             if (rec != null) {
-                ops.add(
-                    PendingBatchOp.SetMerge(
-                        label = "ot:${rec.date}",
-                        docRef = userDocRef.collection("overtime_records").document(rec.date),
-                        data = overtimeToMap(rec, updateTime = writeSyncTime),
-                        onCommitted = { removeFromTombstoneSet("pending_ot_sync_dates", date) }
+                val safeDate = CloudSyncDiagnostics.normalizeCloudDate(rec.date)
+                val safeYm = CloudSyncDiagnostics.normalizeCloudYearMonth(rec.yearMonth, safeDate)
+                if (safeDate != null && safeYm != null) {
+                    ops.add(
+                        PendingBatchOp.SetMerge(
+                            label = "ot:$safeDate",
+                            docRef = userDocRef.collection("overtime_records").document(safeDate),
+                            data = overtimeToMap(rec.copy(date = safeDate, yearMonth = safeYm), updateTime = writeSyncTime),
+                            onCommitted = { removeFromTombstoneSet("pending_ot_sync_dates", date) }
+                        )
                     )
-                )
+                    ops.add(
+                        PendingBatchOp.DeleteDoc(
+                            label = "clear_ot_tomb:$safeDate",
+                            docRef = userDocRef.collection("deleted_records").document(tombstoneDocId("OT", safeDate)),
+                            onCommitted = {}
+                        )
+                    )
+                } else {
+                    Log.w("OvertimeRepository", "Quarantining malformed OT date/yearMonth from pending sync: date=${rec.date}, ym=${rec.yearMonth}")
+                    removeFromTombstoneSet("pending_ot_sync_dates", date)
+                }
             } else {
                 removeFromTombstoneSet("pending_ot_sync_dates", date)
             }
@@ -1542,14 +1591,21 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
             val id = idStr.toLongOrNull()
             val rec = if (id != null) pieceRateDao.getPieceRecordById(id) else null
             if (rec != null) {
-                ops.add(
-                    PendingBatchOp.SetMerge(
-                        label = "piece:${rec.id}",
-                        docRef = userDocRef.collection("piece_rate_records").document(rec.id.toString()),
-                        data = pieceRateToMap(rec, updateTime = writeSyncTime),
-                        onCommitted = { removeFromTombstoneSet("pending_piece_sync_ids", idStr) }
+                val safeDate = CloudSyncDiagnostics.normalizeCloudDate(rec.date)
+                val safeYm = CloudSyncDiagnostics.normalizeCloudYearMonth(rec.yearMonth, safeDate)
+                if (safeDate != null && safeYm != null) {
+                    ops.add(
+                        PendingBatchOp.SetMerge(
+                            label = "piece:${rec.id}",
+                            docRef = userDocRef.collection("piece_rate_records").document(rec.id.toString()),
+                            data = pieceRateToMap(rec.copy(date = safeDate, yearMonth = safeYm), updateTime = writeSyncTime),
+                            onCommitted = { removeFromTombstoneSet("pending_piece_sync_ids", idStr) }
+                        )
                     )
-                )
+                } else {
+                    Log.w("OvertimeRepository", "Quarantining malformed Piece date/yearMonth: id=${rec.id}, date=${rec.date}")
+                    removeFromTombstoneSet("pending_piece_sync_ids", idStr)
+                }
             } else {
                 removeFromTombstoneSet("pending_piece_sync_ids", idStr)
             }
@@ -1560,14 +1616,21 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
             val id = idStr.toLongOrNull()
             val rec = if (id != null) deductionDao.getDeductionById(id) else null
             if (rec != null) {
-                ops.add(
-                    PendingBatchOp.SetMerge(
-                        label = "deduction:${rec.id}",
-                        docRef = userDocRef.collection("deduction_records").document(rec.id.toString()),
-                        data = deductionToMap(rec),
-                        onCommitted = { removeFromTombstoneSet("pending_deduction_sync_ids", idStr) }
+                val safeDate = CloudSyncDiagnostics.normalizeCloudDate(rec.date)
+                val safeYm = CloudSyncDiagnostics.normalizeCloudYearMonth(rec.yearMonth, safeDate)
+                if (safeDate != null && safeYm != null) {
+                    ops.add(
+                        PendingBatchOp.SetMerge(
+                            label = "deduction:${rec.id}",
+                            docRef = userDocRef.collection("deduction_records").document(rec.id.toString()),
+                            data = deductionToMap(rec.copy(date = safeDate, yearMonth = safeYm), updateTime = writeSyncTime),
+                            onCommitted = { removeFromTombstoneSet("pending_deduction_sync_ids", idStr) }
+                        )
                     )
-                )
+                } else {
+                    Log.w("OvertimeRepository", "Quarantining malformed Deduction date/yearMonth: id=${rec.id}, date=${rec.date}")
+                    removeFromTombstoneSet("pending_deduction_sync_ids", idStr)
+                }
             } else {
                 removeFromTombstoneSet("pending_deduction_sync_ids", idStr)
             }
@@ -1577,15 +1640,25 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
         for (ym in pendingMonthlyYms) {
             val ms = monthlySalaryDao.getSettingsForMonthOnce(ym)
             if (ms != null) {
-                val effectiveMs = if (ms.updatedAt < writeSyncTime) ms.copy(updatedAt = writeSyncTime) else ms
-                ops.add(
-                    PendingBatchOp.SetMerge(
-                        label = "monthly:${ms.yearMonth}",
-                        docRef = userDocRef.collection("monthly_salary_settings").document(ms.yearMonth),
-                        data = monthlySalaryToMap(effectiveMs),
-                        onCommitted = { removeFromTombstoneSet("pending_monthly_sync_yms", ym) }
+                val safeYm = CloudSyncDiagnostics.normalizeCloudYearMonth(ms.yearMonth)
+                if (safeYm != null) {
+                    val effectiveMs = if (ms.updatedAt < writeSyncTime) ms.copy(yearMonth = safeYm, updatedAt = writeSyncTime) else ms.copy(yearMonth = safeYm)
+                    ops.add(
+                        PendingBatchOp.SetMerge(
+                            label = "monthly:$safeYm",
+                            docRef = userDocRef.collection("monthly_salary_settings").document(safeYm),
+                            data = monthlySalaryToMap(effectiveMs),
+                            onCommitted = {
+                                if (effectiveMs != ms) {
+                                    monthlySalaryDao.insertOrUpdate(effectiveMs)
+                                }
+                                removeFromTombstoneSet("pending_monthly_sync_yms", ym)
+                            }
+                        )
                     )
-                )
+                } else {
+                    removeFromTombstoneSet("pending_monthly_sync_yms", ym)
+                }
             } else {
                 removeFromTombstoneSet("pending_monthly_sync_yms", ym)
             }
@@ -1644,19 +1717,50 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
                     onCommitted = { removeFromTombstoneSet("deleted_festival_bonus_yms", ym) }
                 )
             )
+            festivalOps.add(
+                PendingBatchOp.SetMerge(
+                    label = "festival_tomb:$ym",
+                    docRef = userDocRef.collection("deleted_records").document(tombstoneDocId("FESTIVAL_BONUS", ym)),
+                    data = hashMapOf(
+                        "collectionType" to "FESTIVAL_BONUS",
+                        "targetId" to ym.trim().take(128),
+                        "deletedAt" to writeSyncTime,
+                        "updatedAt" to writeSyncTime,
+                        "expireAt" to (writeSyncTime + tombstoneTtlMs)
+                    ),
+                    onCommitted = {}
+                )
+            )
         }
         for (ym in getPendingFestivalBonusSyncYms()) {
             val fb = festivalBonusDao.getBonusForMonthOnce(ym)
             if (fb != null) {
-                val effectiveFb = if (fb.updatedAt < writeSyncTime) fb.copy(updatedAt = writeSyncTime) else fb
-                festivalOps.add(
-                    PendingBatchOp.SetMerge(
-                        label = "festival:$ym",
-                        docRef = userDocRef.collection("festival_bonuses").document(ym),
-                        data = festivalBonusToMap(effectiveFb),
-                        onCommitted = { removeFromTombstoneSet("pending_festival_bonus_sync_yms", ym) }
+                val safeYm = CloudSyncDiagnostics.normalizeCloudYearMonth(fb.yearMonth)
+                if (safeYm != null) {
+                    val effectiveFb = if (fb.updatedAt < writeSyncTime) fb.copy(yearMonth = safeYm, updatedAt = writeSyncTime) else fb.copy(yearMonth = safeYm)
+                    festivalOps.add(
+                        PendingBatchOp.SetMerge(
+                            label = "festival:$safeYm",
+                            docRef = userDocRef.collection("festival_bonuses").document(safeYm),
+                            data = festivalBonusToMap(effectiveFb),
+                            onCommitted = {
+                                if (effectiveFb != fb) {
+                                    festivalBonusDao.insertOrUpdate(effectiveFb)
+                                }
+                                removeFromTombstoneSet("pending_festival_bonus_sync_yms", ym)
+                            }
+                        )
                     )
-                )
+                    festivalOps.add(
+                        PendingBatchOp.DeleteDoc(
+                            label = "clear_festival_tomb:$safeYm",
+                            docRef = userDocRef.collection("deleted_records").document(tombstoneDocId("FESTIVAL_BONUS", safeYm)),
+                            onCommitted = {}
+                        )
+                    )
+                } else {
+                    removeFromTombstoneSet("pending_festival_bonus_sync_yms", ym)
+                }
             } else {
                 removeFromTombstoneSet("pending_festival_bonus_sync_yms", ym)
             }
@@ -1675,17 +1779,9 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
 
         var festivalOutcome = ChunkCommitOutcome(0, 0, null)
         if (festivalOps.isNotEmpty()) {
-            try {
-                festivalOutcome = commitOpsWithFaultIsolation(festivalOps)
-                if (festivalOutcome.succeededCount > 0 && coreOutcome.succeededCount == 0) {
-                    userDocRef.set(mapOf("lastSyncTime" to writeSyncTime), SetOptions.merge()).awaitResult()
-                }
-            } catch (e: FirebaseFirestoreException) {
-                if (e.code == FirebaseFirestoreException.Code.PERMISSION_DENIED && probeAppCheckFailureOrNull() == null) {
-                    Log.w("OvertimeRepository", "Festival bonus cloud sync deferred until Firestore rules are published.")
-                } else {
-                    throw e
-                }
+            festivalOutcome = commitOpsWithFaultIsolation(festivalOps)
+            if (festivalOutcome.succeededCount > 0 && coreOutcome.succeededCount == 0) {
+                userDocRef.set(mapOf("lastSyncTime" to writeSyncTime), SetOptions.merge()).awaitResult()
             }
         }
 
@@ -1919,6 +2015,8 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
                 setCollectionWatermark(docId, "monthly", seedTime)
                 setCollectionWatermark(docId, "deduction", seedTime)
                 setCollectionWatermark(docId, "trash", seedTime)
+                setCollectionWatermark(docId, "festival_bonus", seedTime)
+                setCollectionWatermark(docId, "tombstone", seedTime)
             }
 
             val hasCompletedInitial = hasCompletedInitialRestore(docId)
@@ -1926,28 +2024,6 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
             val localModifiedAt = getLocalProfileModifiedAt()
 
             if (rootExists && rootData != null) {
-                val cloudBasic = getDoubleFromField(rootData["basicSalary"])
-                val cloudName = (rootData["userName"] as? String)?.trim() ?: ""
-                val cloudCompany = (rootData["companyName"] as? String)?.trim() ?: ""
-                val cloudDesignation = (rootData["designation"] as? String)?.trim() ?: ""
-                val cloudWorkerId = (rootData["workerId"] as? String)?.trim() ?: ""
-                val cloudGrade = (rootData["grade"] as? String)?.trim() ?: ""
-                val cloudHouseRent = getDoubleFromField(rootData["houseRent"])
-                val cloudMedical = getDoubleFromField(rootData["medicalAllowance"])
-                val cloudConveyance = getDoubleFromField(rootData["conveyanceAllowance"])
-                val cloudFood = getDoubleFromField(rootData["foodAllowance"])
-                val cloudAttendanceBonus = getDoubleFromField(rootData["attendanceBonus"])
-                val cloudNightBill = getDoubleFromField(rootData["nightBillRate"])
-                val cloudTiffinBill = getDoubleFromField(rootData["tiffinBillRate"])
-                val cloudCustomOt = getDoubleFromField(rootData["customOtRate"])
-                val cloudTargetHours = getDoubleFromField(rootData["monthlyOtTargetHours"])
-                val cloudIsCustom = getBooleanFromField(rootData["isCustomSalary"])
-                val cloudMaxAbsent = ((rootData["maxAbsentForBonus"] as? Number)?.toInt() ?: 0).coerceAtLeast(0)
-                val cloudMaxLeave = if (rootData.containsKey("maxLeaveForBonus")) {
-                    val num = (rootData["maxLeaveForBonus"] as? Number)?.toInt()
-                    if (num == null || num < 0) null else num
-                } else null
-                val cloudLang = (rootData["language"] as? String)?.trim() ?: ""
                 cloudSyncTime = (rootData["lastSyncTime"] as? Number)?.toLong() ?: 0L
 
                 val cloudConsentAudit = rootData["consentAudit"] as? Map<*, *>
@@ -1976,59 +2052,27 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
                     return Pair(true, localizedString(R.string.sync_success_toast, "Auto cloud sync completed!"))
                 }
 
-                val cloudHasData = cloudBasic > 0.0 ||
-                    cloudCustomOt > 0.0 ||
-                    cloudHouseRent > 0.0 ||
-                    cloudConveyance > 0.0 ||
-                    cloudFood > 0.0 ||
-                    cloudIsCustom ||
-                    (cloudName.isNotBlank() && cloudName != "মোঃ শ্রমিক ভাই") ||
-                    cloudCompany.isNotBlank() ||
-                    cloudWorkerId.isNotBlank() ||
-                    cloudDesignation.isNotBlank() ||
-                    cloudGrade.isNotBlank() ||
-                    cloudNightBill > 0.0 ||
-                    cloudTiffinBill > 0.0 ||
-                    cloudAttendanceBonus > 0.0 ||
-                    cloudTargetHours > 0.0
-
                 val hasPendingLocalProfileEdit = isPendingProfileSync() ||
                     (localModifiedAt > preSyncKnownCloudSyncTime && cloudSyncTime <= localModifiedAt)
 
-                val shouldCheckProfileRestore = cloudHasData && !hasPendingLocalProfileEdit &&
-                    (!hasCompletedInitial || cloudSyncTime > preSyncKnownCloudSyncTime || forceFullSync)
+                val (mergedProfile, didChange) = CloudSyncPolicy.mergeCloudProfile(
+                    currentProfile = currentProfile,
+                    rootData = rootData,
+                    hasCompletedInitial = hasCompletedInitial,
+                    cloudSyncTime = cloudSyncTime,
+                    preSyncKnownCloudSyncTime = preSyncKnownCloudSyncTime,
+                    forceFullSync = forceFullSync,
+                    hasPendingLocalProfileEdit = hasPendingLocalProfileEdit
+                )
 
-                if (shouldCheckProfileRestore) {
-                    val restoredCandidate = currentProfile.copy(
-                        userName = if (cloudName.isNotBlank()) cloudName else currentProfile.userName,
-                        companyName = if (cloudCompany.isNotBlank()) cloudCompany else currentProfile.companyName,
-                        designation = if (cloudDesignation.isNotBlank()) cloudDesignation else currentProfile.designation,
-                        workerId = if (cloudWorkerId.isNotBlank()) cloudWorkerId else currentProfile.workerId,
-                        grade = if (cloudGrade.isNotBlank()) cloudGrade else currentProfile.grade,
-                        isCustomSalary = cloudIsCustom,
-                        basicSalary = if (cloudBasic > 0.0) cloudBasic else currentProfile.basicSalary,
-                        houseRent = if (cloudIsCustom) 0.0 else if (cloudHouseRent > 0.0) cloudHouseRent else currentProfile.houseRent,
-                        medicalAllowance = if (cloudIsCustom) 0.0 else if (cloudMedical > 0.0) cloudMedical else 750.0,
-                        conveyanceAllowance = if (cloudIsCustom) 0.0 else if (cloudConveyance > 0.0) cloudConveyance else currentProfile.conveyanceAllowance,
-                        foodAllowance = if (cloudIsCustom) 0.0 else if (cloudFood > 0.0) cloudFood else currentProfile.foodAllowance,
-                        attendanceBonus = if (cloudAttendanceBonus > 0.0) cloudAttendanceBonus else currentProfile.attendanceBonus,
-                        maxAbsentForBonus = if (rootData.containsKey("maxAbsentForBonus")) cloudMaxAbsent else currentProfile.maxAbsentForBonus,
-                        maxLeaveForBonus = if (rootData.containsKey("maxLeaveForBonus")) cloudMaxLeave else currentProfile.maxLeaveForBonus,
-                        nightBillRate = if (cloudNightBill > 0.0) cloudNightBill else currentProfile.nightBillRate,
-                        tiffinBillRate = if (cloudTiffinBill > 0.0) cloudTiffinBill else currentProfile.tiffinBillRate,
-                        customOtRate = if (cloudCustomOt > 0.0) cloudCustomOt else currentProfile.customOtRate,
-                        monthlyOtTargetHours = if (cloudTargetHours > 0.0) cloudTargetHours else currentProfile.monthlyOtTargetHours,
-                        language = if (cloudLang.isNotBlank()) LanguageManager.normalizeProfileLanguage(cloudLang) else currentProfile.language
-                    )
-                    if (restoredCandidate != currentProfile) {
-                        currentProfile = restoredCandidate
-                        userProfileDao.insertOrUpdateProfile(currentProfile)
-                        setLocalProfileModifiedAt(0L)
-                        setPendingProfileSync(false)
-                        profileRestored = true
-                    }
-                } else if (!hasCompletedInitial && !isBlankDefaultProfile(currentProfile)) {
-                    // Fresh sign-in carrying un-synced local profile while cloud had no profile data
+                if (didChange) {
+                    currentProfile = mergedProfile
+                    userProfileDao.insertOrUpdateProfile(currentProfile)
+                    setLocalProfileModifiedAt(0L)
+                    setPendingProfileSync(false)
+                    profileRestored = true
+                } else if (!hasCompletedInitial && !hasPendingLocalProfileEdit && !isBlankDefaultProfile(currentProfile)) {
+                    // Fresh sign-in carrying un-synced local profile while cloud had no overriding profile data
                     setPendingProfileSync(true)
                 }
             } else {
@@ -2041,30 +2085,38 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
                 }
             }
 
-            // If first-time sign-in/install has un-tracked local Room data, mark it dirty so initial migration uploads cleanly
+            // If first-time sign-in/install has un-tracked local Room data, mark it dirty AND protect
+            // existing cloud records / legacy small IDs by checking cloud timestamps before flushing.
             if (!hasCompletedInitial) {
                 val localOtsInit = overtimeDao.getAllRecordsList()
-                if (localOtsInit.isNotEmpty()) {
-                    for (ot in localOtsInit) addToTombstoneSet("pending_ot_sync_dates", ot.date)
-                }
                 val localPieceInit = pieceRateDao.getAllPieceRecordsList()
-                if (localPieceInit.isNotEmpty()) {
-                    for (pr in localPieceInit) addToTombstoneSet("pending_piece_sync_ids", pr.id.toString())
-                }
                 val localMsInit = monthlySalaryDao.getAllSettings()
-                if (localMsInit.isNotEmpty()) {
-                    for (ms in localMsInit) addToTombstoneSet("pending_monthly_sync_yms", ms.yearMonth)
-                }
                 val localDedInit = deductionDao.getAllDeductions()
-                if (localDedInit.isNotEmpty()) {
-                    for (ded in localDedInit) addToTombstoneSet("pending_deduction_sync_ids", ded.id.toString())
-                }
                 val localTrInit = trashDao.getAllTrashItemsOnce()
-                if (localTrInit.isNotEmpty()) {
-                    for (tr in localTrInit) addToTombstoneSet("pending_trash_sync_ids", tr.id.toString())
-                }
                 val localFbInit = festivalBonusDao.getAllBonusesOnce()
-                if (localFbInit.isNotEmpty()) {
+                val hasPreLoginLocalData = localOtsInit.isNotEmpty() ||
+                    localPieceInit.isNotEmpty() ||
+                    localMsInit.isNotEmpty() ||
+                    localDedInit.isNotEmpty() ||
+                    localTrInit.isNotEmpty() ||
+                    localFbInit.isNotEmpty()
+
+                if (hasPreLoginLocalData && rootExists) {
+                    reconcilePreLoginLocalDataWithCloudLocked(
+                        userDocRef = userDocRef,
+                        localOts = localOtsInit,
+                        localPieces = localPieceInit,
+                        localMonths = localMsInit,
+                        localDeductions = localDedInit,
+                        localTrash = localTrInit,
+                        localBonuses = localFbInit
+                    )
+                } else {
+                    for (ot in localOtsInit) addToTombstoneSet("pending_ot_sync_dates", ot.date)
+                    for (pr in localPieceInit) addToTombstoneSet("pending_piece_sync_ids", pr.id.toString())
+                    for (ms in localMsInit) addToTombstoneSet("pending_monthly_sync_yms", ms.yearMonth)
+                    for (ded in localDedInit) addToTombstoneSet("pending_deduction_sync_ids", ded.id.toString())
+                    for (tr in localTrInit) addToTombstoneSet("pending_trash_sync_ids", tr.id.toString())
                     for (fb in localFbInit) addToTombstoneSet("pending_festival_bonus_sync_yms", fb.yearMonth)
                 }
             }
@@ -2080,7 +2132,8 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
                 monthlyWatermark = getCollectionWatermark(docId, "monthly"),
                 deductionWatermark = getCollectionWatermark(docId, "deduction"),
                 trashWatermark = getCollectionWatermark(docId, "trash"),
-                festivalBonusWatermark = getCollectionWatermark(docId, "festival_bonus")
+                festivalBonusWatermark = getCollectionWatermark(docId, "festival_bonus"),
+                tombstoneWatermark = getCollectionWatermark(docId, "tombstone")
             )
 
             // Fast exit when nothing changed anywhere: 1 root doc read total, 0 writes, timestamp UNTOUCHED
@@ -2216,20 +2269,22 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
                 }
                 setCollectionWatermark(docId, "monthly", maxOf(maxMonthlyAt, cloudSyncTime))
 
-                // 3d. Deductions
+                // 3d. Deductions (delta by updatedAt + 1-time safe legacy backfill so pre-updatedAt records are never missed)
                 val activeDedTombstones = getDeletedDeductionIds()
                 val pendingDedIds = getPendingDeductionSyncIds()
                 val dedColRef = userDocRef.collection("deduction_records")
-                val dedQuerySnap = if (restorePlan.deductionSince == null) {
+                val dedMigratedToUpdatedAt = isDeductionUpdatedAtMigrated(docId)
+                val dedQuerySnap = if (restorePlan.deductionSince == null || !dedMigratedToUpdatedAt) {
                     dedColRef.get().awaitResult()
                 } else {
-                    dedColRef.whereGreaterThan("createdAt", restorePlan.deductionSince).get().awaitResult()
+                    dedColRef.whereGreaterThan("updatedAt", restorePlan.deductionSince).get().awaitResult()
                 }
                 var maxDedAt = getCollectionWatermark(docId, "deduction")
                 for (doc in dedQuerySnap.documents) {
                     val data = doc.data ?: continue
                     val remoteDed = mapToDeduction(data) ?: continue
-                    if (remoteDed.createdAt > maxDedAt) maxDedAt = remoteDed.createdAt
+                    val docUpdated = (data["updatedAt"] as? Number)?.toLong() ?: remoteDed.createdAt
+                    if (docUpdated > maxDedAt) maxDedAt = docUpdated
                     val targetId = if (remoteDed.id > 0L) remoteDed.id else (doc.id.toLongOrNull() ?: generateUniqueLocalId())
                     val idStr = targetId.toString()
                     if (idStr in activeDedTombstones || doc.id in activeDedTombstones || idStr in pendingDedIds) continue
@@ -2240,6 +2295,7 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
                         anyRecordRestored = true
                     }
                 }
+                setDeductionUpdatedAtMigrated(docId, true)
                 setCollectionWatermark(docId, "deduction", maxOf(maxDedAt, cloudSyncTime))
 
                 // 3e. Trash records + mirror remote deletes locally
@@ -2312,36 +2368,125 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
                 }
                 setCollectionWatermark(docId, "trash", maxOf(maxTrashAt, cloudSyncTime))
 
-                // 3f. Festival Bonus records (fault-isolated ONLY when App Check is clean)
-                try {
-                    val activeBonusTombstones = getDeletedFestivalBonusYms()
-                    val pendingBonusYms = getPendingFestivalBonusSyncYms()
-                    val fbColRef = userDocRef.collection("festival_bonuses")
-                    val fbQuerySnap = if (restorePlan.festivalBonusSince == null) {
-                        fbColRef.get().awaitResult()
-                    } else {
-                        fbColRef.whereGreaterThan("updatedAt", restorePlan.festivalBonusSince).get().awaitResult()
-                    }
-                    var maxBonusAt = getCollectionWatermark(docId, "festival_bonus")
-                    for (doc in fbQuerySnap.documents) {
-                        val data = doc.data ?: continue
-                        val remoteFb = mapToFestivalBonus(data) ?: continue
-                        if (remoteFb.updatedAt > maxBonusAt) maxBonusAt = remoteFb.updatedAt
-                        if (remoteFb.yearMonth in activeBonusTombstones || remoteFb.yearMonth in pendingBonusYms) continue
-                        val existingLocal = festivalBonusDao.getBonusForMonthOnce(remoteFb.yearMonth)
-                        if (existingLocal == null || (remoteFb.updatedAt >= existingLocal.updatedAt && remoteFb != existingLocal)) {
-                            festivalBonusDao.insertOrUpdate(remoteFb)
-                            anyRecordRestored = true
-                        }
-                    }
-                    setCollectionWatermark(docId, "festival_bonus", maxOf(maxBonusAt, cloudSyncTime))
-                } catch (e: FirebaseFirestoreException) {
-                    if (e.code == FirebaseFirestoreException.Code.PERMISSION_DENIED && probeAppCheckFailureOrNull() == null) {
-                        Log.w("OvertimeRepository", "Festival bonus cloud restore skipped until Firestore rules are published.")
-                    } else {
-                        throw e
+                // 3f. Festival Bonus records (surfaces genuine errors cleanly via diagnostics)
+                val activeBonusTombstones = getDeletedFestivalBonusYms()
+                val pendingBonusYms = getPendingFestivalBonusSyncYms()
+                val fbColRef = userDocRef.collection("festival_bonuses")
+                val fbQuerySnap = if (restorePlan.festivalBonusSince == null) {
+                    fbColRef.get().awaitResult()
+                } else {
+                    fbColRef.whereGreaterThan("updatedAt", restorePlan.festivalBonusSince).get().awaitResult()
+                }
+                var maxBonusAt = getCollectionWatermark(docId, "festival_bonus")
+                for (doc in fbQuerySnap.documents) {
+                    val data = doc.data ?: continue
+                    val remoteFb = mapToFestivalBonus(data) ?: continue
+                    if (remoteFb.updatedAt > maxBonusAt) maxBonusAt = remoteFb.updatedAt
+                    if (remoteFb.yearMonth in activeBonusTombstones || remoteFb.yearMonth in pendingBonusYms) continue
+                    val existingLocal = festivalBonusDao.getBonusForMonthOnce(remoteFb.yearMonth)
+                    if (existingLocal == null || (remoteFb.updatedAt >= existingLocal.updatedAt && remoteFb != existingLocal)) {
+                        festivalBonusDao.insertOrUpdate(remoteFb)
+                        anyRecordRestored = true
                     }
                 }
+                setCollectionWatermark(docId, "festival_bonus", maxOf(maxBonusAt, cloudSyncTime))
+
+                // 3g. Cross-device deleted_records tombstones (applies remote permanent deletes & expired trash purges)
+                val tombColRef = userDocRef.collection("deleted_records")
+                val tombQuerySnap = if (restorePlan.tombstoneSince == null) {
+                    tombColRef.get().awaitResult()
+                } else {
+                    tombColRef.whereGreaterThan("updatedAt", restorePlan.tombstoneSince).get().awaitResult()
+                }
+                var maxTombAt = getCollectionWatermark(docId, "tombstone")
+                val tombstoneExpiryCleanup = firestore.batch()
+                var anyExpiredTombToCleanup = false
+                for (doc in tombQuerySnap.documents) {
+                    val data = doc.data ?: continue
+                    val colType = (data["collectionType"] as? String)?.trim() ?: continue
+                    val targetId = (data["targetId"] as? String)?.trim() ?: continue
+                    val deletedAt = (data["deletedAt"] as? Number)?.toLong() ?: 0L
+                    val docUpdatedAt = (data["updatedAt"] as? Number)?.toLong() ?: deletedAt
+                    if (docUpdatedAt > maxTombAt) maxTombAt = docUpdatedAt
+                    val expireAt = (data["expireAt"] as? Number)?.toLong()
+                    if (expireAt != null && expireAt in 1L..now) {
+                        tombstoneExpiryCleanup.delete(doc.reference)
+                        anyExpiredTombToCleanup = true
+                    }
+                    when (colType) {
+                        "OT" -> {
+                            val existingOt = overtimeDao.getRecordByDate(targetId)
+                            if (existingOt != null && CloudSyncPolicy.shouldApplyRemoteDeleteTombstone(
+                                    tombstoneDeletedAt = deletedAt,
+                                    localRecordTimestamp = existingOt.createdAt,
+                                    isPendingLocalUpload = targetId in pendingOtDates
+                                )
+                            ) {
+                                overtimeDao.deleteRecordById(existingOt.id)
+                                anyRecordRestored = true
+                            }
+                        }
+                        "PIECE" -> {
+                            val idLong = targetId.toLongOrNull()
+                            val existingPiece = if (idLong != null) pieceRateDao.getPieceRecordById(idLong) else null
+                            if (existingPiece != null && CloudSyncPolicy.shouldApplyRemoteDeleteTombstone(
+                                    tombstoneDeletedAt = deletedAt,
+                                    localRecordTimestamp = existingPiece.createdAt,
+                                    isPendingLocalUpload = targetId in pendingPieceIds
+                                )
+                            ) {
+                                pieceRateDao.deletePieceRecordById(existingPiece.id)
+                                anyRecordRestored = true
+                            }
+                        }
+                        "DEDUCTION" -> {
+                            val idLong = targetId.toLongOrNull()
+                            val existingDed = if (idLong != null) deductionDao.getDeductionById(idLong) else null
+                            if (existingDed != null && CloudSyncPolicy.shouldApplyRemoteDeleteTombstone(
+                                    tombstoneDeletedAt = deletedAt,
+                                    localRecordTimestamp = existingDed.createdAt,
+                                    isPendingLocalUpload = targetId in pendingDedIds
+                                )
+                            ) {
+                                deductionDao.deleteById(existingDed.id)
+                                anyRecordRestored = true
+                            }
+                        }
+                        "FESTIVAL_BONUS" -> {
+                            val existingFb = festivalBonusDao.getBonusForMonthOnce(targetId)
+                            if (existingFb != null && CloudSyncPolicy.shouldApplyRemoteDeleteTombstone(
+                                    tombstoneDeletedAt = deletedAt,
+                                    localRecordTimestamp = existingFb.updatedAt,
+                                    isPendingLocalUpload = targetId in pendingBonusYms
+                                )
+                            ) {
+                                festivalBonusDao.deleteByYearMonth(targetId)
+                                anyRecordRestored = true
+                            }
+                        }
+                        "TRASH" -> {
+                            val idLong = targetId.toLongOrNull()
+                            val existingTrash = if (idLong != null) trashDao.getAllTrashItemsOnce().firstOrNull { it.id == idLong } else null
+                            if (existingTrash != null && CloudSyncPolicy.shouldApplyRemoteDeleteTombstone(
+                                    tombstoneDeletedAt = deletedAt,
+                                    localRecordTimestamp = existingTrash.deletedAt,
+                                    isPendingLocalUpload = targetId in pendingTrashIds
+                                )
+                            ) {
+                                trashDao.deleteTrashItem(existingTrash)
+                                anyRecordRestored = true
+                            }
+                        }
+                    }
+                }
+                if (anyExpiredTombToCleanup) {
+                    try {
+                        tombstoneExpiryCleanup.commit().awaitResult()
+                    } catch (e: Exception) {
+                        Log.w("OvertimeRepository", "Cleanup expired tombstones failed: ${e.message}")
+                    }
+                }
+                setCollectionWatermark(docId, "tombstone", maxOf(maxTombAt, cloudSyncTime))
 
                 setInitialRestoreCompleted(docId, true)
                 scheduleTrashAutoDelete()
@@ -2408,6 +2553,135 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
                     isSyncing = false,
                     pendingCount = countPendingLocalChanges()
                 )
+            }
+        }
+    }
+
+    /**
+     * Reconciles un-synced pre-login Room records with an existing cloud account BEFORE the first flush,
+     * preserving newer cloud records for the same date/yearMonth and remapping colliding legacy sequential IDs.
+     */
+    private suspend fun reconcilePreLoginLocalDataWithCloudLocked(
+        userDocRef: DocumentReference,
+        localOts: List<OvertimeRecord>,
+        localPieces: List<PieceRateRecord>,
+        localMonths: List<com.example.data.model.MonthlySalarySettings>,
+        localDeductions: List<com.example.data.model.DeductionRecord>,
+        localTrash: List<TrashItem>,
+        localBonuses: List<FestivalBonusRecord>
+    ) {
+        if (localOts.isNotEmpty()) {
+            val cloudOtsByDate = userDocRef.collection("overtime_records").get().awaitResult()
+                .documents.associate { doc ->
+                    val data = doc.data.orEmpty()
+                    val date = CloudSyncDiagnostics.normalizeCloudDate(data["date"] as? String) ?: doc.id
+                    val ts = (data["updatedAt"] as? Number)?.toLong()
+                        ?: (data["createdAt"] as? Number)?.toLong() ?: 0L
+                    date to ts
+                }
+            for (ot in localOts) {
+                val cloudTs = cloudOtsByDate[ot.date]
+                if (cloudTs == null || !CloudSyncPolicy.shouldCloudWinPreLoginConflict(cloudTs, ot.createdAt)) {
+                    addToTombstoneSet("pending_ot_sync_dates", ot.date)
+                }
+            }
+        }
+
+        if (localMonths.isNotEmpty()) {
+            val cloudMsByYm = userDocRef.collection("monthly_salary_settings").get().awaitResult()
+                .documents.associate { doc ->
+                    val data = doc.data.orEmpty()
+                    val ym = CloudSyncDiagnostics.normalizeCloudYearMonth(data["yearMonth"] as? String) ?: doc.id
+                    val ts = (data["updatedAt"] as? Number)?.toLong() ?: 0L
+                    ym to ts
+                }
+            for (ms in localMonths) {
+                val cloudTs = cloudMsByYm[ms.yearMonth]
+                if (cloudTs == null || !CloudSyncPolicy.shouldCloudWinPreLoginConflict(cloudTs, ms.updatedAt)) {
+                    addToTombstoneSet("pending_monthly_sync_yms", ms.yearMonth)
+                }
+            }
+        }
+
+        if (localBonuses.isNotEmpty()) {
+            val cloudFbByYm = userDocRef.collection("festival_bonuses").get().awaitResult()
+                .documents.associate { doc ->
+                    val data = doc.data.orEmpty()
+                    val ym = CloudSyncDiagnostics.normalizeCloudYearMonth(data["yearMonth"] as? String) ?: doc.id
+                    val ts = (data["updatedAt"] as? Number)?.toLong() ?: 0L
+                    ym to ts
+                }
+            for (fb in localBonuses) {
+                val cloudTs = cloudFbByYm[fb.yearMonth]
+                if (cloudTs == null || !CloudSyncPolicy.shouldCloudWinPreLoginConflict(cloudTs, fb.updatedAt)) {
+                    addToTombstoneSet("pending_festival_bonus_sync_yms", fb.yearMonth)
+                }
+            }
+        }
+
+        if (localPieces.isNotEmpty()) {
+            val cloudPieceIds = userDocRef.collection("piece_rate_records").get().awaitResult()
+                .documents.associateBy({ it.id }, { it.data.orEmpty() })
+            for (pr in localPieces) {
+                val existingCloud = cloudPieceIds[pr.id.toString()]
+                if (existingCloud != null && CloudSyncPolicy.isLegacySequentialId(pr.id)) {
+                    val cloudMapped = mapToPieceRate(existingCloud)?.copy(id = pr.id)
+                    if (cloudMapped != null && cloudMapped != pr) {
+                        val freshId = generateUniqueLocalId()
+                        val remapped = pr.copy(id = freshId)
+                        database.withTransaction {
+                            pieceRateDao.deletePieceRecordById(pr.id)
+                            pieceRateDao.insertPieceRecord(remapped)
+                        }
+                        addToTombstoneSet("pending_piece_sync_ids", freshId.toString())
+                        continue
+                    }
+                }
+                addToTombstoneSet("pending_piece_sync_ids", pr.id.toString())
+            }
+        }
+
+        if (localDeductions.isNotEmpty()) {
+            val cloudDedIds = userDocRef.collection("deduction_records").get().awaitResult()
+                .documents.associateBy({ it.id }, { it.data.orEmpty() })
+            for (ded in localDeductions) {
+                val existingCloud = cloudDedIds[ded.id.toString()]
+                if (existingCloud != null && CloudSyncPolicy.isLegacySequentialId(ded.id)) {
+                    val cloudMapped = mapToDeduction(existingCloud)?.copy(id = ded.id)
+                    if (cloudMapped != null && cloudMapped != ded) {
+                        val freshId = generateUniqueLocalId()
+                        val remapped = ded.copy(id = freshId)
+                        database.withTransaction {
+                            deductionDao.deleteById(ded.id)
+                            deductionDao.insertOrUpdate(remapped)
+                        }
+                        addToTombstoneSet("pending_deduction_sync_ids", freshId.toString())
+                        continue
+                    }
+                }
+                addToTombstoneSet("pending_deduction_sync_ids", ded.id.toString())
+            }
+        }
+
+        if (localTrash.isNotEmpty()) {
+            val cloudTrashIds = userDocRef.collection("trash_records").get().awaitResult()
+                .documents.associateBy({ it.id }, { it.data.orEmpty() })
+            for (tr in localTrash) {
+                val existingCloud = cloudTrashIds[tr.id.toString()]
+                if (existingCloud != null && CloudSyncPolicy.isLegacySequentialId(tr.id)) {
+                    val cloudMapped = mapToTrash(existingCloud)?.copy(id = tr.id)
+                    if (cloudMapped != null && cloudMapped != tr) {
+                        val freshId = generateUniqueLocalId()
+                        val remapped = tr.copy(id = freshId)
+                        database.withTransaction {
+                            trashDao.deleteTrashItem(tr)
+                            trashDao.insertTrashItem(remapped)
+                        }
+                        addToTombstoneSet("pending_trash_sync_ids", freshId.toString())
+                        continue
+                    }
+                }
+                addToTombstoneSet("pending_trash_sync_ids", tr.id.toString())
             }
         }
     }
@@ -2535,7 +2809,7 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
         }
     }
 
-    private fun profileToMap(profile: UserProfile): Map<String, Any> {
+    internal fun profileToMap(profile: UserProfile): Map<String, Any> {
         val map = hashMapOf<String, Any>(
             "userName" to CloudSyncDiagnostics.clampBoundedString(profile.userName, 120),
             "companyName" to CloudSyncDiagnostics.clampBoundedString(profile.companyName, 150),
@@ -2575,12 +2849,12 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
         return map
     }
 
-    private fun overtimeToMap(record: OvertimeRecord, updateTime: Long = System.currentTimeMillis()): Map<String, Any> {
-        val safeDate = record.date.trim().take(20)
-        val rawYm = record.yearMonth.trim()
-        val safeYm = (if (rawYm.length in 7..10) rawYm else safeDate.take(7)).take(10)
-        val map = hashMapOf<String, Any>(
-            "id" to record.id,
+    internal fun overtimeToMap(record: OvertimeRecord, updateTime: Long = System.currentTimeMillis()): Map<String, Any> {
+        val safeDate = CloudSyncDiagnostics.normalizeCloudDate(record.date) ?: record.date.trim().take(20)
+        val safeYm = CloudSyncDiagnostics.normalizeCloudYearMonth(record.yearMonth, safeDate)
+            ?: record.yearMonth.trim().take(10)
+        return hashMapOf(
+            "id" to record.id.coerceAtLeast(0L),
             "date" to safeDate,
             "yearMonth" to safeYm,
             "otHours" to CloudSyncDiagnostics.clampOtHours(record.otHours),
@@ -2594,34 +2868,34 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
             "createdAt" to record.createdAt.coerceAtLeast(0L),
             "updatedAt" to updateTime.coerceAtLeast(0L)
         )
-        return map
     }
 
-    private fun mapToOvertime(map: Map<String, Any?>): OvertimeRecord? {
-        val date = map["date"] as? String ?: return null
-        val yearMonth = map["yearMonth"] as? String ?: if (date.length >= 7) date.substring(0, 7) else ""
+    internal fun mapToOvertime(map: Map<String, Any?>): OvertimeRecord? {
+        val date = CloudSyncDiagnostics.normalizeCloudDate(map["date"] as? String) ?: return null
+        val yearMonth = CloudSyncDiagnostics.normalizeCloudYearMonth(map["yearMonth"] as? String, date)
+            ?: return null
         return OvertimeRecord(
-            id = (map["id"] as? Number)?.toLong() ?: 0L,
+            id = ((map["id"] as? Number)?.toLong() ?: 0L).coerceAtLeast(0L),
             date = date,
             yearMonth = yearMonth,
-            otHours = (map["otHours"] as? Number)?.toDouble() ?: 0.0,
-            hasNightBill = map["hasNightBill"] as? Boolean ?: false,
-            hasTiffinBill = map["hasTiffinBill"] as? Boolean ?: false,
-            isHoliday = map["isHoliday"] as? Boolean ?: false,
-            shiftType = map["shiftType"] as? String ?: "REGULAR",
-            note = map["note"] as? String ?: "",
-            hourlyRateSnapshot = (map["hourlyRateSnapshot"] as? Number)?.toDouble() ?: 0.0,
-            calculatedAmount = (map["calculatedAmount"] as? Number)?.toDouble() ?: 0.0,
-            createdAt = (map["createdAt"] as? Number)?.toLong() ?: System.currentTimeMillis()
+            otHours = CloudSyncDiagnostics.clampOtHours(getDoubleFromField(map["otHours"])),
+            hasNightBill = getBooleanFromField(map["hasNightBill"]),
+            hasTiffinBill = getBooleanFromField(map["hasTiffinBill"]),
+            isHoliday = getBooleanFromField(map["isHoliday"]),
+            shiftType = CloudSyncDiagnostics.sanitizeShiftType(map["shiftType"] as? String ?: "REGULAR"),
+            note = CloudSyncDiagnostics.clampBoundedString(map["note"] as? String ?: "", 500),
+            hourlyRateSnapshot = CloudSyncDiagnostics.clampNonNegDouble(getDoubleFromField(map["hourlyRateSnapshot"])),
+            calculatedAmount = CloudSyncDiagnostics.clampNonNegDouble(getDoubleFromField(map["calculatedAmount"])),
+            createdAt = ((map["createdAt"] as? Number)?.toLong() ?: System.currentTimeMillis()).coerceAtLeast(0L)
         )
     }
 
-    private fun pieceRateToMap(record: PieceRateRecord, updateTime: Long = System.currentTimeMillis()): Map<String, Any> {
-        val safeDate = record.date.trim().take(20)
-        val rawYm = record.yearMonth.trim()
-        val safeYm = (if (rawYm.length in 7..10) rawYm else safeDate.take(7)).take(10)
-        val map = hashMapOf<String, Any>(
-            "id" to record.id,
+    internal fun pieceRateToMap(record: PieceRateRecord, updateTime: Long = System.currentTimeMillis()): Map<String, Any> {
+        val safeDate = CloudSyncDiagnostics.normalizeCloudDate(record.date) ?: record.date.trim().take(20)
+        val safeYm = CloudSyncDiagnostics.normalizeCloudYearMonth(record.yearMonth, safeDate)
+            ?: record.yearMonth.trim().take(10)
+        return hashMapOf(
+            "id" to record.id.coerceAtLeast(0L),
             "date" to safeDate,
             "yearMonth" to safeYm,
             "itemName" to CloudSyncDiagnostics.clampBoundedString(record.itemName, 200),
@@ -2632,29 +2906,31 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
             "createdAt" to record.createdAt.coerceAtLeast(0L),
             "updatedAt" to updateTime.coerceAtLeast(0L)
         )
-        return map
     }
 
-    private fun mapToPieceRate(map: Map<String, Any?>): PieceRateRecord? {
-        val date = map["date"] as? String ?: return null
-        val yearMonth = map["yearMonth"] as? String ?: if (date.length >= 7) date.substring(0, 7) else ""
-        val itemName = map["itemName"] as? String ?: ""
+    internal fun mapToPieceRate(map: Map<String, Any?>): PieceRateRecord? {
+        val date = CloudSyncDiagnostics.normalizeCloudDate(map["date"] as? String) ?: return null
+        val yearMonth = CloudSyncDiagnostics.normalizeCloudYearMonth(map["yearMonth"] as? String, date)
+            ?: return null
+        val itemName = CloudSyncDiagnostics.clampBoundedString(map["itemName"] as? String ?: "", 200)
         return PieceRateRecord(
-            id = (map["id"] as? Number)?.toLong() ?: 0L,
+            id = ((map["id"] as? Number)?.toLong() ?: 0L).coerceAtLeast(0L),
             date = date,
             yearMonth = yearMonth,
             itemName = itemName,
-            pieceCount = (map["pieceCount"] as? Number)?.toInt() ?: 0,
-            ratePerPiece = (map["ratePerPiece"] as? Number)?.toDouble() ?: 0.0,
-            totalAmount = (map["totalAmount"] as? Number)?.toDouble() ?: 0.0,
-            note = map["note"] as? String ?: "",
-            createdAt = (map["createdAt"] as? Number)?.toLong() ?: System.currentTimeMillis()
+            pieceCount = ((map["pieceCount"] as? Number)?.toInt() ?: 0).coerceAtLeast(0),
+            ratePerPiece = CloudSyncDiagnostics.clampNonNegDouble(getDoubleFromField(map["ratePerPiece"])),
+            totalAmount = CloudSyncDiagnostics.clampNonNegDouble(getDoubleFromField(map["totalAmount"])),
+            note = CloudSyncDiagnostics.clampBoundedString(map["note"] as? String ?: "", 500),
+            createdAt = ((map["createdAt"] as? Number)?.toLong() ?: System.currentTimeMillis()).coerceAtLeast(0L)
         )
     }
 
-    private fun monthlySalaryToMap(settings: com.example.data.model.MonthlySalarySettings): Map<String, Any> {
+    internal fun monthlySalaryToMap(settings: com.example.data.model.MonthlySalarySettings): Map<String, Any> {
+        val safeYm = CloudSyncDiagnostics.normalizeCloudYearMonth(settings.yearMonth)
+            ?: CloudSyncDiagnostics.clampBoundedString(settings.yearMonth, 10)
         return hashMapOf(
-            "yearMonth" to CloudSyncDiagnostics.clampBoundedString(settings.yearMonth, 10),
+            "yearMonth" to safeYm,
             "basicSalary" to CloudSyncDiagnostics.clampNonNegDouble(settings.basicSalary),
             "houseRent" to CloudSyncDiagnostics.clampNonNegDouble(settings.houseRent),
             "medicalAllowance" to CloudSyncDiagnostics.clampNonNegDouble(settings.medicalAllowance),
@@ -2681,62 +2957,69 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
         )
     }
 
-    private fun mapToMonthlySalary(map: Map<String, Any?>): com.example.data.model.MonthlySalarySettings? {
-        val yearMonth = map["yearMonth"] as? String ?: return null
+    internal fun mapToMonthlySalary(map: Map<String, Any?>): com.example.data.model.MonthlySalarySettings? {
+        val yearMonth = CloudSyncDiagnostics.normalizeCloudYearMonth(map["yearMonth"] as? String) ?: return null
         return com.example.data.model.MonthlySalarySettings(
             yearMonth = yearMonth,
-            basicSalary = getDoubleFromField(map["basicSalary"]),
-            houseRent = getDoubleFromField(map["houseRent"]),
-            medicalAllowance = getDoubleFromField(map["medicalAllowance"]),
-            conveyanceAllowance = getDoubleFromField(map["conveyanceAllowance"]),
-            foodAllowance = getDoubleFromField(map["foodAllowance"]),
-            grossSalary = getDoubleFromField(map["grossSalary"]),
-            hourlyOtRate = getDoubleFromField(map["hourlyOtRate"]),
-            attendanceBonus = getDoubleFromField(map["attendanceBonus"]),
-            maxAbsentForBonus = ((map["maxAbsentForBonus"] as? Number)?.toInt() ?: 0).coerceAtLeast(0),
+            basicSalary = CloudSyncDiagnostics.clampNonNegDouble(getDoubleFromField(map["basicSalary"])),
+            houseRent = CloudSyncDiagnostics.clampNonNegDouble(getDoubleFromField(map["houseRent"])),
+            medicalAllowance = CloudSyncDiagnostics.clampNonNegDouble(getDoubleFromField(map["medicalAllowance"])),
+            conveyanceAllowance = CloudSyncDiagnostics.clampNonNegDouble(getDoubleFromField(map["conveyanceAllowance"])),
+            foodAllowance = CloudSyncDiagnostics.clampNonNegDouble(getDoubleFromField(map["foodAllowance"])),
+            grossSalary = CloudSyncDiagnostics.clampNonNegDouble(getDoubleFromField(map["grossSalary"])),
+            hourlyOtRate = CloudSyncDiagnostics.clampNonNegDouble(getDoubleFromField(map["hourlyOtRate"])),
+            attendanceBonus = CloudSyncDiagnostics.clampNonNegDouble(getDoubleFromField(map["attendanceBonus"])),
+            maxAbsentForBonus = CloudSyncDiagnostics.clampMaxAbsentForBonus((map["maxAbsentForBonus"] as? Number)?.toInt() ?: 0),
             maxLeaveForBonus = if (map.containsKey("maxLeaveForBonus")) {
                 val num = (map["maxLeaveForBonus"] as? Number)?.toInt()
-                if (num == null || num < 0) null else num
+                if (num == null || num < 0) null else num.coerceIn(0, 31)
             } else null,
-            nightBillRate = getDoubleFromField(map["nightBillRate"]),
-            tiffinBillRate = getDoubleFromField(map["tiffinBillRate"]),
+            nightBillRate = CloudSyncDiagnostics.clampNonNegDouble(getDoubleFromField(map["nightBillRate"])),
+            tiffinBillRate = CloudSyncDiagnostics.clampNonNegDouble(getDoubleFromField(map["tiffinBillRate"])),
             isCustomSalary = getBooleanFromField(map["isCustomSalary"]),
-            userName = (map["userName"] as? String)?.trim() ?: "",
-            companyName = (map["companyName"] as? String)?.trim() ?: "",
-            designation = (map["designation"] as? String)?.trim() ?: "",
-            workerId = (map["workerId"] as? String)?.trim() ?: "",
-            grade = (map["grade"] as? String)?.trim() ?: "",
-            customOtRate = getDoubleFromField(map["customOtRate"]),
-            monthlyOtTargetHours = getDoubleFromField(map["monthlyOtTargetHours"]),
+            userName = CloudSyncDiagnostics.clampBoundedString(map["userName"] as? String ?: "", 120),
+            companyName = CloudSyncDiagnostics.clampBoundedString(map["companyName"] as? String ?: "", 150),
+            designation = CloudSyncDiagnostics.clampBoundedString(map["designation"] as? String ?: "", 120),
+            workerId = CloudSyncDiagnostics.clampBoundedString(map["workerId"] as? String ?: "", 80),
+            grade = CloudSyncDiagnostics.clampBoundedString(map["grade"] as? String ?: "", 60),
+            customOtRate = CloudSyncDiagnostics.clampNonNegDouble(getDoubleFromField(map["customOtRate"])),
+            monthlyOtTargetHours = CloudSyncDiagnostics.clampNonNegDouble(getDoubleFromField(map["monthlyOtTargetHours"])),
             isLocked = getBooleanFromField(map["isLocked"]),
-            lockedAt = (map["lockedAt"] as? Number)?.toLong() ?: 0L,
-            updatedAt = (map["updatedAt"] as? Number)?.toLong() ?: System.currentTimeMillis()
+            lockedAt = ((map["lockedAt"] as? Number)?.toLong() ?: 0L).coerceAtLeast(0L),
+            updatedAt = ((map["updatedAt"] as? Number)?.toLong() ?: System.currentTimeMillis()).coerceAtLeast(0L)
         )
     }
 
-    private fun deductionToMap(record: com.example.data.model.DeductionRecord): Map<String, Any> {
-        val safeDate = record.date.trim().take(20)
-        val rawYm = record.yearMonth.trim()
-        val safeYm = (if (rawYm.length in 7..10) rawYm else safeDate.take(7)).take(10)
+    internal fun deductionToMap(
+        record: com.example.data.model.DeductionRecord,
+        updateTime: Long = record.createdAt
+    ): Map<String, Any> {
+        val safeDate = CloudSyncDiagnostics.normalizeCloudDate(record.date) ?: record.date.trim().take(20)
+        val safeYm = CloudSyncDiagnostics.normalizeCloudYearMonth(record.yearMonth, safeDate)
+            ?: record.yearMonth.trim().take(10)
+        val safeCreatedAt = record.createdAt.coerceAtLeast(0L)
+        val safeUpdatedAt = maxOf(updateTime, safeCreatedAt).coerceAtLeast(0L)
         return hashMapOf(
-            "id" to record.id,
+            "id" to record.id.coerceAtLeast(0L),
             "type" to CloudSyncDiagnostics.sanitizeDeductionType(record.type),
             "date" to safeDate,
             "yearMonth" to safeYm,
             "amount" to CloudSyncDiagnostics.clampNonNegDouble(record.amount),
             "description" to CloudSyncDiagnostics.clampBoundedString(record.description, 500),
-            "createdAt" to record.createdAt.coerceAtLeast(0L)
+            "createdAt" to safeCreatedAt,
+            "updatedAt" to safeUpdatedAt
         )
     }
 
-    private fun mapToDeduction(map: Map<String, Any?>): com.example.data.model.DeductionRecord? {
-        val type = map["type"] as? String ?: return null
-        val date = map["date"] as? String ?: return null
-        val ym = map["yearMonth"] as? String ?: (if (date.length >= 7) date.substring(0, 7) else return null)
-        val amount = getDoubleFromField(map["amount"])
-        val desc = map["description"] as? String ?: ""
-        val id = (map["id"] as? Number)?.toLong() ?: 0L
-        val createdAt = (map["createdAt"] as? Number)?.toLong() ?: System.currentTimeMillis()
+    internal fun mapToDeduction(map: Map<String, Any?>): com.example.data.model.DeductionRecord? {
+        val rawType = map["type"] as? String ?: return null
+        val type = CloudSyncDiagnostics.sanitizeDeductionType(rawType)
+        val date = CloudSyncDiagnostics.normalizeCloudDate(map["date"] as? String) ?: return null
+        val ym = CloudSyncDiagnostics.normalizeCloudYearMonth(map["yearMonth"] as? String, date) ?: return null
+        val amount = CloudSyncDiagnostics.clampNonNegDouble(getDoubleFromField(map["amount"]))
+        val desc = CloudSyncDiagnostics.clampBoundedString(map["description"] as? String ?: "", 500)
+        val id = ((map["id"] as? Number)?.toLong() ?: 0L).coerceAtLeast(0L)
+        val createdAt = ((map["createdAt"] as? Number)?.toLong() ?: System.currentTimeMillis()).coerceAtLeast(0L)
         return com.example.data.model.DeductionRecord(
             id = id,
             type = type,
@@ -2748,13 +3031,13 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
         )
     }
 
-    private fun trashToMap(item: TrashItem): Map<String, Any> {
+    internal fun trashToMap(item: TrashItem): Map<String, Any> {
         val safeDeletedAt = item.deletedAt.coerceAtLeast(0L)
         val expireAt = (safeDeletedAt + com.example.receiver.TrashAutoDeleteScheduler.TWENTY_FOUR_HOURS_MILLIS).coerceAtLeast(0L)
         return hashMapOf(
-            "id" to item.id,
+            "id" to item.id.coerceAtLeast(0L),
             "itemType" to CloudSyncDiagnostics.sanitizeTrashItemType(item.itemType),
-            "originalId" to item.originalId,
+            "originalId" to item.originalId.coerceAtLeast(0L),
             "title" to CloudSyncDiagnostics.clampTrashTitleOrSubtitle(item.title),
             "subtitle" to CloudSyncDiagnostics.clampTrashTitleOrSubtitle(item.subtitle),
             "date" to CloudSyncDiagnostics.clampBoundedString(item.date, 20),
@@ -2764,15 +3047,16 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
         )
     }
 
-    private fun mapToTrash(map: Map<String, Any?>): TrashItem? {
-        val itemType = map["itemType"] as? String ?: return null
-        val title = map["title"] as? String ?: ""
-        val subtitle = map["subtitle"] as? String ?: ""
-        val date = map["date"] as? String ?: ""
+    internal fun mapToTrash(map: Map<String, Any?>): TrashItem? {
+        val rawItemType = map["itemType"] as? String ?: return null
+        val itemType = CloudSyncDiagnostics.sanitizeTrashItemType(rawItemType)
+        val title = CloudSyncDiagnostics.clampTrashTitleOrSubtitle(map["title"] as? String ?: "")
+        val subtitle = CloudSyncDiagnostics.clampTrashTitleOrSubtitle(map["subtitle"] as? String ?: "")
+        val date = CloudSyncDiagnostics.clampBoundedString(map["date"] as? String ?: "", 20)
         val jsonData = map["jsonData"] as? String ?: return null
-        val id = (map["id"] as? Number)?.toLong() ?: 0L
-        val originalId = (map["originalId"] as? Number)?.toLong() ?: 0L
-        val deletedAt = (map["deletedAt"] as? Number)?.toLong() ?: System.currentTimeMillis()
+        val id = ((map["id"] as? Number)?.toLong() ?: 0L).coerceAtLeast(0L)
+        val originalId = ((map["originalId"] as? Number)?.toLong() ?: 0L).coerceAtLeast(0L)
+        val deletedAt = ((map["deletedAt"] as? Number)?.toLong() ?: System.currentTimeMillis()).coerceAtLeast(0L)
         return TrashItem(
             id = id,
             itemType = itemType,
@@ -2780,14 +3064,16 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
             title = title,
             subtitle = subtitle,
             date = date,
-            jsonData = jsonData,
+            jsonData = CloudSyncDiagnostics.clampTrashJsonData(jsonData),
             deletedAt = deletedAt
         )
     }
 
     internal fun festivalBonusToMap(record: FestivalBonusRecord): Map<String, Any> {
+        val safeYm = CloudSyncDiagnostics.normalizeCloudYearMonth(record.yearMonth)
+            ?: CloudSyncDiagnostics.clampBoundedString(record.yearMonth, 10)
         return hashMapOf(
-            "yearMonth" to CloudSyncDiagnostics.clampBoundedString(record.yearMonth, 10),
+            "yearMonth" to safeYm,
             "isEnabled" to record.isEnabled,
             "bonusType" to com.example.util.FestivalBonusType.fromCode(record.bonusType).code,
             "baseType" to com.example.util.FestivalBonusBaseType.fromCode(record.baseType).code,
@@ -2800,8 +3086,7 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
     }
 
     internal fun mapToFestivalBonus(map: Map<String, Any?>): FestivalBonusRecord? {
-        val yearMonth = (map["yearMonth"] as? String)?.trim() ?: return null
-        if (yearMonth.length < 7) return null
+        val yearMonth = CloudSyncDiagnostics.normalizeCloudYearMonth(map["yearMonth"] as? String) ?: return null
         return FestivalBonusRecord(
             yearMonth = yearMonth,
             isEnabled = getBooleanFromField(map["isEnabled"]),
@@ -2916,7 +3201,8 @@ class OvertimeRepository(private val database: AppDatabase, private val context:
             "ADVANCE", "APON_BAZAR", "DEDUCTION" -> {
                 val record = item.toDeductionRecord()
                 if (record != null) {
-                    saveDeduction(record.copy(id = 0L, createdAt = System.currentTimeMillis()), autoSync = false)
+                    val preservedCreatedAt = if (record.createdAt > 0L) record.createdAt else System.currentTimeMillis()
+                    saveDeduction(record.copy(id = 0L, createdAt = preservedCreatedAt), autoSync = false)
                 }
             }
         }
